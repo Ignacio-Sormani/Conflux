@@ -7,24 +7,27 @@ import bcrypt from "bcryptjs";
 import { signIn, signOut } from "@/auth";
 import { loginSchema, registerSchema } from "@/lib/validations";
 
-export const register = async (formData: FormData) => {
+export type Response = { success: boolean; message?: string };
+
+export const register = async (
+  prevState: any,
+  formData: FormData
+): Promise<Response> => {
   const validatedFields = registerSchema.safeParse(
     Object.fromEntries(formData)
   );
 
   if (!validatedFields.success) {
-    return validatedFields.error.errors[0].message;
+    return { success: false, message: validatedFields.error.errors[0].message };
   }
 
   try {
     await connectToDB();
-
     const { firstname, lastname, email, password } = validatedFields.data;
 
     const user = await User.findOne({ email });
-
     if (user) {
-      return "No se pudo crear el usuario";
+      return { success: false, message: "El usuario ya existe" };
     }
 
     const salt = await bcrypt.genSalt(10);
@@ -39,32 +42,34 @@ export const register = async (formData: FormData) => {
     });
 
     await newUser.save();
-    console.log("user created");
+    console.log("Usuario creado");
 
     return { success: true };
   } catch (err) {
-    console.log(err);
-    return { error: "No se pudo crear el usuario" };
+    console.error("Error al registrar usuario:", err);
+    return { success: false, message: "No se pudo crear el usuario" };
   }
 };
 
-export const login = async (formData: FormData) => {
+export const login = async (
+  prevState: any,
+  formData: FormData
+): Promise<Response> => {
   const validatedFields = loginSchema.safeParse(Object.fromEntries(formData));
 
   if (!validatedFields.success) {
-    return validatedFields.error.errors[0].message;
+    return { success: false, message: validatedFields.error.errors[0].message };
   }
 
   const { email, password } = validatedFields.data;
   try {
     await signIn("credentials", { email, password });
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: "No se pudo iniciar sesión" };
+  } catch (err) {
+    return { success: false, message: "No se pudo iniciar sesión" };
   }
 };
 
-export const logout = async () => {
-  "use server";
+export const logout = async (): Promise<void> => {
   await signOut();
 };

@@ -1,11 +1,21 @@
-import NextAuth from "next-auth";
+import NextAuth, { User as NextUser } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { connectToDB } from "@/lib/database";
-import { User } from "@/models";
+import { IUser, User } from "@/models";
 import bcrypt from "bcryptjs";
 import { UserRole } from "@/lib/enums";
+import { JWT } from "next-auth/jwt";
 
-const login = async ({ email, password }: any) => {
+declare module "next-auth" {
+  interface User extends IUser {}
+}
+
+interface LoginCredentials {
+  email: string;
+  password: string;
+}
+
+const login = async ({ email, password }: LoginCredentials): Promise<IUser> => {
   try {
     await connectToDB();
 
@@ -37,9 +47,9 @@ export const {
         email: {},
         password: {},
       },
-      async authorize(credentials) {
+      async authorize(credentials): Promise<NextUser | null> {
         try {
-          const user = await login(credentials);
+          const user = await login(credentials as LoginCredentials);
           return user;
         } catch (err) {
           return null;
@@ -48,7 +58,7 @@ export const {
     }),
   ],
   callbacks: {
-    async jwt({ token, user }: any) {
+    async jwt({ token, user }: { token: JWT; user?: NextUser }): Promise<JWT> {
       if (user) {
         token.id = user.id;
         token.email = user.email;
@@ -58,7 +68,7 @@ export const {
       }
       return token;
     },
-    async session({ session, token }: any) {
+    async session({ session, token }: any): Promise<any> {
       if (token) {
         session.user = {
           id: token.id,
@@ -70,7 +80,7 @@ export const {
       }
       return session;
     },
-    authorized({ auth, request }: any) {
+    authorized({ auth, request }): boolean | Response {
       const user = auth?.user;
       const isOnAdminPanel = request.nextUrl?.pathname.startsWith("/admin");
       const isOnSuperadminPanel =
@@ -90,13 +100,12 @@ export const {
         return false;
       }
 
-      // // ONLY AUTHENTICATED USERS CAN REACH THE BLOG PAGE
-      if (isOnClientPage && !user && user.isAdmin && user.isSuperadmin) {
+      // // ONLY CLIENT USERS CAN REACH THE BLOG PAGE
+      if (isOnClientPage && user?.role === UserRole.CLIENT) {
         return false;
       }
 
-      // ONLY UNAUTHENTICATED USERS CAN REACH THE LOGIN PAGE
-
+      // ONLY UNAUTHENTICATED USERS CAN REACH THE LOGIN AND REGISTER PAGE
       if ((isOnLoginPage || isOnRegisterPage) && user) {
         return Response.redirect(new URL("/", request.nextUrl));
       }

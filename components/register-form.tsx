@@ -1,20 +1,26 @@
+"use client";
+
 import React from "react";
+import { useFormState } from "react-dom";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { register } from "@/lib/actions";
 import Link from "next/link";
 
-const RegisterForm = async () => {
+const RegisterForm = () => {
+  const [state, formAction] = useFormState(register, null);
+  //! Add redirection
+
   return (
-    <form className="p-6 md:p-8" action={register as any}>
+    <form className="p-6 md:p-8" action={formAction}>
       <div className="flex flex-col gap-6">
         <div className="flex flex-col items-center text-center">
           <h1 className="text-2xl font-bold">Registrate</h1>
         </div>
         <div className="flex flex-col md:flex-row gap-4">
           <div className="flex-1 grid gap-2">
-            <Label htmlFor="first-name">Nombre</Label>
+            <Label htmlFor="firstname">Nombre</Label>
             <Input
               id="firstname"
               name="firstname"
@@ -24,7 +30,7 @@ const RegisterForm = async () => {
             />
           </div>
           <div className="flex-1 grid gap-2">
-            <Label htmlFor="last-name">Apellido</Label>
+            <Label htmlFor="lastname">Apellido</Label>
             <Input
               id="lastname"
               name="lastname"
@@ -57,6 +63,15 @@ const RegisterForm = async () => {
             required
           />
         </div>
+        {state?.message && (
+          <p
+            className={`text-sm ${
+              state.success ? "text-green-500" : "text-red-500"
+            }`}
+          >
+            {state.message}
+          </p>
+        )}
         <Button variant="default" type="submit" className="w-full">
           Crear Cuenta
         </Button>
