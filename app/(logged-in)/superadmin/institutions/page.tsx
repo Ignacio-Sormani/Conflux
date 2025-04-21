@@ -1,17 +1,9 @@
-import { Button } from "@/components/ui/button";
+import { getInstitutions } from "@/lib/actions/institutions";
+import InstitutionsTable from "@/components/institutions-table";
 
-export default function InstitucionesPage() {
-  return (
-    <>
-      <p>Instituciones Page</p>
-      <div className="flex flex-row gap-1">
-        <Button variant="default">ASDF</Button>
-        <Button variant="destructive">ASDF</Button>
-        <Button variant="outline">ASDF</Button>
-        <Button variant="secondary">ASDF</Button>
-        <Button variant="ghost">ASDF</Button>
-        <Button variant="link">ASDF</Button>
-      </div>
-    </>
-  );
+export default async function InstitutionsPage() {
+  const { data } = await getInstitutions();
+
+  //! Handle error and loading
+  return <InstitutionsTable data={data} />;
 }
