@@ -1,15 +1,29 @@
-import mongoose, { Schema, model, Document } from "mongoose";
+import mongoose, { Schema, model, Document, Types, ObjectId } from "mongoose";
+import { IUser } from "@/models";
 
-export interface IInstitution extends Document {
+export interface InstitutionDocument extends Document {
+  _id: ObjectId;
   name: string;
   address: string;
   contactPhone: string;
   createdAt: Date;
   updatedAt: Date;
-  admins?: Schema.Types.ObjectId[];
+  isActive: boolean;
+  admins?: Types.ObjectId[];
 }
 
-const InstitutionSchema = new Schema<IInstitution>(
+export interface IInstitution {
+  id: string;
+  name: string;
+  address: string;
+  contactPhone: string;
+  createdAt: Date;
+  updatedAt: Date;
+  isActive: boolean;
+  admins?: Partial<IUser>[];
+}
+
+const InstitutionSchema = new Schema<InstitutionDocument>(
   {
     name: { type: String, required: true },
     address: { type: String, required: true },
@@ -21,6 +35,7 @@ const InstitutionSchema = new Schema<IInstitution>(
         "Please enter a valid Argentine phone number",
       ],
     },
+    isActive: { type: Boolean, default: true },
     admins: [{ type: Schema.Types.ObjectId, ref: "User" }],
   },
   { timestamps: true }
@@ -28,4 +43,4 @@ const InstitutionSchema = new Schema<IInstitution>(
 
 export const Institution =
   mongoose.models?.Institution ||
-  model<IInstitution>("Institution", InstitutionSchema);
+  model<InstitutionDocument>("Institution", InstitutionSchema);

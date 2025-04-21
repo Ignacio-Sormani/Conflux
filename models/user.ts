@@ -1,19 +1,33 @@
-import mongoose, { Schema, model, Document } from "mongoose";
+import mongoose, { Schema, model, Document, Types, ObjectId } from "mongoose";
 import { UserRole } from "@/lib/enums";
+import { IInstitution } from "@/models";
 
-export interface IUser extends Document {
+export interface UserDocument extends Document {
+  _id: ObjectId;
   firstname: string;
   lastname: string;
   email: string;
   password: string;
   role: UserRole;
-  institution?: Schema.Types.ObjectId;
+  institution?: Types.ObjectId;
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
 
-const UserSchema = new Schema<IUser>(
+export interface IUser {
+  id: string;
+  firstname: string;
+  lastname: string;
+  email: string;
+  role: UserRole;
+  institution?: IInstitution;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const UserSchema = new Schema<UserDocument>(
   {
     firstname: { type: String, required: true },
     lastname: { type: String, required: true },
@@ -22,7 +36,7 @@ const UserSchema = new Schema<IUser>(
       required: true,
       unique: true,
       match: [
-        /^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$/,
+        /^[\w-.]+@([\w-]+\.)+[\w-]{2,4}$/,
         "Please enter a valid email address",
       ],
     },
@@ -37,7 +51,7 @@ const UserSchema = new Schema<IUser>(
       type: Schema.Types.ObjectId,
       ref: "Institution",
       validate: {
-        validator: function (this: IUser, value: Schema.Types.ObjectId) {
+        validator: function (this: UserDocument, value: Types.ObjectId) {
           return this.role !== UserRole.ADMIN || !!value;
         },
         message: "Admin users must have an institution assigned.",
@@ -48,4 +62,5 @@ const UserSchema = new Schema<IUser>(
   { timestamps: true }
 );
 
-export const User = mongoose.models?.User || model<IUser>("User", UserSchema);
+export const User =
+  mongoose.models?.User || model<UserDocument>("User", UserSchema);

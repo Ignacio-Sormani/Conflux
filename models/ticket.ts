@@ -1,9 +1,10 @@
-import mongoose, { Schema, model, Document } from "mongoose";
+import mongoose, { Schema, model, Document, Types } from "mongoose";
 import { TicketType, TicketStatus } from "@/lib/enums";
+import { IUser } from "@/models";
 
-//! Add Space
-export interface ITicket extends Document {
-  user: Schema.Types.ObjectId;
+// Documento de Mongoose
+export interface TicketDocument extends Document {
+  user: Types.ObjectId;
   subject: string;
   description: string;
   ticketType: TicketType;
@@ -12,7 +13,19 @@ export interface ITicket extends Document {
   updatedAt: Date;
 }
 
-const TicketSchema = new Schema<ITicket>(
+// Interfaz para usar en la app
+export interface ITicket {
+  id: string;
+  user: IUser;
+  subject: string;
+  description: string;
+  ticketType: TicketType;
+  status: TicketStatus;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const TicketSchema = new Schema<TicketDocument>(
   {
     user: { type: Schema.Types.ObjectId, ref: "User", required: true },
     subject: { type: String, required: true },
@@ -33,4 +46,4 @@ const TicketSchema = new Schema<ITicket>(
 );
 
 export const Ticket =
-  mongoose.models?.Ticket || model<ITicket>("Ticket", TicketSchema);
+  mongoose.models?.Ticket || model<TicketDocument>("Ticket", TicketSchema);

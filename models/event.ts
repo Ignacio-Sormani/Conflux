@@ -1,19 +1,33 @@
-import mongoose, { Schema, model, Document } from "mongoose";
+import mongoose, { Schema, model, Document, Types } from "mongoose";
 import { EventStatus } from "@/lib/enums";
+import { ISpace, IUser } from "@/models";
 
-export interface IEvent extends Document {
+export interface EventDocument extends Document {
   name: string;
   description?: string;
   eventDate: Date;
   location: string;
-  space: Schema.Types.ObjectId;
+  space: Types.ObjectId;
   status: EventStatus;
-  guestList?: Schema.Types.ObjectId[];
+  guestList?: Types.ObjectId[];
   createdAt: Date;
   updatedAt: Date;
 }
 
-const EventSchema = new Schema<IEvent>(
+export interface IEvent {
+  id: string;
+  name: string;
+  description?: string;
+  eventDate: Date;
+  location: string;
+  space: ISpace;
+  status: EventStatus;
+  guestList?: IUser[];
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const EventSchema = new Schema<EventDocument>(
   {
     name: { type: String, required: true },
     description: { type: String },
@@ -36,4 +50,4 @@ const EventSchema = new Schema<IEvent>(
 );
 
 export const Event =
-  mongoose.models?.Event || model<IEvent>("Event", EventSchema);
+  mongoose.models?.Event || model<EventDocument>("Event", EventSchema);

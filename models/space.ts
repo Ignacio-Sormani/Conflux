@@ -1,5 +1,6 @@
-import mongoose, { Schema, model, Document } from "mongoose";
+import mongoose, { Schema, model, Document, Types } from "mongoose";
 import { SpaceCategory } from "@/lib/enums";
+import { IInstitution } from "@/models";
 
 export interface IService {
   name: string;
@@ -13,11 +14,25 @@ export interface IAvailabilitySlot {
   isAvailable?: boolean;
 }
 
-export interface ISpace extends Document {
+// Documento de Mongoose
+export interface SpaceDocument extends Document {
   name: string;
   description?: string;
-  institution: Schema.Types.ObjectId;
-  category: string;
+  institution: Types.ObjectId;
+  category: SpaceCategory;
+  offeredServices: IService[];
+  availabilitySlots: IAvailabilitySlot[];
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+// Interfaz para usar en la app
+export interface ISpace {
+  id: string;
+  name: string;
+  description?: string;
+  institution: IInstitution;
+  category: SpaceCategory;
   offeredServices: IService[];
   availabilitySlots: IAvailabilitySlot[];
   createdAt: Date;
@@ -42,7 +57,7 @@ const AvailabilitySlotSchema = new Schema<IAvailabilitySlot>(
   { _id: false }
 );
 
-const SpaceSchema = new Schema<ISpace>(
+const SpaceSchema = new Schema<SpaceDocument>(
   {
     name: { type: String, required: true },
     description: { type: String },
@@ -63,4 +78,4 @@ const SpaceSchema = new Schema<ISpace>(
 );
 
 export const Space =
-  mongoose.models?.Space || model<ISpace>("Space", SpaceSchema);
+  mongoose.models?.Space || model<SpaceDocument>("Space", SpaceSchema);

@@ -1,10 +1,11 @@
-import mongoose, { Schema, model, Document } from "mongoose";
+import mongoose, { Schema, model, Document, Types } from "mongoose";
 import { RequestType, RequestStatus } from "@/lib/enums";
+import { IUser, IEvent, ISpace } from "@/models";
 
-export interface IRequest extends Document {
-  user: Schema.Types.ObjectId;
-  event?: Schema.Types.ObjectId;
-  space?: Schema.Types.ObjectId;
+export interface RequestDocument extends Document {
+  user: Types.ObjectId;
+  event?: Types.ObjectId;
+  space?: Types.ObjectId;
   requestType: RequestType;
   status: RequestStatus;
   message: string;
@@ -13,7 +14,20 @@ export interface IRequest extends Document {
   updatedAt: Date;
 }
 
-const RequestSchema = new Schema<IRequest>(
+export interface IRequest {
+  id: string;
+  user: IUser;
+  event?: IEvent;
+  space?: ISpace;
+  requestType: RequestType;
+  status: RequestStatus;
+  message: string;
+  response?: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const RequestSchema = new Schema<RequestDocument>(
   {
     user: { type: Schema.Types.ObjectId, ref: "User", required: true },
     event: { type: Schema.Types.ObjectId, ref: "Event" },
@@ -36,4 +50,4 @@ const RequestSchema = new Schema<IRequest>(
 );
 
 export const Request =
-  mongoose.models?.Request || model<IRequest>("Request", RequestSchema);
+  mongoose.models?.Request || model<RequestDocument>("Request", RequestSchema);
