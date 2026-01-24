@@ -15,14 +15,14 @@ export const registerSchema = zod
     password: zod
       .string()
       .min(6, { message: "La contraseña debe tener al menos 6 caracteres" })
-      .max(10, {
-        message: "La contraseña no puede tener más de 10 caracteres",
+      .max(128, {
+        message: "La contraseña no puede tener más de 128 caracteres",
       }),
     passwordrepeat: zod
       .string()
       .min(6, { message: "La contraseña debe tener al menos 6 caracteres" })
-      .max(10, {
-        message: "La contraseña no puede tener más de 10 caracteres",
+      .max(128, {
+        message: "La contraseña no puede tener más de 128 caracteres",
       }),
   })
   .refine((data) => data.password === data.passwordrepeat, {
@@ -38,5 +38,5 @@ export const loginSchema = zod.object({
   password: zod
     .string()
     .min(6, { message: "La contraseña debe tener al menos 6 caracteres" })
-    .max(10, { message: "La contraseña no puede tener más de 10 caracteres" }),
+    .max(128, { message: "La contraseña no puede tener más de 128 caracteres" }),
 });

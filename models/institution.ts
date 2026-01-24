@@ -41,6 +41,10 @@ const InstitutionSchema = new Schema<InstitutionDocument>(
   { timestamps: true }
 );
 
+InstitutionSchema.index({ name: 1 });
+InstitutionSchema.index({ isActive: 1 });
+InstitutionSchema.index({ admins: 1 });
+
 export const Institution =
   mongoose.models?.Institution ||
   model<InstitutionDocument>("Institution", InstitutionSchema);

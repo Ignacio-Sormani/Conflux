@@ -39,7 +39,6 @@ async function seed() {
     ]);
     console.log("Collections cleared");
 
-    // Crear institución
     const institution1 = await Institution.create({
       name: "Grand Event Center",
       address: "123 Main St, City",
@@ -49,13 +48,11 @@ async function seed() {
 
     console.log("Institution created");
 
-    // Función para hashear contraseñas
     const hashPassword = async (password: string) => {
       const salt = await bcrypt.genSalt(10);
       return bcrypt.hash(password, salt);
     };
 
-    // Crear usuarios
     const userClient = await User.create({
       firstname: "Alice",
       lastname: "Client",
@@ -75,7 +72,6 @@ async function seed() {
       isActive: true,
     });
 
-    // Asignar el admin a la institución
     institution1.admins.push(userAdmin._id);
     await institution1.save();
 

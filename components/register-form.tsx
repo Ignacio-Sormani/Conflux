@@ -26,6 +26,7 @@ const RegisterForm = () => {
               name="firstname"
               type="text"
               placeholder="Nombre"
+              maxLength={100}
               required
             />
           </div>
@@ -36,6 +37,7 @@ const RegisterForm = () => {
               name="lastname"
               type="text"
               placeholder="Apellido"
+              maxLength={100}
               required
             />
           </div>
@@ -47,12 +49,19 @@ const RegisterForm = () => {
             name="email"
             type="email"
             placeholder="nombre.apellido@example.com"
+            maxLength={254}
             required
           />
         </div>
         <div className="grid gap-2">
           <Label htmlFor="password">Contraseña</Label>
-          <Input id="password" name="password" type="password" required />
+          <Input
+            id="password"
+            name="password"
+            type="password"
+            maxLength={128}
+            required
+          />
         </div>
         <div className="grid gap-2">
           <Label htmlFor="passwordrepeat">Repetir Contraseña</Label>
@@ -60,6 +69,7 @@ const RegisterForm = () => {
             id="passwordrepeat"
             name="passwordrepeat"
             type="password"
+            maxLength={128}
             required
           />
         </div>

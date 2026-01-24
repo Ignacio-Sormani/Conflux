@@ -6,6 +6,7 @@ import { UserRole } from "@/lib/enums";
 import bcrypt from "bcryptjs";
 import { signIn, signOut } from "@/auth";
 import { loginSchema, registerSchema } from "@/lib/validations";
+import { getRoleHomePage } from "@/lib/auth-utils";
 
 export type Response = { success: boolean; message?: string };
 
@@ -62,14 +63,29 @@ export const login = async (
   }
 
   const { email, password } = validatedFields.data;
+
   try {
-    await signIn("credentials", { email, password });
+    // Get user role first to determine redirect
+    await connectToDB();
+    const user = await User.findOne({ email });
+
+    if (!user) {
+      return { success: false, message: "Credenciales incorrectas" };
+    }
+
+    const redirectTo = getRoleHomePage(user.role);
+
+    await signIn("credentials", { email, password, redirectTo });
     return { success: true };
-  } catch (err) {
-    return { success: false, message: "No se pudo iniciar sesión" };
+  } catch (err: any) {
+    // NextAuth throws NEXT_REDIRECT on successful login - re-throw it
+    if (err?.digest?.includes("NEXT_REDIRECT")) {
+      throw err;
+    }
+    return { success: false, message: "Credenciales incorrectas" };
   }
 };
 
 export const logout = async (): Promise<void> => {
-  await signOut();
+  await signOut({ redirectTo: "/" });
 };

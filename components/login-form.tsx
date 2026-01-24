@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useActionState } from "react";
+import React from "react";
+import { useFormState } from "react-dom";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,7 +9,7 @@ import Link from "next/link";
 import { login } from "@/lib/actions";
 
 const LoginForm = () => {
-  const [state, formAction] = useActionState(login, null);
+  const [state, formAction] = useFormState(login, null);
   //! Add redirection
 
   return (
@@ -24,12 +25,19 @@ const LoginForm = () => {
             name="email"
             type="email"
             placeholder="nombre.apellido@example.com"
+            maxLength={254}
             required
           />
         </div>
         <div className="grid gap-2">
           <Label htmlFor="password">Contraseña</Label>
-          <Input id="password" name="password" type="password" required />
+          <Input
+            id="password"
+            name="password"
+            type="password"
+            maxLength={128}
+            required
+          />
         </div>
         {state?.message && (
           <p

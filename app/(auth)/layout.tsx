@@ -1,22 +1,15 @@
 "use client";
 
-import { cn } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/card";
 import Image from "next/image";
 
-export default function LoginForm({
-  className,
+export default function AuthLayout({
   children,
-  ...props
-}: React.ComponentProps<"div">) {
+}: {
+  children: React.ReactNode;
+}) {
   return (
-    <div
-      className={cn(
-        "min-h-screen w-screen flex flex-col items-center justify-center gap-6",
-        className
-      )}
-      {...props}
-    >
+    <div className="min-h-screen w-screen flex flex-col items-center justify-center gap-6">
       <Card className="overflow-hidden h-2/3 w-2/3 max-w-96 py-0 md:w-3/4 md:max-w-192">
         <CardContent className="grid p-0 md:grid-cols-2">
           {children}

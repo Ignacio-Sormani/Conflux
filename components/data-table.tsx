@@ -9,7 +9,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Plus } from "lucide-react";
 
 interface DataTableProps<T> {
   table: Table<T>;
@@ -17,6 +20,8 @@ interface DataTableProps<T> {
 }
 
 export function DataTable<T>({ table, showAdd }: DataTableProps<T>) {
+  const pathname = usePathname();
+
   return (
     <div>
       {/* //! <Suspense fallback={<Skeleton />}> */}
@@ -64,9 +69,15 @@ export function DataTable<T>({ table, showAdd }: DataTableProps<T>) {
       {/* </Suspense> */}
       <div className="flex items-center justify-between py-4">
         {showAdd && (
-          <Button variant="default" size="sm" onClick={() => ({})}>
-            +
-          </Button>
+          <Link
+            href={`${pathname}/create`}
+            className={buttonVariants({
+              variant: "default",
+              size: "sm",
+            })}
+          >
+            <Plus />
+          </Link>
         )}
         <div className="flex items-center justify-end space-x-2">
           <Button

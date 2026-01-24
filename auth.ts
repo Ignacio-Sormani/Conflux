@@ -1,13 +1,12 @@
 import NextAuth, { User as NextUser } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
-import { connectToDB } from "@/lib/database";
-import { IUser, User } from "@/models";
-import bcrypt from "bcryptjs";
+import { IUserAuth } from "@/lib/types";
 import { UserRole } from "@/lib/enums";
 import { JWT } from "next-auth/jwt";
+import { getRoleHomePage } from "@/lib/auth-utils";
 
 declare module "next-auth" {
-  interface User extends IUser {}
+  interface User extends IUserAuth {}
 }
 
 interface LoginCredentials {
@@ -15,29 +14,32 @@ interface LoginCredentials {
   password: string;
 }
 
-const login = async ({ email, password }: LoginCredentials): Promise<IUser> => {
+const login = async ({
+  email,
+  password,
+}: LoginCredentials): Promise<IUserAuth | null> => {
+  const baseUrl =
+    process.env.NEXTAUTH_URL ||
+    process.env.VERCEL_URL ||
+    "http://localhost:3000";
+
   try {
-    await connectToDB();
+    const res = await fetch(`${baseUrl}/api/auth/verify`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
 
-    const user = await User.findOne({ email });
-    if (!user?.isActive) throw new Error("Credenciales incorrectas");
+    if (!res.ok) return null;
 
-    const isPasswordCorrect = await bcrypt.compare(password, user.password);
-
-    if (!isPasswordCorrect) throw new Error("Credenciales incorrectas");
-
+    const user = await res.json();
     return user;
   } catch (err) {
-    throw new Error("Error de login");
+    return null;
   }
 };
 
-export const {
-  handlers: { GET, POST },
-  auth,
-  signIn,
-  signOut,
-} = NextAuth({
+export const { handlers, auth, signIn, signOut } = NextAuth({
   pages: {
     signIn: "/login",
   },
@@ -82,32 +84,45 @@ export const {
     },
     authorized({ auth, request }): boolean | Response {
       const user = auth?.user;
-      const isOnAdminPanel = request.nextUrl?.pathname.startsWith("/admin");
-      const isOnSuperadminPanel =
-        request.nextUrl?.pathname.startsWith("/superadmin");
-      const isOnClientPage = request.nextUrl?.pathname.startsWith("/client");
-      const isOnLoginPage = request.nextUrl?.pathname.startsWith("/login");
-      const isOnRegisterPage =
-        request.nextUrl?.pathname.startsWith("/register");
+      const pathname = request.nextUrl?.pathname || "";
+      const isOnAdminPanel = pathname.startsWith("/admin");
+      const isOnSuperadminPanel = pathname.startsWith("/superadmin");
+      const isOnClientPage = pathname.startsWith("/client");
+      const isOnLoginPage = pathname.startsWith("/login");
+      const isOnRegisterPage = pathname.startsWith("/register");
+      const isOnHomePage = pathname === "/";
 
-      // // ONLY ADMIN CAN REACH THE ADMIN DASHBOARD
+      // Redirect to role home page helper
+      const redirectToRoleHome = () => {
+        if (!user?.role) return false;
+        const roleHome = getRoleHomePage(user.role);
+        return Response.redirect(new URL(roleHome, request.nextUrl));
+      };
+
+      // ONLY ADMIN CAN REACH THE ADMIN DASHBOARD
       if (isOnAdminPanel && user?.role !== UserRole.ADMIN) {
-        return false;
+        return user ? redirectToRoleHome() : false;
       }
 
-      // // ONLY SUPERADMIN CAN REACH THE SUPERADMIN DASHBOARD
+      // ONLY SUPERADMIN CAN REACH THE SUPERADMIN DASHBOARD
       if (isOnSuperadminPanel && user?.role !== UserRole.SUPERADMIN) {
-        return false;
+        return user ? redirectToRoleHome() : false;
       }
 
-      // // ONLY CLIENT USERS CAN REACH THE BLOG PAGE
-      if (isOnClientPage && user?.role === UserRole.CLIENT) {
-        return false;
+      // ONLY CLIENT USERS CAN REACH THE CLIENT PAGE
+      if (isOnClientPage && user?.role !== UserRole.CLIENT) {
+        return user ? redirectToRoleHome() : false;
       }
 
-      // ONLY UNAUTHENTICATED USERS CAN REACH THE LOGIN AND REGISTER PAGE
+      // REDIRECT AUTHENTICATED USERS FROM LOGIN/REGISTER TO THEIR ROLE HOME
       if ((isOnLoginPage || isOnRegisterPage) && user) {
-        return Response.redirect(new URL("/", request.nextUrl));
+        return redirectToRoleHome();
+      }
+
+      // HOME PAGE: Allow unauthenticated users and CLIENT users
+      // ADMIN and SUPERADMIN get redirected to their dashboards
+      if (isOnHomePage && user && user.role !== UserRole.CLIENT) {
+        return redirectToRoleHome();
       }
 
       return true;

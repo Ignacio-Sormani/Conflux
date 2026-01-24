@@ -14,22 +14,29 @@ import {
 import { Input } from "@/components/ui/input";
 import { DataTable } from "@/components/data-table";
 import { IInstitution } from "@/models";
-import { DropdownMenu } from "@radix-ui/react-dropdown-menu";
 import { ArrowUpDown, MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
+  DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
+import { useRouter } from "next/navigation";
+import { toggleInstitutionStatus } from "@/lib/actions/institutions";
 
 export default function InstitutionsTable({ data }: { data: IInstitution[] }) {
+  const router = useRouter();
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
     []
   );
+
+  const handleToggleStatus = async (id: string) => {
+    await toggleInstitutionStatus(id);
+  };
 
   const columns: ColumnDef<IInstitution>[] = [
     {
@@ -63,6 +70,24 @@ export default function InstitutionsTable({ data }: { data: IInstitution[] }) {
       },
     },
     {
+      accessorKey: "isActive",
+      header: "Estado",
+      cell: ({ row }) => {
+        const isActive = row.original.isActive;
+        return (
+          <span
+            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+              isActive
+                ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400"
+                : "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-400"
+            }`}
+          >
+            {isActive ? "Activa" : "Inactiva"}
+          </span>
+        );
+      },
+    },
+    {
       id: "actions",
       header: "Acciones",
       cell: ({ row }) => {
@@ -80,10 +105,16 @@ export default function InstitutionsTable({ data }: { data: IInstitution[] }) {
                 Acciones
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              {/* //! Add actions onClick */}
-              <DropdownMenuItem>Editar</DropdownMenuItem>
-              <DropdownMenuItem>Editar Admins</DropdownMenuItem>
-              <DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() =>
+                  router.push(`/superadmin/institutions/${row.original.id}/edit`)
+                }
+              >
+                Editar
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => handleToggleStatus(row.original.id)}
+              >
                 {isActive ? "Deshabilitar" : "Habilitar"}
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -92,7 +123,7 @@ export default function InstitutionsTable({ data }: { data: IInstitution[] }) {
       },
     },
   ];
-  console.log("data 2", data);
+
   const table = useReactTable({
     data,
     columns,

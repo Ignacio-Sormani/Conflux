@@ -13,7 +13,9 @@ export default function RootLayout({
 }) {
   return (
     <html data-theme="business" lang="en">
-      <body className={`${montserrat.className} antialiased`}>{children}</body>
+      <body className={`${montserrat.className} antialiased`}>
+        <SessionProvider>{children}</SessionProvider>
+      </body>
     </html>
   );
 }

@@ -14,7 +14,6 @@ export interface IAvailabilitySlot {
   isAvailable?: boolean;
 }
 
-// Documento de Mongoose
 export interface SpaceDocument extends Document {
   name: string;
   description?: string;
@@ -26,7 +25,6 @@ export interface SpaceDocument extends Document {
   updatedAt: Date;
 }
 
-// Interfaz para usar en la app
 export interface ISpace {
   id: string;
   name: string;

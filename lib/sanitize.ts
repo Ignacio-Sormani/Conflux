@@ -20,6 +20,20 @@ import {
 } from "@/models";
 
 export function sanitizeInstitution(doc: InstitutionDocument): IInstitution {
+  // Safely handle admins array (populated from ObjectId[] to UserDocument[])
+  const populatedAdmins = doc.admins as unknown as UserDocument[] | undefined;
+
+  const admins = Array.isArray(populatedAdmins)
+    ? populatedAdmins
+        .filter((admin) => admin != null && typeof admin === "object" && "_id" in admin)
+        .map((admin) => ({
+          id: admin._id.toString(),
+          firstname: admin.firstname,
+          lastname: admin.lastname,
+          email: admin.email,
+        }))
+    : [];
+
   return {
     id: doc._id.toString(),
     name: doc.name,
@@ -28,13 +42,7 @@ export function sanitizeInstitution(doc: InstitutionDocument): IInstitution {
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
     isActive: doc.isActive,
-    admins:
-      (doc.admins as unknown as UserDocument[]).map((admin) => ({
-        id: admin._id.toString(),
-        firstname: admin.firstname,
-        lastname: admin.lastname,
-        email: admin.email,
-      })) || [],
+    admins,
   };
 }
 

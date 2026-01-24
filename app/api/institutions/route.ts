@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { connectToDB } from "@/lib/database";
 import { Institution } from "@/models";
 
-// GET - Fetch all institutions
 export async function GET() {
   try {
     await connectToDB();

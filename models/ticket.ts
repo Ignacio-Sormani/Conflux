@@ -2,7 +2,6 @@ import mongoose, { Schema, model, Document, Types } from "mongoose";
 import { TicketType, TicketStatus } from "@/lib/enums";
 import { IUser } from "@/models";
 
-// Documento de Mongoose
 export interface TicketDocument extends Document {
   user: Types.ObjectId;
   subject: string;
@@ -13,7 +12,6 @@ export interface TicketDocument extends Document {
   updatedAt: Date;
 }
 
-// Interfaz para usar en la app
 export interface ITicket {
   id: string;
   user: IUser;
