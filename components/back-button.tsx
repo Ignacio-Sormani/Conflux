@@ -8,7 +8,11 @@ export default function BackButton() {
   const router = useRouter();
 
   return (
-    <Button onClick={() => router.back()} variant="default">
+    <Button
+      onClick={() => router.back()}
+      variant="default"
+      aria-label="Volver atrás"
+    >
       <ArrowLeft size={16} />
     </Button>
   );

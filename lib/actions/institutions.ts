@@ -28,7 +28,7 @@ export async function getInstitutions() {
 }
 
 export const createInstitution = async (
-  prevState: any,
+  prevState: unknown,
   formData: FormData
 ): Promise<Response> => {
   const admins: string[] = [];
@@ -126,7 +126,7 @@ export async function getInstitutionById(id: string) {
 }
 
 export const updateInstitution = async (
-  prevState: any,
+  prevState: unknown,
   formData: FormData
 ): Promise<Response> => {
   const id = formData.get("id") as string;

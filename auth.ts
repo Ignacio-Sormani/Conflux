@@ -91,6 +91,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       const isOnLoginPage = pathname.startsWith("/login");
       const isOnRegisterPage = pathname.startsWith("/register");
       const isOnHomePage = pathname === "/";
+      const isOnDemoPage = pathname.startsWith("/demo");
 
       // Redirect to role home page helper
       const redirectToRoleHome = () => {
@@ -98,6 +99,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const roleHome = getRoleHomePage(user.role);
         return Response.redirect(new URL(roleHome, request.nextUrl));
       };
+
+      // ALLOW PUBLIC ACCESS TO DEMO PAGES
+      if (isOnDemoPage) {
+        return true;
+      }
 
       // ONLY ADMIN CAN REACH THE ADMIN DASHBOARD
       if (isOnAdminPanel && user?.role !== UserRole.ADMIN) {

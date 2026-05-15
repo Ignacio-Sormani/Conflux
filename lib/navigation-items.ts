@@ -2,23 +2,62 @@ import {
   BadgeDollarSign,
   Building2,
   CalendarClock,
+  Heart,
   House,
   LayoutDashboard,
+  Search,
+  CalendarDays,
   Ticket,
   User,
   type LucideIcon,
 } from "lucide-react";
 import { UserRole } from "@/lib/enums";
 
-interface LinkProps {
+export interface NavItem {
   name: string;
   title: string;
   url: string;
   icon: LucideIcon;
+  children?: NavItem[];
 }
 
-export const getSidebarItems = (role: UserRole): LinkProps[] => {
+export const getSidebarItems = (role: UserRole): NavItem[] => {
   switch (role) {
+    case UserRole.CLIENT:
+      return [
+        {
+          name: "Client Dashboard",
+          title: "Inicio",
+          url: "/client",
+          icon: LayoutDashboard,
+        },
+        {
+          name: "Explore",
+          title: "Explorar",
+          url: "/client/explore",
+          icon: Search,
+          children: [
+            {
+              name: "Favorites",
+              title: "Favoritos",
+              url: "/client/explore/favorites",
+              icon: Heart,
+            },
+          ],
+        },
+        {
+          name: "Events",
+          title: "Mis Eventos",
+          url: "/client/events",
+          icon: CalendarDays,
+        },
+        {
+          name: "Bookings",
+          title: "Reservas",
+          url: "/client/bookings",
+          icon: CalendarClock,
+        },
+      ];
     case UserRole.ADMIN:
       return [
         {
@@ -85,24 +124,7 @@ export const getSidebarItems = (role: UserRole): LinkProps[] => {
           icon: User,
         },
       ];
-    case UserRole.CLIENT:
     default:
       return [];
   }
 };
-
-// export const adminNavMap: Record<string, string> = {
-//   "/admin": "Admin Dashboard",
-//   "/admin/spaces": "Espacios",
-//   "/admin/reservations": "Reservas",
-//   "/admin/requests": "Solicitudes",
-//   "/admin/payments": "Pagos",
-// };
-
-// export const superadminNavMap: Record<string, string> = {
-//   "/superadmin": "Superadmin Dashboard",
-//   "/superadmin/tickets": "Tickets",
-//   "/superadmin/institutions": "Instituciones",
-//   "/superadmin/spaces": "Espacios",
-//   "/superadmin/users": "Usuarios",
-// };

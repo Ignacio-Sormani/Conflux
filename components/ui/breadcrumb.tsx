@@ -1,11 +1,51 @@
-import * as React from "react"
-import { Slot } from "@radix-ui/react-slot"
-import { ChevronRight, MoreHorizontal } from "lucide-react"
+import * as React from "react";
+import { Slot } from "@radix-ui/react-slot";
+import { ChevronRight, MoreHorizontal, Slash } from "lucide-react";
+import { cva, type VariantProps } from "class-variance-authority";
 
-import { cn } from "@/lib/utils"
+import { cn } from "@/lib/utils";
 
-function Breadcrumb({ ...props }: React.ComponentProps<"nav">) {
-  return <nav aria-label="breadcrumb" data-slot="breadcrumb" {...props} />
+const breadcrumbVariants = cva("", {
+  variants: {
+    variant: {
+      default: "text-neutral-600",
+      primary: "text-primary-600",
+      secondary: "text-secondary-600",
+    },
+    size: {
+      sm: "text-xs",
+      md: "text-sm",
+      lg: "text-base",
+    },
+  },
+  defaultVariants: {
+    variant: "default",
+    size: "md",
+  },
+});
+
+export interface BreadcrumbProps
+  extends React.ComponentProps<"nav">,
+    VariantProps<typeof breadcrumbVariants> {
+  separator?: "chevron" | "slash" | "dot";
+}
+
+function Breadcrumb({
+  variant,
+  size,
+  separator = "chevron",
+  className,
+  ...props
+}: BreadcrumbProps) {
+  return (
+    <nav
+      aria-label="breadcrumb"
+      data-slot="breadcrumb"
+      data-separator={separator}
+      className={cn(breadcrumbVariants({ variant, size }), className)}
+      {...props}
+    />
+  );
 }
 
 function BreadcrumbList({ className, ...props }: React.ComponentProps<"ol">) {
@@ -13,22 +53,22 @@ function BreadcrumbList({ className, ...props }: React.ComponentProps<"ol">) {
     <ol
       data-slot="breadcrumb-list"
       className={cn(
-        "text-muted-foreground flex flex-wrap items-center gap-1.5 text-sm break-words sm:gap-2.5",
+        "flex flex-wrap items-center gap-1.5 break-words sm:gap-2.5",
         className
       )}
       {...props}
     />
-  )
+  );
 }
 
 function BreadcrumbItem({ className, ...props }: React.ComponentProps<"li">) {
   return (
     <li
       data-slot="breadcrumb-item"
-      className={cn("inline-flex items-center gap-1.5", className)}
+      className={cn("inline-flex items-center gap-1.5 sm:gap-2", className)}
       {...props}
     />
-  )
+  );
 }
 
 function BreadcrumbLink({
@@ -36,17 +76,20 @@ function BreadcrumbLink({
   className,
   ...props
 }: React.ComponentProps<"a"> & {
-  asChild?: boolean
+  asChild?: boolean;
 }) {
-  const Comp = asChild ? Slot : "a"
+  const Comp = asChild ? Slot : "a";
 
   return (
     <Comp
       data-slot="breadcrumb-link"
-      className={cn("hover:text-foreground transition-colors", className)}
+      className={cn(
+        "transition-colors duration-200 hover:text-primary-600 font-medium inline-flex items-center gap-2",
+        className
+      )}
       {...props}
     />
-  )
+  );
 }
 
 function BreadcrumbPage({ className, ...props }: React.ComponentProps<"span">) {
@@ -56,10 +99,13 @@ function BreadcrumbPage({ className, ...props }: React.ComponentProps<"span">) {
       role="link"
       aria-disabled="true"
       aria-current="page"
-      className={cn("text-foreground font-normal", className)}
+      className={cn(
+        "font-semibold text-neutral-900 inline-flex items-center gap-2",
+        className
+      )}
       {...props}
     />
-  )
+  );
 }
 
 function BreadcrumbSeparator({
@@ -67,17 +113,33 @@ function BreadcrumbSeparator({
   className,
   ...props
 }: React.ComponentProps<"li">) {
+  const separator = React.useContext(BreadcrumbSeparatorContext);
+
+  const getSeparatorIcon = () => {
+    if (children) return children;
+
+    switch (separator) {
+      case "slash":
+        return <Slash className="size-4" />;
+      case "dot":
+        return <span className="text-neutral-400">•</span>;
+      case "chevron":
+      default:
+        return <ChevronRight className="size-4" />;
+    }
+  };
+
   return (
     <li
       data-slot="breadcrumb-separator"
       role="presentation"
       aria-hidden="true"
-      className={cn("[&>svg]:size-3.5", className)}
+      className={cn("text-neutral-400 [&>svg]:size-4", className)}
       {...props}
     >
-      {children ?? <ChevronRight />}
+      {getSeparatorIcon()}
     </li>
-  )
+  );
 }
 
 function BreadcrumbEllipsis({
@@ -95,7 +157,25 @@ function BreadcrumbEllipsis({
       <MoreHorizontal className="size-4" />
       <span className="sr-only">More</span>
     </span>
-  )
+  );
+}
+
+const BreadcrumbSeparatorContext = React.createContext<
+  "chevron" | "slash" | "dot"
+>("chevron");
+
+function BreadcrumbProvider({
+  separator = "chevron",
+  children,
+}: {
+  separator?: "chevron" | "slash" | "dot";
+  children: React.ReactNode;
+}) {
+  return (
+    <BreadcrumbSeparatorContext.Provider value={separator}>
+      {children}
+    </BreadcrumbSeparatorContext.Provider>
+  );
 }
 
 export {
@@ -106,4 +186,5 @@ export {
   BreadcrumbPage,
   BreadcrumbSeparator,
   BreadcrumbEllipsis,
-}
+  BreadcrumbProvider,
+};

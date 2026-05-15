@@ -2,7 +2,6 @@
 
 import { AppSidebar } from "@/components/app-sidebar";
 import { HeaderWithBreadcrumb } from "@/components/header-with-breadcrumb";
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { useSession } from "next-auth/react";
 
 export default function LoggedInLayout({
@@ -10,13 +9,15 @@ export default function LoggedInLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { data: session, status } = useSession();
+  const { data: session } = useSession();
 
-  const sessionUser = session?.user as {
-    firstname?: string;
-    lastname?: string;
-    email?: string;
-  } | undefined;
+  const sessionUser = session?.user as
+    | {
+        firstname?: string;
+        lastname?: string;
+        email?: string;
+      }
+    | undefined;
 
   const user = sessionUser
     ? {
@@ -27,12 +28,12 @@ export default function LoggedInLayout({
     : null;
 
   return (
-    <SidebarProvider>
+    <div className="flex min-h-screen bg-neutral-50">
       <AppSidebar user={user} />
-      <SidebarInset>
+      <div className="flex flex-1 flex-col overflow-hidden">
         <HeaderWithBreadcrumb />
-        {children}
-      </SidebarInset>
-    </SidebarProvider>
+        <main className="flex-1 overflow-y-auto">{children}</main>
+      </div>
+    </div>
   );
 }

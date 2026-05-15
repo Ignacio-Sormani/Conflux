@@ -5,9 +5,11 @@ import { useFormState } from "react-dom";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { updateInstitution } from "@/lib/actions/institutions";
 import { useRouter } from "next/navigation";
 import { IInstitution } from "@/models";
+import { X, Plus, AlertCircle, CheckCircle2 } from "lucide-react";
 
 interface EditInstitutionFormProps {
   institution: IInstitution;
@@ -95,27 +97,38 @@ const EditInstitutionForm = ({ institution }: EditInstitutionFormProps) => {
               onChange={(e) => setAdminEmail(e.target.value)}
               placeholder="admin@example.com"
               maxLength={254}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  handleAddAdmin();
+                }
+              }}
             />
-            <Button type="button" onClick={handleAddAdmin}>
-              Agregar
+            <Button type="button" onClick={handleAddAdmin} size="default">
+              <Plus className="h-4 w-4" />
+              <span className="hidden sm:inline">Agregar</span>
             </Button>
           </div>
           {admins.length > 0 && (
-            <ul className="text-sm mt-2">
+            <div className="mt-2 flex flex-wrap gap-2">
               {admins.map((email) => (
-                <li key={email} className="flex justify-between items-center">
-                  {email}
-                  <Button
+                <Badge
+                  key={email}
+                  variant="outline"
+                  className="gap-1.5 pr-1.5"
+                >
+                  <span className="text-xs">{email}</span>
+                  <button
                     type="button"
-                    variant="ghost"
-                    size="sm"
                     onClick={() => handleRemoveAdmin(email)}
+                    className="rounded-full p-0.5 transition-colors hover:bg-error-100 hover:text-error-600"
+                    aria-label={`Eliminar ${email}`}
                   >
-                    X
-                  </Button>
-                </li>
+                    <X className="h-3 w-3" />
+                  </button>
+                </Badge>
               ))}
-            </ul>
+            </div>
           )}
         </div>
         {admins.map((email, index) => (
@@ -127,13 +140,20 @@ const EditInstitutionForm = ({ institution }: EditInstitutionFormProps) => {
           />
         ))}
         {state?.message && (
-          <p
-            className={`text-sm ${
-              state.success ? "text-green-500" : "text-red-500"
+          <div
+            className={`flex items-center gap-2 rounded-lg px-4 py-3 text-sm ${
+              state.success
+                ? "bg-success-50 text-success-700"
+                : "bg-error-50 text-error-700"
             }`}
           >
-            {state.message}
-          </p>
+            {state.success ? (
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+            ) : (
+              <AlertCircle className="h-4 w-4 shrink-0" />
+            )}
+            <span>{state.message}</span>
+          </div>
         )}
         <Button variant="default" type="submit" className="w-1/3 self-center">
           Guardar cambios

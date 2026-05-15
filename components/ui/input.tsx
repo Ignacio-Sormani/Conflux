@@ -1,21 +1,86 @@
-import * as React from "react"
+import * as React from "react";
+import { cva, type VariantProps } from "class-variance-authority";
+import { cn } from "@/lib/utils";
 
-import { cn } from "@/lib/utils"
+const inputVariants = cva(
+  "flex w-full rounded-md border bg-transparent transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50",
+  {
+    variants: {
+      variant: {
+        default:
+          "border-neutral-300 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20",
+        error:
+          "border-error-500 focus:border-error-500 focus:ring-2 focus:ring-error-500/20",
+        success:
+          "border-success-500 focus:border-success-500 focus:ring-2 focus:ring-success-500/20",
+      },
+      inputSize: {
+        // Mobile touch targets should be min 48px (h-12), desktop can be smaller
+        sm: "h-10 md:h-8 px-2.5 text-xs rounded",
+        md: "h-12 md:h-10 px-3 text-sm rounded-md",
+        lg: "h-12 px-4 text-base rounded-md",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+      inputSize: "md",
+    },
+  }
+);
 
-function Input({ className, type, ...props }: React.ComponentProps<"input">) {
-  return (
-    <input
-      type={type}
-      data-slot="input"
-      className={cn(
-        "file:text-foreground placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground dark:bg-input/30 border-input flex h-9 w-full min-w-0 rounded-md border bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",
-        "focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]",
-        "aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
-        className
-      )}
-      {...props}
-    />
-  )
+export interface InputProps
+  extends Omit<React.ComponentProps<"input">, "size">,
+    VariantProps<typeof inputVariants> {
+  leftIcon?: React.ReactNode;
+  rightIcon?: React.ReactNode;
 }
 
-export { Input }
+const Input = React.forwardRef<HTMLInputElement, InputProps>(
+  ({ className, variant, inputSize, type, leftIcon, rightIcon, ...props }, ref) => {
+    if (leftIcon || rightIcon) {
+      return (
+        <div className="relative w-full">
+          {leftIcon && (
+            <div className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500 [&>svg]:size-4">
+              {leftIcon}
+            </div>
+          )}
+          <input
+            type={type}
+            className={cn(
+              inputVariants({ variant, inputSize }),
+              leftIcon && "pl-9",
+              rightIcon && "pr-9",
+              "placeholder:text-neutral-400",
+              className
+            )}
+            ref={ref}
+            {...props}
+          />
+          {rightIcon && (
+            <div className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 [&>svg]:size-4">
+              {rightIcon}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    return (
+      <input
+        type={type}
+        className={cn(
+          inputVariants({ variant, inputSize }),
+          "placeholder:text-neutral-400",
+          className
+        )}
+        ref={ref}
+        {...props}
+      />
+    );
+  }
+);
+
+Input.displayName = "Input";
+
+export { Input, inputVariants };

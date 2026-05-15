@@ -1,9 +1,8 @@
 import { getInstitutions } from "@/lib/actions/institutions";
-import InstitutionsTable from "@/components/institutions-table";
+import InstitutionsContent from "./institutions-content";
 
 export default async function InstitutionsPage() {
   const { data } = await getInstitutions();
 
-  //! Handle error and loading
-  return <InstitutionsTable data={data} />;
+  return <InstitutionsContent data={data || []} />;
 }

@@ -1,7 +1,8 @@
-export default function UsuariosPage() {
-  return (
-    <>
-      <p>Usuarios Page</p>
-    </>
-  );
+import { getUsers } from "@/lib/actions/users";
+import UsersContent from "./users-content";
+
+export default async function UsersPage() {
+  const { data } = await getUsers();
+
+  return <UsersContent data={data || []} />;
 }
