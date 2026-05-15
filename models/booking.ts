@@ -1,48 +1,47 @@
-import mongoose, { Schema, model, Document, Types } from "mongoose";
+import mongoose, { Schema, model, Types } from "mongoose";
 import { BookingStatus } from "@/lib/enums";
-import { IUser, ISpace, IEvent } from "@/models";
+import { applySoftDelete } from "@/lib/soft-delete";
 
-export interface IContractedService {
-  serviceName: string;
-  price: number;
-}
-
-export interface BookingDocument extends Document {
+// Plain interface for the schema shape
+interface IBookingSchema {
   user: Types.ObjectId;
   space: Types.ObjectId;
   event?: Types.ObjectId;
   status: BookingStatus;
   confirmedStartTime?: Date;
   confirmedEndTime?: Date;
-  totalPrice?: number;
-  contractedServices?: IContractedService[];
+  totalPrice: number;
+  deletedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
 
+// Public interface for populated/sanitized booking data
 export interface IBooking {
   id: string;
-  user: IUser;
-  space: ISpace;
-  event?: IEvent;
+  user: {
+    id: string;
+    firstname: string;
+    lastname: string;
+    email: string;
+  };
+  space: {
+    id: string;
+    name: string;
+  };
+  event?: {
+    id: string;
+    name: string;
+  };
   status: BookingStatus;
   confirmedStartTime?: Date;
   confirmedEndTime?: Date;
-  totalPrice?: number;
-  contractedServices?: IContractedService[];
+  totalPrice: number;
   createdAt: Date;
   updatedAt: Date;
 }
 
-const ContractedServiceSchema = new Schema<IContractedService>(
-  {
-    serviceName: { type: String, required: true },
-    price: { type: Number, required: true },
-  },
-  { _id: false }
-);
-
-const BookingSchema = new Schema<BookingDocument>(
+const BookingSchema = new Schema<IBookingSchema>(
   {
     user: { type: Schema.Types.ObjectId, ref: "User", required: true },
     space: { type: Schema.Types.ObjectId, ref: "Space", required: true },
@@ -55,11 +54,20 @@ const BookingSchema = new Schema<BookingDocument>(
     },
     confirmedStartTime: { type: Date },
     confirmedEndTime: { type: Date },
-    totalPrice: { type: Number },
-    contractedServices: { type: [ContractedServiceSchema], default: [] },
+    totalPrice: { type: Number, default: 0, min: 0 },
+    deletedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );
 
+BookingSchema.index({ user: 1 });
+BookingSchema.index({ space: 1 });
+BookingSchema.index({ status: 1 });
+BookingSchema.index({ deletedAt: 1 });
+BookingSchema.index({ confirmedStartTime: 1 });
+BookingSchema.index({ createdAt: -1 });
+
+applySoftDelete(BookingSchema);
+
 export const Booking =
-  mongoose.models?.Booking || model<BookingDocument>("Booking", BookingSchema);
+  mongoose.models?.Booking || model<IBookingSchema>("Booking", BookingSchema);

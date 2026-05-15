@@ -1,5 +1,5 @@
 import { connectToDB } from "@/lib/database";
-
+import mongoose from "mongoose";
 import {
   User,
   Institution,
@@ -27,17 +27,42 @@ async function seed() {
     await connectToDB();
     console.log("Connected to MongoDB");
 
-    await Promise.all([
-      User.deleteMany({}),
-      Institution.deleteMany({}),
-      Space.deleteMany({}),
-      Event.deleteMany({}),
-      Booking.deleteMany({}),
-      Payment.deleteMany({}),
-      Request.deleteMany({}),
-      Ticket.deleteMany({}),
-    ]);
+    // Clear collections - use direct MongoDB operations to bypass soft delete middleware
+    const collections = [
+      "users",
+      "institutions",
+      "spaces",
+      "events",
+      "bookings",
+      "payments",
+      "requests",
+      "tickets",
+      "reviews",
+      "invitations",
+      "eventtasks",
+      "itineraryitems",
+      "spaceservices",
+      "availabilityslots",
+      "bookingservices",
+    ];
+
+    for (const collectionName of collections) {
+      try {
+        const collection = mongoose.connection.collection(collectionName);
+        await collection.deleteMany({});
+      } catch (error) {
+        console.warn(`Warning: Could not clear collection ${collectionName}:`, error);
+      }
+    }
     console.log("Collections cleared");
+
+    // Drop indexes to avoid unique constraint issues on re-seed
+    try {
+      await mongoose.connection.collection("users").dropIndexes();
+      await mongoose.connection.collection("institutions").dropIndexes();
+    } catch (error) {
+      // Indexes might not exist yet, ignore
+    }
 
     const institution1 = await Institution.create({
       name: "Grand Event Center",
@@ -49,8 +74,7 @@ async function seed() {
     console.log("Institution created");
 
     const hashPassword = async (password: string) => {
-      const salt = await bcrypt.genSalt(10);
-      return bcrypt.hash(password, salt);
+      return bcrypt.hash(password, 10);
     };
 
     const userClient = await User.create({
@@ -60,6 +84,7 @@ async function seed() {
       password: await hashPassword("password"),
       role: UserRole.CLIENT,
       isActive: true,
+      deletedAt: null,
     });
 
     const userAdmin = await User.create({
@@ -70,10 +95,13 @@ async function seed() {
       role: UserRole.ADMIN,
       institution: institution1._id,
       isActive: true,
+      deletedAt: null,
     });
 
-    institution1.admins.push(userAdmin._id);
-    await institution1.save();
+    // Update institution with admin using findByIdAndUpdate instead of .save()
+    await Institution.findByIdAndUpdate(institution1._id, {
+      $push: { admins: userAdmin._id },
+    });
 
     const userSuperadmin = await User.create({
       firstname: "Charlie",
@@ -82,113 +110,10 @@ async function seed() {
       password: await hashPassword("password"),
       role: UserRole.SUPERADMIN,
       isActive: true,
+      deletedAt: null,
     });
 
     console.log("Users created");
-
-    // const space1 = await Space.create({
-    //   name: "Ballroom",
-    //   description: "Spacious ballroom suitable for weddings and large events.",
-    //   institution: institution1._id,
-    //   category: "social",
-    //   offeredServices: [
-    //     { name: "Sound System", price: 200 },
-    //     { name: "Lighting", price: 150 },
-    //   ],
-    //   availabilitySlots: [
-    //     {
-    //       startTime: new Date("2025-04-01T09:00:00"),
-    //       endTime: new Date("2025-04-01T12:00:00"),
-    //       basePrice: 500,
-    //     },
-    //     {
-    //       startTime: new Date("2025-04-01T13:00:00"),
-    //       endTime: new Date("2025-04-01T17:00:00"),
-    //       basePrice: 700,
-    //     },
-    //   ],
-    // });
-
-    // const space2 = await Space.create({
-    //   name: "Conference Room",
-    //   description: "Ideal for corporate meetings and seminars.",
-    //   institution: institution2._id,
-    //   category: "corporate",
-    //   offeredServices: [
-    //     { name: "Projector", price: 100 },
-    //     { name: "Video Conferencing", price: 250 },
-    //   ],
-    //   availabilitySlots: [
-    //     {
-    //       startTime: new Date("2025-05-10T08:00:00"),
-    //       endTime: new Date("2025-05-10T12:00:00"),
-    //       basePrice: 300,
-    //     },
-    //     {
-    //       startTime: new Date("2025-05-10T13:00:00"),
-    //       endTime: new Date("2025-05-10T18:00:00"),
-    //       basePrice: 400,
-    //     },
-    //   ],
-    // });
-    // console.log("Spaces created");
-
-    // const event1 = await Event.create({
-    //   name: "Alice Wedding",
-    //   description: "A beautiful wedding event.",
-    //   eventDate: new Date("2025-04-01T10:00:00"),
-    //   location: "Grand Ballroom, Grand Event Center",
-    //   space: space1._id,
-    //   status: EventStatus.CONFIRMED,
-    //   guestList: [userClient._id, userAdmin._id],
-    // });
-    // console.log("Events created");
-
-    // const booking1 = await Booking.create({
-    //   user: userClient._id,
-    //   space: space1._id,
-    //   event: event1._id,
-    //   status: BookingStatus.CONFIRMED,
-    //   confirmedStartTime: new Date("2025-04-01T09:00:00"),
-    //   confirmedEndTime: new Date("2025-04-01T12:00:00"),
-    //   totalPrice: 1200,
-    //   contractedServices: [{ serviceName: "Sound System", price: 200 }],
-    // });
-
-    // const booking2 = await Booking.create({
-    //   user: userClient._id,
-    //   space: space2._id,
-    //   status: BookingStatus.REQUESTED,
-    // });
-    // console.log("Bookings created");
-
-    // const payment1 = await Payment.create({
-    //   booking: booking1._id,
-    //   transactionId: "TX123456789",
-    //   paymentMethod: "MercadoPago",
-    //   amount: 1200,
-    //   paymentStatus: PaymentStatus.COMPLETED,
-    // });
-    // console.log("Payments created");
-
-    // const request1 = await Request.create({
-    //   user: userClient._id,
-    //   event: event1._id,
-    //   requestType: RequestType.RESERVATION_APPROVAL,
-    //   status: RequestStatus.APPROVED,
-    //   message: "Please confirm the reservation for the wedding event.",
-    //   response: "Reservation confirmed.",
-    // });
-    // console.log("Requests created");
-
-    // const ticket1 = await Ticket.create({
-    //   user: userClient._id,
-    //   subject: "Issue with booking confirmation",
-    //   description: "I did not receive confirmation after booking.",
-    //   ticketType: TicketType.QUERY,
-    //   status: TicketStatus.NEW,
-    // });
-    // console.log("Tickets created");
 
     console.log("Database seeding completed.");
     process.exit(0);

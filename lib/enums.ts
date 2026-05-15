@@ -1,62 +1,75 @@
 export enum UserRole {
-  CLIENT = "client",
-  ADMIN = "admin",
-  SUPERADMIN = "superadmin",
+  CLIENT = "CLIENT",
+  ADMIN = "ADMIN",
+  SUPERADMIN = "SUPERADMIN",
 }
 
 export enum EventStatus {
-  PLANNING = "planning",
-  CONFIRMED = "confirmed",
-  ONGOING = "ongoing",
-  COMPLETED = "completed",
-  CANCELLED = "cancelled",
+  PLANNING = "PLANNING",
+  CONFIRMED = "CONFIRMED",
+  ONGOING = "ONGOING",
+  COMPLETED = "COMPLETED",
+  CANCELLED = "CANCELLED",
 }
 
 export enum BookingStatus {
-  REQUESTED = "requested",
-  APPROVED = "approved",
-  CONFIRMED = "confirmed",
-  CANCELLED = "cancelled",
-  COMPLETED = "completed",
+  REQUESTED = "REQUESTED",
+  APPROVED = "APPROVED",
+  CONFIRMED = "CONFIRMED",
+  CANCELLED = "CANCELLED",
+  COMPLETED = "COMPLETED",
 }
 
 export enum PaymentStatus {
-  PENDING = "pending",
-  COMPLETED = "completed",
-  FAILED = "failed",
+  PENDING = "PENDING",
+  COMPLETED = "COMPLETED",
+  FAILED = "FAILED",
 }
 
 export enum RequestType {
-  COMMUNICATION = "communication",
-  RESERVATION_APPROVAL = "reservationApproval",
-  BUDGET = "budget",
+  COMMUNICATION = "COMMUNICATION",
+  RESERVATION_APPROVAL = "RESERVATION_APPROVAL",
+  BUDGET = "BUDGET",
 }
 
 export enum RequestStatus {
-  PENDING = "pending",
-  APPROVED = "approved",
-  REJECTED = "rejected",
-  COMPLETED = "completed",
+  PENDING = "PENDING",
+  APPROVED = "APPROVED",
+  REJECTED = "REJECTED",
+  COMPLETED = "COMPLETED",
 }
 
 export enum TicketType {
-  QUERY = "query",
-  REPORT = "report",
+  QUERY = "QUERY",
+  REPORT = "REPORT",
 }
 
 export enum TicketStatus {
-  NEW = "new",
-  IN_PROGRESS = "in_progress",
-  RESOLVED = "resolved",
-  CLOSED = "closed",
+  NEW = "NEW",
+  IN_PROGRESS = "IN_PROGRESS",
+  RESOLVED = "RESOLVED",
+  CLOSED = "CLOSED",
+}
+
+export enum TicketPriority {
+  LOW = "LOW",
+  MEDIUM = "MEDIUM",
+  HIGH = "HIGH",
+  URGENT = "URGENT",
+}
+
+export enum InvitationStatus {
+  PENDING = "PENDING",
+  ACCEPTED = "ACCEPTED",
+  DECLINED = "DECLINED",
 }
 
 export enum SpaceCategory {
-  SOCIAL = "social",
-  CORPORATE = "corporate",
-  RECREATIONAL = "recreational",
-  CULTURAL = "cultural",
-  SPORTS = "sports",
-  CONFERENCE = "conference",
-  OTHER = "other",
+  SOCIAL = "SOCIAL",
+  CORPORATE = "CORPORATE",
+  RECREATIONAL = "RECREATIONAL",
+  CULTURAL = "CULTURAL",
+  SPORTS = "SPORTS",
+  CONFERENCE = "CONFERENCE",
+  OTHER = "OTHER",
 }

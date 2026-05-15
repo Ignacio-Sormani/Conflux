@@ -1,61 +1,43 @@
-import mongoose, { Schema, model, Document, Types } from "mongoose";
+import mongoose, { Schema, model, Types } from "mongoose";
 import { SpaceCategory } from "@/lib/enums";
-import { IInstitution } from "@/models";
+import { applySoftDelete } from "@/lib/soft-delete";
 
-export interface IService {
-  name: string;
-  price: number;
-}
-
-export interface IAvailabilitySlot {
-  startTime: Date;
-  endTime: Date;
-  basePrice: number;
-  isAvailable?: boolean;
-}
-
-export interface SpaceDocument extends Document {
+// Plain interface for the schema shape
+interface ISpaceSchema {
   name: string;
   description?: string;
   institution: Types.ObjectId;
   category: SpaceCategory;
-  offeredServices: IService[];
-  availabilitySlots: IAvailabilitySlot[];
+  capacity: number;
+  location: string;
+  images: string[];
+  amenities: string[];
+  isActive: boolean;
+  deletedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
 
+// Public interface for populated/sanitized space data
 export interface ISpace {
   id: string;
   name: string;
   description?: string;
-  institution: IInstitution;
+  institution: {
+    id: string;
+    name: string;
+  };
   category: SpaceCategory;
-  offeredServices: IService[];
-  availabilitySlots: IAvailabilitySlot[];
+  capacity: number;
+  location: string;
+  images: string[];
+  amenities: string[];
+  isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
 
-const ServiceSchema = new Schema<IService>(
-  {
-    name: { type: String, required: true },
-    price: { type: Number, required: true },
-  },
-  { _id: false }
-);
-
-const AvailabilitySlotSchema = new Schema<IAvailabilitySlot>(
-  {
-    startTime: { type: Date, required: true },
-    endTime: { type: Date, required: true },
-    basePrice: { type: Number, required: true },
-    isAvailable: { type: Boolean, default: true },
-  },
-  { _id: false }
-);
-
-const SpaceSchema = new Schema<SpaceDocument>(
+const SpaceSchema = new Schema<ISpaceSchema>(
   {
     name: { type: String, required: true },
     description: { type: String },
@@ -69,11 +51,25 @@ const SpaceSchema = new Schema<SpaceDocument>(
       enum: Object.values(SpaceCategory),
       required: true,
     },
-    offeredServices: { type: [ServiceSchema], default: [] },
-    availabilitySlots: { type: [AvailabilitySlotSchema], default: [] },
+    capacity: { type: Number, required: true, min: 1 },
+    location: { type: String, required: true },
+    images: { type: [String], default: [] },
+    amenities: { type: [String], default: [] },
+    isActive: { type: Boolean, default: true },
+    deletedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );
 
+SpaceSchema.index({ institution: 1 });
+SpaceSchema.index({ category: 1 });
+SpaceSchema.index({ capacity: 1 });
+SpaceSchema.index({ location: 1 });
+SpaceSchema.index({ isActive: 1 });
+SpaceSchema.index({ deletedAt: 1 });
+SpaceSchema.index({ name: 1 });
+
+applySoftDelete(SpaceSchema);
+
 export const Space =
-  mongoose.models?.Space || model<SpaceDocument>("Space", SpaceSchema);
+  mongoose.models?.Space || model<ISpaceSchema>("Space", SpaceSchema);

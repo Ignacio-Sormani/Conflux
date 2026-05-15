@@ -6,31 +6,30 @@ import { sanitizeInstitution } from "@/lib/sanitize";
 import { createInstitutionSchema } from "@/lib/validations";
 import { revalidatePath } from "next/cache";
 
-export type Response = { success: boolean; message?: string };
+import { ActionResponse } from "./types";
 
 export async function getInstitutions() {
   try {
     await connectToDB();
 
-    const institutions = await Institution.find()
+    const institutions = await Institution.find({ deletedAt: null })
       .populate("admins", "_id email firstname lastname isActive")
-      .lean()
-      .exec();
+      .sort({ createdAt: -1 })
+      .lean();
 
-    const result = {
+    return {
+      success: true,
       data: institutions.map((institution) => sanitizeInstitution(institution)),
     };
-
-    return result;
   } catch (error) {
-    return { data: [] };
+    return { success: false, message: "Error al obtener instituciones", data: [] };
   }
 }
 
-export const createInstitution = async (
+export async function createInstitution(
   prevState: unknown,
   formData: FormData
-): Promise<Response> => {
+): Promise<ActionResponse> {
   const admins: string[] = [];
   for (const [key, value] of formData.entries()) {
     if (key.startsWith("admins[") && typeof value === "string" && value) {
@@ -60,7 +59,10 @@ export const createInstitution = async (
       admins: adminEmails,
     } = validatedFields.data;
 
-    const existingInstitution = await Institution.findOne({ name });
+    const existingInstitution = await Institution.findOne({
+      name,
+      deletedAt: null
+    });
     if (existingInstitution) {
       return {
         success: false,
@@ -70,7 +72,10 @@ export const createInstitution = async (
 
     let adminIds: string[] = [];
     if (adminEmails && adminEmails.length > 0) {
-      const adminUsers = await User.find({ email: { $in: adminEmails } });
+      const adminUsers = await User.find({
+        email: { $in: adminEmails },
+        deletedAt: null
+      });
 
       const foundEmails = adminUsers.map((u) => u.email);
       const notFoundEmails = adminEmails.filter(
@@ -100,35 +105,35 @@ export const createInstitution = async (
     revalidatePath("/superadmin/institutions");
 
     return { success: true, message: "Institución creada exitosamente" };
-  } catch (err) {
-    console.error("Error al crear institución:", err);
+  } catch (error) {
     return { success: false, message: "No se pudo crear la institución" };
   }
-};
+}
 
 export async function getInstitutionById(id: string) {
   try {
     await connectToDB();
-    const institution = await Institution.findById(id)
+    const institution = await Institution.findOne({
+      _id: id,
+      deletedAt: null
+    })
       .populate("admins", "_id email firstname lastname isActive")
-      .lean()
-      .exec();
+      .lean();
 
     if (!institution) {
-      return { data: null, error: "Institución no encontrada" };
+      return { success: false, message: "Institución no encontrada", data: null };
     }
 
-    return { data: sanitizeInstitution(institution) };
+    return { success: true, data: sanitizeInstitution(institution) };
   } catch (error) {
-    console.error("Error fetching institution:", error);
-    return { data: null, error: "Error al obtener la institución" };
+    return { success: false, message: "Error al obtener la institución", data: null };
   }
 }
 
-export const updateInstitution = async (
+export async function updateInstitution(
   prevState: unknown,
   formData: FormData
-): Promise<Response> => {
+): Promise<ActionResponse> {
   const id = formData.get("id") as string;
 
   if (!id) {
@@ -167,6 +172,7 @@ export const updateInstitution = async (
     const existingInstitution = await Institution.findOne({
       name,
       _id: { $ne: id },
+      deletedAt: null
     });
     if (existingInstitution) {
       return {
@@ -177,7 +183,10 @@ export const updateInstitution = async (
 
     let adminIds: string[] = [];
     if (adminEmails && adminEmails.length > 0) {
-      const adminUsers = await User.find({ email: { $in: adminEmails } });
+      const adminUsers = await User.find({
+        email: { $in: adminEmails },
+        deletedAt: null
+      });
 
       const foundEmails = adminUsers.map((u) => u.email);
       const notFoundEmails = adminEmails.filter(
@@ -206,34 +215,51 @@ export const updateInstitution = async (
     revalidatePath("/superadmin/institutions");
 
     return { success: true, message: "Institución actualizada exitosamente" };
-  } catch (err) {
-    console.error("Error al actualizar institución:", err);
+  } catch (error) {
     return { success: false, message: "No se pudo actualizar la institución" };
   }
-};
+}
 
-export async function toggleInstitutionStatus(id: string): Promise<Response> {
+export async function toggleInstitutionStatus(id: string): Promise<ActionResponse> {
   try {
     await connectToDB();
 
-    const institution = await Institution.findById(id);
+    const institution = await Institution.findOne({ _id: id, deletedAt: null });
     if (!institution) {
       return { success: false, message: "Institución no encontrada" };
     }
 
-    institution.isActive = !institution.isActive;
-    await institution.save();
+    const newStatus = !institution.isActive;
+    await Institution.findByIdAndUpdate(id, { isActive: newStatus });
 
     revalidatePath("/superadmin/institutions");
 
     return {
       success: true,
-      message: institution.isActive
+      message: newStatus
         ? "Institución habilitada"
         : "Institución deshabilitada",
     };
-  } catch (err) {
-    console.error("Error al cambiar estado de institución:", err);
+  } catch (error) {
     return { success: false, message: "No se pudo cambiar el estado" };
+  }
+}
+
+export async function deleteInstitution(id: string): Promise<ActionResponse> {
+  try {
+    await connectToDB();
+
+    const institution = await Institution.findOne({ _id: id, deletedAt: null });
+    if (!institution) {
+      return { success: false, message: "Institución no encontrada" };
+    }
+
+    await Institution.findByIdAndUpdate(id, { deletedAt: new Date() });
+
+    revalidatePath("/superadmin/institutions");
+
+    return { success: true, message: "Institución eliminada exitosamente" };
+  } catch (error) {
+    return { success: false, message: "No se pudo eliminar la institución" };
   }
 }

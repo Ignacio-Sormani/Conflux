@@ -14,7 +14,7 @@ export async function POST(request: Request) {
 
     await connectToDB();
 
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email, deletedAt: null });
     if (!user?.isActive) {
       return NextResponse.json(null, { status: 401 });
     }

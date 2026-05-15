@@ -1,9 +1,9 @@
-import mongoose, { Schema, model, Document, Types, ObjectId } from "mongoose";
+import mongoose, { Schema, model, Types } from "mongoose";
 import { UserRole } from "@/lib/enums";
-import { IInstitution } from "@/models";
+import { applySoftDelete } from "@/lib/soft-delete";
 
-export interface UserDocument extends Document {
-  _id: ObjectId;
+// Plain interface for the schema shape
+interface IUserSchema {
   firstname: string;
   lastname: string;
   email: string;
@@ -11,23 +11,28 @@ export interface UserDocument extends Document {
   role: UserRole;
   institution?: Types.ObjectId;
   isActive: boolean;
+  deletedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
 
+// Public interface for populated/sanitized user data
 export interface IUser {
   id: string;
   firstname: string;
   lastname: string;
   email: string;
   role: UserRole;
-  institution?: IInstitution;
+  institution?: {
+    id: string;
+    name: string;
+  };
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
 
-const UserSchema = new Schema<UserDocument>(
+const UserSchema = new Schema<IUserSchema>(
   {
     firstname: { type: String, required: true },
     lastname: { type: String, required: true },
@@ -50,21 +55,20 @@ const UserSchema = new Schema<UserDocument>(
     institution: {
       type: Schema.Types.ObjectId,
       ref: "Institution",
-      validate: {
-        validator: function (this: UserDocument, value: Types.ObjectId) {
-          return this.role !== UserRole.ADMIN || !!value;
-        },
-        message: "Admin users must have an institution assigned.",
-      },
     },
     isActive: { type: Boolean, default: true },
+    deletedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );
 
+UserSchema.index({ email: 1 });
 UserSchema.index({ role: 1 });
 UserSchema.index({ institution: 1 });
 UserSchema.index({ isActive: 1 });
+UserSchema.index({ deletedAt: 1 });
+
+applySoftDelete(UserSchema);
 
 export const User =
-  mongoose.models?.User || model<UserDocument>("User", UserSchema);
+  mongoose.models?.User || model<IUserSchema>("User", UserSchema);
