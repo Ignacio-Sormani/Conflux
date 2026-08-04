@@ -2,7 +2,7 @@ import mongoose, { Schema, model, Types } from "mongoose";
 import { applySoftDelete } from "@/lib/soft-delete";
 
 // Plain interface for the schema shape
-interface IEventTaskSchema {
+interface ITaskSchema {
   event: Types.ObjectId;
   name: string;
   isCompleted: boolean;
@@ -12,8 +12,8 @@ interface IEventTaskSchema {
   updatedAt: Date;
 }
 
-// Public interface for populated/sanitized event task data
-export interface IEventTask {
+// Public interface for populated/sanitized task data
+export interface ITask {
   id: string;
   event: {
     id: string;
@@ -25,7 +25,7 @@ export interface IEventTask {
   updatedAt: Date;
 }
 
-const EventTaskSchema = new Schema<IEventTaskSchema>(
+const TaskSchema = new Schema<ITaskSchema>(
   {
     event: { type: Schema.Types.ObjectId, ref: "Event", required: true },
     name: { type: String, required: true },
@@ -36,13 +36,12 @@ const EventTaskSchema = new Schema<IEventTaskSchema>(
   { timestamps: true }
 );
 
-EventTaskSchema.index({ event: 1 });
-EventTaskSchema.index({ isCompleted: 1 });
-EventTaskSchema.index({ dueDate: 1 });
-EventTaskSchema.index({ deletedAt: 1 });
+TaskSchema.index({ event: 1 });
+TaskSchema.index({ isCompleted: 1 });
+TaskSchema.index({ dueDate: 1 });
+TaskSchema.index({ deletedAt: 1 });
 
-applySoftDelete(EventTaskSchema);
+applySoftDelete(TaskSchema);
 
-export const EventTask =
-  mongoose.models?.EventTask ||
-  model<IEventTaskSchema>("EventTask", EventTaskSchema);
+export const Task =
+  mongoose.models?.Task || model<ITaskSchema>("Task", TaskSchema);

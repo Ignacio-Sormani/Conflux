@@ -274,7 +274,7 @@ export default function DialogsDemo() {
                 </DialogHeader>
                 <DialogFooter>
                   <Button variant="outline">Stay</Button>
-                  <Button variant="warning">Leave Anyway</Button>
+                  <Button variant="destructive">Leave Anyway</Button>
                 </DialogFooter>
               </DialogContent>
             </Dialog>
@@ -490,7 +490,7 @@ export default function DialogsDemo() {
 
             <Dialog>
               <DialogTrigger asChild>
-                <Button variant="error">Error Dialog</Button>
+                <Button variant="destructive">Error Dialog</Button>
               </DialogTrigger>
               <DialogContent size="sm">
                 <div className="flex flex-col items-center gap-4 py-6">
@@ -507,7 +507,7 @@ export default function DialogsDemo() {
                 </div>
                 <DialogFooter className="sm:justify-center gap-2">
                   <Button variant="outline">Contact Support</Button>
-                  <Button variant="error">Try Again</Button>
+                  <Button variant="destructive">Try Again</Button>
                 </DialogFooter>
               </DialogContent>
             </Dialog>

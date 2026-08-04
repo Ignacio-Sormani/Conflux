@@ -26,7 +26,7 @@ export async function register(
     await connectToDB();
     const { firstname, lastname, email, password } = validatedFields.data;
 
-    const existingUser = await User.findOne({ email, deletedAt: null });
+    const existingUser = await User.findOne({ email });
     if (existingUser) {
       return { success: false, message: "El usuario ya existe" };
     }
@@ -44,7 +44,7 @@ export async function register(
     await newUser.save();
 
     return { success: true, message: "Usuario creado exitosamente" };
-  } catch (error) {
+  } catch {
     return { success: false, message: "No se pudo crear el usuario" };
   }
 }
@@ -63,7 +63,7 @@ export async function login(
 
   try {
     await connectToDB();
-    const user = await User.findOne({ email, deletedAt: null });
+    const user = await User.findOne({ email });
 
     if (!user) {
       return { success: false, message: "Credenciales incorrectas" };

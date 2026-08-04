@@ -1,14 +1,15 @@
 import mongoose, { Schema, model, Types } from "mongoose";
-import { PaymentStatus } from "@/lib/enums";
+import { PaymentStatus, PaymentMethod } from "@/lib/enums";
 import { applySoftDelete } from "@/lib/soft-delete";
 
 // Plain interface for the schema shape
 interface IPaymentSchema {
   booking: Types.ObjectId;
-  transactionId: string;
-  paymentMethod: string;
+  reference: string;
+  paymentMethod: PaymentMethod;
   amount: number;
   paymentStatus: PaymentStatus;
+  paymentDate?: Date;
   deletedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -20,10 +21,11 @@ export interface IPayment {
   booking: {
     id: string;
   };
-  transactionId: string;
-  paymentMethod: string;
+  reference: string;
+  paymentMethod: PaymentMethod;
   amount: number;
   paymentStatus: PaymentStatus;
+  paymentDate?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -31,8 +33,12 @@ export interface IPayment {
 const PaymentSchema = new Schema<IPaymentSchema>(
   {
     booking: { type: Schema.Types.ObjectId, ref: "Booking", required: true },
-    transactionId: { type: String, required: true, unique: true },
-    paymentMethod: { type: String, default: "MercadoPago", required: true },
+    reference: { type: String, required: true, unique: true },
+    paymentMethod: {
+      type: String,
+      enum: Object.values(PaymentMethod),
+      required: true,
+    },
     amount: { type: Number, required: true, min: 0 },
     paymentStatus: {
       type: String,
@@ -40,14 +46,13 @@ const PaymentSchema = new Schema<IPaymentSchema>(
       default: PaymentStatus.PENDING,
       required: true,
     },
+    paymentDate: { type: Date },
     deletedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );
 
-// Indexes on frequently queried fields
 PaymentSchema.index({ booking: 1 });
-PaymentSchema.index({ transactionId: 1 });
 PaymentSchema.index({ paymentStatus: 1 });
 PaymentSchema.index({ deletedAt: 1 });
 PaymentSchema.index({ createdAt: -1 });

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { DateRange } from "react-day-picker";
 import { Calendar } from "@/components/ui/calendar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -40,7 +41,7 @@ function CodeBlock({ code }: { code: string }) {
 
 export default function CalendarDemo() {
   const [singleDate, setSingleDate] = useState<Date | undefined>(new Date());
-  const [dateRange, setDateRange] = useState<{ from?: Date; to?: Date }>({
+  const [dateRange, setDateRange] = useState<DateRange | undefined>({
     from: new Date(),
     to: addDays(new Date(), 4),
   });
@@ -137,7 +138,7 @@ export default function CalendarDemo() {
                 <Calendar
                   mode="range"
                   selected={dateRange}
-                  onSelect={(range) => setDateRange(range || {})}
+                  onSelect={setDateRange}
                   numberOfMonths={2}
                   className="rounded-lg border border-neutral-200"
                 />
@@ -420,7 +421,7 @@ export default function CalendarDemo() {
                 <Calendar
                   mode="range"
                   selected={dateRange}
-                  onSelect={(range) => setDateRange(range || {})}
+                  onSelect={setDateRange}
                   numberOfMonths={2}
                   className="rounded-lg border border-neutral-200"
                   disabled={(date) => isDateBooked(date)}

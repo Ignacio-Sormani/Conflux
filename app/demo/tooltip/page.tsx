@@ -1,10 +1,31 @@
 "use client";
 
-import { Tooltip } from "@/components/ui/tooltip";
+import {
+  Tooltip as TooltipRoot,
+  TooltipTrigger,
+  TooltipContent,
+} from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Info, HelpCircle, Settings, User, Calendar, MapPin } from "lucide-react";
+
+// Demo-only convenience wrapper adapting the composition-based Tooltip to a
+// single `content` prop, keeping the showcase markup concise.
+function Tooltip({
+  content,
+  children,
+}: {
+  content: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <TooltipRoot>
+      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipContent>{content}</TooltipContent>
+    </TooltipRoot>
+  );
+}
 
 function DemoSection({
   title,
@@ -203,7 +224,7 @@ export default function TooltipDemo() {
                   <CardTitle className="flex items-center gap-2">
                     Grand Conference Hall
                     <Tooltip content="Premium verified venue">
-                      <Badge variant="gradient" className="cursor-help">
+                      <Badge variant="info" className="cursor-help">
                         Premium
                       </Badge>
                     </Tooltip>

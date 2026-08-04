@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
-import { useFormState } from "react-dom";
+import React, { useState, useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -42,7 +41,7 @@ interface TouchedFields {
 }
 
 const RegisterForm = () => {
-  const [state, formAction] = useFormState(register, null);
+  const [state, formAction] = useActionState(register, null);
   const [showPassword, setShowPassword] = useState(false);
   const [showPasswordRepeat, setShowPasswordRepeat] = useState(false);
   const [errors, setErrors] = useState<ValidationErrors>({});

@@ -64,7 +64,6 @@ const InstitutionSchema = new Schema<IInstitutionSchema>(
   { timestamps: true }
 );
 
-InstitutionSchema.index({ name: 1 });
 InstitutionSchema.index({ isActive: 1 });
 InstitutionSchema.index({ deletedAt: 1 });
 InstitutionSchema.index({ admins: 1 });

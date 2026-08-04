@@ -159,10 +159,6 @@ const RecoverPasswordForm = () => {
     await new Promise((resolve) => setTimeout(resolve, 1500));
 
     //! Implement actual API call to send recovery code
-    // const response = await fetch('/api/auth/recover/send-code', {
-    //   method: 'POST',
-    //   body: JSON.stringify({ email: formData.email })
-    // });
 
     setLoading(false);
     setStep("code");
@@ -215,10 +211,6 @@ const RecoverPasswordForm = () => {
     await new Promise((resolve) => setTimeout(resolve, 1200));
 
     //! Implement actual API call to verify code
-    // const response = await fetch('/api/auth/recover/verify-code', {
-    //   method: 'POST',
-    //   body: JSON.stringify({ email: formData.email, code: formData.code.join('') })
-    // });
 
     // Simulate error for demo (remove in production)
     const mockCodeValid = formData.code.join("") === "123456";
@@ -244,14 +236,6 @@ const RecoverPasswordForm = () => {
     await new Promise((resolve) => setTimeout(resolve, 1500));
 
     //! Implement actual API call to reset password
-    // const response = await fetch('/api/auth/recover/reset-password', {
-    //   method: 'POST',
-    //   body: JSON.stringify({
-    //     email: formData.email,
-    //     code: formData.code.join(''),
-    //     newPassword: formData.newPassword
-    //   })
-    // });
 
     setLoading(false);
     setStep("success");
@@ -447,7 +431,9 @@ const RecoverPasswordForm = () => {
           {formData.code.map((digit, index) => (
             <input
               key={index}
-              ref={(el) => (codeInputRefs.current[index] = el)}
+              ref={(el) => {
+                codeInputRefs.current[index] = el;
+              }}
               type="text"
               inputMode="numeric"
               maxLength={1}

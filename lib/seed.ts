@@ -8,18 +8,8 @@ import {
   Booking,
   Payment,
   Request,
-  Ticket,
 } from "@/models";
-import {
-  UserRole,
-  EventStatus,
-  BookingStatus,
-  PaymentStatus,
-  RequestType,
-  RequestStatus,
-  TicketType,
-  TicketStatus,
-} from "./enums";
+import { UserRole } from "./enums";
 import bcrypt from "bcryptjs";
 
 async function seed() {
@@ -32,18 +22,19 @@ async function seed() {
       "users",
       "institutions",
       "spaces",
+      "servicecomponents",
+      "images",
+      "availabilityslots",
       "events",
+      "guests",
+      "tasks",
+      "itineraryactivities",
       "bookings",
       "payments",
       "requests",
-      "tickets",
-      "reviews",
-      "invitations",
-      "eventtasks",
-      "itineraryitems",
-      "spaceservices",
-      "availabilityslots",
-      "bookingservices",
+      "budgets",
+      "interactions",
+      "notifications",
     ];
 
     for (const collectionName of collections) {

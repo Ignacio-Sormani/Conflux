@@ -8,11 +8,40 @@ import { revalidatePath } from "next/cache";
 
 import { ActionResponse } from "./types";
 
+// Resolves a list of admin emails to their user IDs, failing if any email
+// has no matching active user. Shared by create and update flows.
+type ResolveAdminsResult =
+  | { success: true; adminIds: string[] }
+  | { success: false; message: string };
+
+async function resolveAdminIds(
+  adminEmails: string[] | undefined
+): Promise<ResolveAdminsResult> {
+  if (!adminEmails || adminEmails.length === 0) {
+    return { success: true, adminIds: [] };
+  }
+
+  const adminUsers = await User.find({ email: { $in: adminEmails } });
+  const foundEmails = adminUsers.map((u) => u.email);
+  const notFoundEmails = adminEmails.filter((e) => !foundEmails.includes(e));
+
+  if (notFoundEmails.length > 0) {
+    return {
+      success: false,
+      message: `No se encontraron usuarios con los emails: ${notFoundEmails.join(
+        ", "
+      )}`,
+    };
+  }
+
+  return { success: true, adminIds: adminUsers.map((u) => u._id.toString()) };
+}
+
 export async function getInstitutions() {
   try {
     await connectToDB();
 
-    const institutions = await Institution.find({ deletedAt: null })
+    const institutions = await Institution.find({})
       .populate("admins", "_id email firstname lastname isActive")
       .sort({ createdAt: -1 })
       .lean();
@@ -21,7 +50,7 @@ export async function getInstitutions() {
       success: true,
       data: institutions.map((institution) => sanitizeInstitution(institution)),
     };
-  } catch (error) {
+  } catch {
     return { success: false, message: "Error al obtener instituciones", data: [] };
   }
 }
@@ -59,10 +88,7 @@ export async function createInstitution(
       admins: adminEmails,
     } = validatedFields.data;
 
-    const existingInstitution = await Institution.findOne({
-      name,
-      deletedAt: null
-    });
+    const existingInstitution = await Institution.findOne({ name });
     if (existingInstitution) {
       return {
         success: false,
@@ -70,42 +96,23 @@ export async function createInstitution(
       };
     }
 
-    let adminIds: string[] = [];
-    if (adminEmails && adminEmails.length > 0) {
-      const adminUsers = await User.find({
-        email: { $in: adminEmails },
-        deletedAt: null
-      });
-
-      const foundEmails = adminUsers.map((u) => u.email);
-      const notFoundEmails = adminEmails.filter(
-        (e) => !foundEmails.includes(e)
-      );
-
-      if (notFoundEmails.length > 0) {
-        return {
-          success: false,
-          message: `No se encontraron usuarios con los emails: ${notFoundEmails.join(
-            ", "
-          )}`,
-        };
-      }
-
-      adminIds = adminUsers.map((u) => u._id.toString());
+    const resolvedAdmins = await resolveAdminIds(adminEmails);
+    if (!resolvedAdmins.success) {
+      return resolvedAdmins;
     }
 
     const newInstitution = new Institution({
       name,
       address,
       contactPhone,
-      admins: adminIds,
+      admins: resolvedAdmins.adminIds,
     });
 
     await newInstitution.save();
     revalidatePath("/superadmin/institutions");
 
     return { success: true, message: "Institución creada exitosamente" };
-  } catch (error) {
+  } catch {
     return { success: false, message: "No se pudo crear la institución" };
   }
 }
@@ -113,10 +120,7 @@ export async function createInstitution(
 export async function getInstitutionById(id: string) {
   try {
     await connectToDB();
-    const institution = await Institution.findOne({
-      _id: id,
-      deletedAt: null
-    })
+    const institution = await Institution.findOne({ _id: id })
       .populate("admins", "_id email firstname lastname isActive")
       .lean();
 
@@ -125,7 +129,7 @@ export async function getInstitutionById(id: string) {
     }
 
     return { success: true, data: sanitizeInstitution(institution) };
-  } catch (error) {
+  } catch {
     return { success: false, message: "Error al obtener la institución", data: null };
   }
 }
@@ -172,7 +176,6 @@ export async function updateInstitution(
     const existingInstitution = await Institution.findOne({
       name,
       _id: { $ne: id },
-      deletedAt: null
     });
     if (existingInstitution) {
       return {
@@ -181,41 +184,22 @@ export async function updateInstitution(
       };
     }
 
-    let adminIds: string[] = [];
-    if (adminEmails && adminEmails.length > 0) {
-      const adminUsers = await User.find({
-        email: { $in: adminEmails },
-        deletedAt: null
-      });
-
-      const foundEmails = adminUsers.map((u) => u.email);
-      const notFoundEmails = adminEmails.filter(
-        (e) => !foundEmails.includes(e)
-      );
-
-      if (notFoundEmails.length > 0) {
-        return {
-          success: false,
-          message: `No se encontraron usuarios con los emails: ${notFoundEmails.join(
-            ", "
-          )}`,
-        };
-      }
-
-      adminIds = adminUsers.map((u) => u._id.toString());
+    const resolvedAdmins = await resolveAdminIds(adminEmails);
+    if (!resolvedAdmins.success) {
+      return resolvedAdmins;
     }
 
     await Institution.findByIdAndUpdate(id, {
       name,
       address,
       contactPhone,
-      admins: adminIds,
+      admins: resolvedAdmins.adminIds,
     });
 
     revalidatePath("/superadmin/institutions");
 
     return { success: true, message: "Institución actualizada exitosamente" };
-  } catch (error) {
+  } catch {
     return { success: false, message: "No se pudo actualizar la institución" };
   }
 }
@@ -224,7 +208,7 @@ export async function toggleInstitutionStatus(id: string): Promise<ActionRespons
   try {
     await connectToDB();
 
-    const institution = await Institution.findOne({ _id: id, deletedAt: null });
+    const institution = await Institution.findOne({ _id: id });
     if (!institution) {
       return { success: false, message: "Institución no encontrada" };
     }
@@ -240,7 +224,7 @@ export async function toggleInstitutionStatus(id: string): Promise<ActionRespons
         ? "Institución habilitada"
         : "Institución deshabilitada",
     };
-  } catch (error) {
+  } catch {
     return { success: false, message: "No se pudo cambiar el estado" };
   }
 }
@@ -249,7 +233,7 @@ export async function deleteInstitution(id: string): Promise<ActionResponse> {
   try {
     await connectToDB();
 
-    const institution = await Institution.findOne({ _id: id, deletedAt: null });
+    const institution = await Institution.findOne({ _id: id });
     if (!institution) {
       return { success: false, message: "Institución no encontrada" };
     }
@@ -259,7 +243,7 @@ export async function deleteInstitution(id: string): Promise<ActionResponse> {
     revalidatePath("/superadmin/institutions");
 
     return { success: true, message: "Institución eliminada exitosamente" };
-  } catch (error) {
+  } catch {
     return { success: false, message: "No se pudo eliminar la institución" };
   }
 }

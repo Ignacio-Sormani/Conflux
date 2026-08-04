@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
-import { useFormState } from "react-dom";
+import React, { useState, useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,7 +11,7 @@ import { login } from "@/lib/actions";
 import { cn } from "@/lib/utils";
 
 const LoginForm = () => {
-  const [state, formAction] = useFormState(login, null);
+  const [state, formAction] = useActionState(login, null);
   const [showPassword, setShowPassword] = useState(false);
   //! Add redirection
 

@@ -50,6 +50,10 @@ export function sanitizeUser(doc: LeanDocument<any>): IUser {
           }
         : undefined,
     isActive: doc.isActive,
+    phone: doc.phone,
+    plan: doc.plan,
+    subscriptionDate: doc.subscriptionDate,
+    position: doc.position,
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
   };

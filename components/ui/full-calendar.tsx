@@ -39,7 +39,7 @@ export interface CalendarEvent {
   title: string;
   start: Date;
   end: Date;
-  resourceId?: string;
+  resourceId?: string | number;
   resource?: unknown;
 }
 
@@ -48,7 +48,7 @@ export interface SlotInfo {
   end: Date;
   slots: Date[];
   action: "select" | "click" | "doubleClick";
-  resourceId?: string;
+  resourceId?: string | number;
 }
 
 export interface FullCalendarProps {
@@ -190,7 +190,7 @@ export function FullCalendar({
     return <span>{label}</span>;
   };
 
-  const components: Components = {
+  const components: Components<CalendarEvent, CalendarResource> = {
     toolbar: CustomToolbar,
     resourceHeader: ResourceHeader,
     timeGutterHeader: TimeGutterHeader,
@@ -199,7 +199,7 @@ export function FullCalendar({
 
   return (
     <div className={cn("conflux-full-calendar", selectable && "selectable", className)}>
-      <Calendar
+      <Calendar<CalendarEvent, CalendarResource>
         localizer={localizer}
         events={events}
         resources={view === Views.DAY && resources.length > 0 ? resources : undefined}

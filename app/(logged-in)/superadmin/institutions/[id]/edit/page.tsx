@@ -8,9 +8,9 @@ export default async function EditInstitutionPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const { data: institution, error } = await getInstitutionById(id);
+  const { data: institution } = await getInstitutionById(id);
 
-  if (!institution || error) {
+  if (!institution) {
     notFound();
   }
 

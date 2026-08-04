@@ -1,5 +1,5 @@
 import mongoose, { Schema, model, Types } from "mongoose";
-import { UserRole } from "@/lib/enums";
+import { UserRole, ClientPlan } from "@/lib/enums";
 import { applySoftDelete } from "@/lib/soft-delete";
 
 // Plain interface for the schema shape
@@ -11,6 +11,10 @@ interface IUserSchema {
   role: UserRole;
   institution?: Types.ObjectId;
   isActive: boolean;
+  phone?: string;
+  plan?: ClientPlan;
+  subscriptionDate?: Date;
+  position?: string;
   deletedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -28,6 +32,10 @@ export interface IUser {
     name: string;
   };
   isActive: boolean;
+  phone?: string;
+  plan?: ClientPlan;
+  subscriptionDate?: Date;
+  position?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -57,15 +65,22 @@ const UserSchema = new Schema<IUserSchema>(
       ref: "Institution",
     },
     isActive: { type: Boolean, default: true },
+    phone: { type: String },
+    plan: {
+      type: String,
+      enum: Object.values(ClientPlan),
+    },
+    subscriptionDate: { type: Date },
+    position: { type: String },
     deletedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );
 
-UserSchema.index({ email: 1 });
 UserSchema.index({ role: 1 });
 UserSchema.index({ institution: 1 });
 UserSchema.index({ isActive: 1 });
+UserSchema.index({ plan: 1 });
 UserSchema.index({ deletedAt: 1 });
 
 applySoftDelete(UserSchema);

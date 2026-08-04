@@ -5,12 +5,15 @@ import { applySoftDelete } from "@/lib/soft-delete";
 // Plain interface for the schema shape
 interface IRequestSchema {
   user: Types.ObjectId;
-  event?: Types.ObjectId;
-  space?: Types.ObjectId;
+  space: Types.ObjectId;
+  availabilitySlot?: Types.ObjectId;
+  services: Types.ObjectId[];
   requestType: RequestType;
   status: RequestStatus;
   message: string;
   response?: string;
+  desiredDate?: Date;
+  requirementsDescription?: string;
   deletedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -25,18 +28,27 @@ export interface IRequest {
     lastname: string;
     email: string;
   };
-  event?: {
+  space: {
     id: string;
     name: string;
   };
-  space?: {
+  availabilitySlot?: {
+    id: string;
+    date: Date;
+    startTime: string;
+    endTime: string;
+  };
+  services: {
     id: string;
     name: string;
-  };
+    price: number;
+  }[];
   requestType: RequestType;
   status: RequestStatus;
   message: string;
   response?: string;
+  desiredDate?: Date;
+  requirementsDescription?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -44,8 +56,9 @@ export interface IRequest {
 const RequestSchema = new Schema<IRequestSchema>(
   {
     user: { type: Schema.Types.ObjectId, ref: "User", required: true },
-    event: { type: Schema.Types.ObjectId, ref: "Event" },
-    space: { type: Schema.Types.ObjectId, ref: "Space" },
+    space: { type: Schema.Types.ObjectId, ref: "Space", required: true },
+    availabilitySlot: { type: Schema.Types.ObjectId, ref: "AvailabilitySlot" },
+    services: [{ type: Schema.Types.ObjectId, ref: "ServiceComponent" }],
     requestType: {
       type: String,
       enum: Object.values(RequestType),
@@ -59,15 +72,18 @@ const RequestSchema = new Schema<IRequestSchema>(
     },
     message: { type: String, required: true },
     response: { type: String },
+    desiredDate: { type: Date },
+    requirementsDescription: { type: String },
     deletedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );
 
-// Indexes on frequently queried fields
 RequestSchema.index({ user: 1 });
+RequestSchema.index({ space: 1 });
 RequestSchema.index({ status: 1 });
 RequestSchema.index({ requestType: 1 });
+RequestSchema.index({ availabilitySlot: 1 });
 RequestSchema.index({ deletedAt: 1 });
 RequestSchema.index({ createdAt: -1 });
 

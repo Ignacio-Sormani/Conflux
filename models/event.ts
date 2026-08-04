@@ -7,10 +7,8 @@ interface IEventSchema {
   name: string;
   description?: string;
   user: Types.ObjectId;
-  booking: Types.ObjectId;
-  eventDate: Date;
-  location: string;
-  space: Types.ObjectId;
+  booking?: Types.ObjectId;
+  date: Date;
   status: EventStatus;
   deletedAt: Date | null;
   createdAt: Date;
@@ -28,15 +26,10 @@ export interface IEvent {
     lastname: string;
     email: string;
   };
-  booking: {
+  booking?: {
     id: string;
   };
-  eventDate: Date;
-  location: string;
-  space: {
-    id: string;
-    name: string;
-  };
+  date: Date;
   status: EventStatus;
   createdAt: Date;
   updatedAt: Date;
@@ -50,19 +43,12 @@ const EventSchema = new Schema<IEventSchema>(
     booking: {
       type: Schema.Types.ObjectId,
       ref: "Booking",
-      required: true,
     },
-    eventDate: { type: Date, required: true },
-    location: { type: String, required: true },
-    space: {
-      type: Schema.Types.ObjectId,
-      ref: "Space",
-      required: true,
-    },
+    date: { type: Date, required: true },
     status: {
       type: String,
       enum: Object.values(EventStatus),
-      default: EventStatus.PLANNING,
+      default: EventStatus.CREATED,
       required: true,
     },
     deletedAt: { type: Date, default: null },
@@ -72,9 +58,8 @@ const EventSchema = new Schema<IEventSchema>(
 
 EventSchema.index({ user: 1 });
 EventSchema.index({ booking: 1 });
-EventSchema.index({ space: 1 });
 EventSchema.index({ status: 1 });
-EventSchema.index({ eventDate: 1 });
+EventSchema.index({ date: 1 });
 EventSchema.index({ deletedAt: 1 });
 EventSchema.index({ createdAt: -1 });
 

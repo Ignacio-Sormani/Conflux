@@ -487,7 +487,7 @@ export default function CardsDemo() {
                   </div>
                 </CardContent>
                 <CardFooter className="gap-2">
-                  <Button variant="success" className="flex-1" icon={<Check />}>
+                  <Button variant="success" className="flex-1" iconLeft={<Check />}>
                     Approve
                   </Button>
                   <Button variant="outline" className="flex-1">

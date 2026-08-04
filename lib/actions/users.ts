@@ -11,7 +11,7 @@ export async function getUsers() {
   try {
     await connectToDB();
 
-    const users = await User.find({ deletedAt: null })
+    const users = await User.find({})
       .populate("institution", "name")
       .sort({ createdAt: -1 })
       .lean();
@@ -20,7 +20,7 @@ export async function getUsers() {
       success: true,
       data: users.map((user) => sanitizeUser(user)),
     };
-  } catch (error) {
+  } catch {
     return {
       success: false,
       message: "Error al obtener usuarios",
@@ -33,7 +33,7 @@ export async function getUserById(id: string) {
   try {
     await connectToDB();
 
-    const user = await User.findOne({ _id: id, deletedAt: null })
+    const user = await User.findOne({ _id: id })
       .populate("institution", "name")
       .lean();
 
@@ -42,7 +42,7 @@ export async function getUserById(id: string) {
     }
 
     return { success: true, data: sanitizeUser(user) };
-  } catch (error) {
+  } catch {
     return { success: false, message: "Error al obtener usuario", data: null };
   }
 }
@@ -51,7 +51,7 @@ export async function toggleUserStatus(userId: string): Promise<ActionResponse> 
   try {
     await connectToDB();
 
-    const user = await User.findOne({ _id: userId, deletedAt: null });
+    const user = await User.findOne({ _id: userId });
     if (!user) {
       return { success: false, message: "Usuario no encontrado" };
     }
@@ -65,7 +65,7 @@ export async function toggleUserStatus(userId: string): Promise<ActionResponse> 
       success: true,
       message: newStatus ? "Usuario habilitado" : "Usuario deshabilitado",
     };
-  } catch (error) {
+  } catch {
     return { success: false, message: "Error al cambiar estado del usuario" };
   }
 }
@@ -74,7 +74,7 @@ export async function deleteUser(id: string): Promise<ActionResponse> {
   try {
     await connectToDB();
 
-    const user = await User.findOne({ _id: id, deletedAt: null });
+    const user = await User.findOne({ _id: id });
     if (!user) {
       return { success: false, message: "Usuario no encontrado" };
     }
@@ -84,7 +84,7 @@ export async function deleteUser(id: string): Promise<ActionResponse> {
     revalidatePath("/superadmin/users");
 
     return { success: true, message: "Usuario eliminado exitosamente" };
-  } catch (error) {
+  } catch {
     return { success: false, message: "No se pudo eliminar el usuario" };
   }
 }

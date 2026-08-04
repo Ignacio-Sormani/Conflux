@@ -10,7 +10,6 @@ interface ISpaceSchema {
   category: SpaceCategory;
   capacity: number;
   location: string;
-  images: string[];
   amenities: string[];
   isActive: boolean;
   deletedAt: Date | null;
@@ -30,7 +29,6 @@ export interface ISpace {
   category: SpaceCategory;
   capacity: number;
   location: string;
-  images: string[];
   amenities: string[];
   isActive: boolean;
   createdAt: Date;
@@ -53,7 +51,6 @@ const SpaceSchema = new Schema<ISpaceSchema>(
     },
     capacity: { type: Number, required: true, min: 1 },
     location: { type: String, required: true },
-    images: { type: [String], default: [] },
     amenities: { type: [String], default: [] },
     isActive: { type: Boolean, default: true },
     deletedAt: { type: Date, default: null },

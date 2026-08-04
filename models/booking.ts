@@ -6,11 +6,13 @@ import { applySoftDelete } from "@/lib/soft-delete";
 interface IBookingSchema {
   user: Types.ObjectId;
   space: Types.ObjectId;
-  event?: Types.ObjectId;
+  slot: Types.ObjectId;
   status: BookingStatus;
-  confirmedStartTime?: Date;
-  confirmedEndTime?: Date;
-  totalPrice: number;
+  totalAmount: number;
+  commission: number;
+  services: Types.ObjectId[];
+  approvalRequest?: Types.ObjectId;
+  budget?: Types.ObjectId;
   deletedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -29,14 +31,26 @@ export interface IBooking {
     id: string;
     name: string;
   };
-  event?: {
+  slot: {
     id: string;
-    name: string;
+    date: Date;
+    startTime: string;
+    endTime: string;
   };
   status: BookingStatus;
-  confirmedStartTime?: Date;
-  confirmedEndTime?: Date;
-  totalPrice: number;
+  totalAmount: number;
+  commission: number;
+  services: {
+    id: string;
+    name: string;
+    price: number;
+  }[];
+  approvalRequest?: {
+    id: string;
+  };
+  budget?: {
+    id: string;
+  };
   createdAt: Date;
   updatedAt: Date;
 }
@@ -45,16 +59,22 @@ const BookingSchema = new Schema<IBookingSchema>(
   {
     user: { type: Schema.Types.ObjectId, ref: "User", required: true },
     space: { type: Schema.Types.ObjectId, ref: "Space", required: true },
-    event: { type: Schema.Types.ObjectId, ref: "Event" },
+    slot: {
+      type: Schema.Types.ObjectId,
+      ref: "AvailabilitySlot",
+      required: true,
+    },
     status: {
       type: String,
       enum: Object.values(BookingStatus),
-      default: BookingStatus.REQUESTED,
+      default: BookingStatus.PENDING_PAYMENT,
       required: true,
     },
-    confirmedStartTime: { type: Date },
-    confirmedEndTime: { type: Date },
-    totalPrice: { type: Number, default: 0, min: 0 },
+    totalAmount: { type: Number, default: 0, min: 0 },
+    commission: { type: Number, default: 0, min: 0 },
+    services: [{ type: Schema.Types.ObjectId, ref: "ServiceComponent" }],
+    approvalRequest: { type: Schema.Types.ObjectId, ref: "Request" },
+    budget: { type: Schema.Types.ObjectId, ref: "Budget" },
     deletedAt: { type: Date, default: null },
   },
   { timestamps: true }
@@ -62,9 +82,9 @@ const BookingSchema = new Schema<IBookingSchema>(
 
 BookingSchema.index({ user: 1 });
 BookingSchema.index({ space: 1 });
+BookingSchema.index({ slot: 1 });
 BookingSchema.index({ status: 1 });
 BookingSchema.index({ deletedAt: 1 });
-BookingSchema.index({ confirmedStartTime: 1 });
 BookingSchema.index({ createdAt: -1 });
 
 applySoftDelete(BookingSchema);

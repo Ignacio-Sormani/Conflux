@@ -4,17 +4,20 @@ export enum UserRole {
   SUPERADMIN = "SUPERADMIN",
 }
 
+export enum ClientPlan {
+  BASIC = "BASIC",
+  PREMIUM = "PREMIUM",
+}
+
 export enum EventStatus {
-  PLANNING = "PLANNING",
+  CREATED = "CREATED",
   CONFIRMED = "CONFIRMED",
-  ONGOING = "ONGOING",
-  COMPLETED = "COMPLETED",
+  FINALIZED = "FINALIZED",
   CANCELLED = "CANCELLED",
 }
 
 export enum BookingStatus {
-  REQUESTED = "REQUESTED",
-  APPROVED = "APPROVED",
+  PENDING_PAYMENT = "PENDING_PAYMENT",
   CONFIRMED = "CONFIRMED",
   CANCELLED = "CANCELLED",
   COMPLETED = "COMPLETED",
@@ -26,8 +29,12 @@ export enum PaymentStatus {
   FAILED = "FAILED",
 }
 
+export enum PaymentMethod {
+  MERCADO_PAGO = "MERCADO_PAGO",
+  BANK_TRANSFER = "BANK_TRANSFER",
+}
+
 export enum RequestType {
-  COMMUNICATION = "COMMUNICATION",
   RESERVATION_APPROVAL = "RESERVATION_APPROVAL",
   BUDGET = "BUDGET",
 }
@@ -36,31 +43,31 @@ export enum RequestStatus {
   PENDING = "PENDING",
   APPROVED = "APPROVED",
   REJECTED = "REJECTED",
-  COMPLETED = "COMPLETED",
+  CANCELLED = "CANCELLED",
 }
 
-export enum TicketType {
-  QUERY = "QUERY",
-  REPORT = "REPORT",
+export enum BudgetStatus {
+  ISSUED = "ISSUED",
+  ACCEPTED = "ACCEPTED",
+  REJECTED = "REJECTED",
+  EXPIRED = "EXPIRED",
 }
 
-export enum TicketStatus {
-  NEW = "NEW",
-  IN_PROGRESS = "IN_PROGRESS",
-  RESOLVED = "RESOLVED",
-  CLOSED = "CLOSED",
+export enum SlotStatus {
+  AVAILABLE = "AVAILABLE",
+  BLOCKED = "BLOCKED",
+  RESERVED = "RESERVED",
 }
 
-export enum TicketPriority {
-  LOW = "LOW",
-  MEDIUM = "MEDIUM",
-  HIGH = "HIGH",
-  URGENT = "URGENT",
+export enum ServiceType {
+  INDIVIDUAL = "INDIVIDUAL",
+  PACK = "PACK",
 }
 
 export enum InvitationStatus {
   PENDING = "PENDING",
-  ACCEPTED = "ACCEPTED",
+  SENT = "SENT",
+  CONFIRMED = "CONFIRMED",
   DECLINED = "DECLINED",
 }
 
@@ -72,4 +79,33 @@ export enum SpaceCategory {
   SPORTS = "SPORTS",
   CONFERENCE = "CONFERENCE",
   OTHER = "OTHER",
+}
+
+export enum InteractionType {
+  QUERY = "QUERY",
+  REPORT = "REPORT",
+  REVIEW = "REVIEW",
+}
+
+export enum InteractionStatus {
+  OPEN = "OPEN",
+  IN_PROGRESS = "IN_PROGRESS",
+  RESPONDED = "RESPONDED",
+  CLOSED = "CLOSED",
+}
+
+export enum ReportType {
+  ERROR = "ERROR",
+  SUGGESTION = "SUGGESTION",
+  COMPLAINT = "COMPLAINT",
+}
+
+export enum NotificationType {
+  REQUEST = "REQUEST",
+  BUDGET = "BUDGET",
+  BOOKING = "BOOKING",
+  EVENT = "EVENT",
+  QUERY = "QUERY",
+  REPORT = "REPORT",
+  SYSTEM = "SYSTEM",
 }

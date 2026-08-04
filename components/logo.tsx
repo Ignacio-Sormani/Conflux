@@ -16,8 +16,8 @@ const LOGO_PATHS: Record<LogoVariant, string> = {
 };
 
 const DEFAULT_DIMENSIONS: Record<LogoVariant, { width: number; height: number }> = {
-  primary: { width: 200, height: 100 },
-  secondary: { width: 200, height: 100 },
+  primary: { width: 100, height: 100 },
+  secondary: { width: 100, height: 100 },
 };
 
 export function Logo({

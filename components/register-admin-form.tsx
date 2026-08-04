@@ -362,10 +362,6 @@ const RegisterAdminForm = () => {
     await new Promise((resolve) => setTimeout(resolve, 2000));
 
     //! Implement actual API call to create institution and admin
-    // const response = await fetch('/api/admin/register', {
-    //   method: 'POST',
-    //   body: JSON.stringify({ institution: institutionData, admin: adminData })
-    // });
 
     setLoading(false);
     setStep("success");

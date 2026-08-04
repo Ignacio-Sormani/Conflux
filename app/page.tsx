@@ -34,7 +34,7 @@ export default async function LandingPage() {
               src="/logos/primary-logo.png"
               alt="Conflux"
               width={32}
-              height={16}
+              height={32}
               className="object-contain"
             />
             <span className="font-heading text-lg font-bold text-white">
@@ -177,7 +177,7 @@ export default async function LandingPage() {
                   <Image
                     src="/logos/primary-logo.png"
                     alt=""
-                    width={20}
+                    width={10}
                     height={10}
                     className="object-contain"
                   />
@@ -704,7 +704,7 @@ export default async function LandingPage() {
                 <Image
                   src="/logos/primary-logo.png"
                   alt="Conflux"
-                  width={24}
+                  width={12}
                   height={12}
                   className="object-contain"
                 />
