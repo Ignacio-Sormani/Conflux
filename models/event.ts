@@ -2,7 +2,6 @@ import mongoose, { Schema, model, Types } from "mongoose";
 import { EventStatus } from "@/lib/enums";
 import { applySoftDelete } from "@/lib/soft-delete";
 
-// Plain interface for the schema shape
 interface IEventSchema {
   name: string;
   description?: string;
@@ -15,7 +14,6 @@ interface IEventSchema {
   updatedAt: Date;
 }
 
-// Public interface for populated/sanitized event data
 export interface IEvent {
   id: string;
   name: string;

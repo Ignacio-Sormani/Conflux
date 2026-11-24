@@ -17,39 +17,46 @@ const config: Config = {
 
       colors: {
         // Brand Colors - Primary (Vibrant Cyan)
-        // Base: #2EC8FF (hsl(197, 100%, 59%))
+        // Base: #33AEFF (hsl(204, 100%, 60%))
         primary: {
-          50: "hsl(197, 100%, 97%)",   // Almost white with cyan tint
-          100: "hsl(197, 95%, 92%)",    // Very light cyan
-          200: "hsl(197, 90%, 82%)",    // Light cyan
-          300: "hsl(197, 85%, 70%)",    // Medium-light cyan
-          400: "hsl(197, 90%, 64%)",    // Light-medium cyan
-          500: "hsl(197, 100%, 59%)",   // Base - #2EC8FF (Primary brand color)
-          600: "hsl(197, 85%, 48%)",    // Medium cyan (good for text on white)
-          700: "hsl(197, 75%, 38%)",    // Dark cyan (high contrast)
-          800: "hsl(197, 70%, 28%)",    // Darker cyan
-          900: "hsl(197, 65%, 18%)",    // Very dark cyan
-          950: "hsl(197, 60%, 10%)",    // Almost black with cyan tint
-          DEFAULT: "hsl(197, 100%, 59%)", // Default to 500
+          50: "hsl(204, 100%, 97%)",   // Almost white with cyan tint
+          100: "hsl(204, 95%, 92%)",    // Very light cyan
+          200: "hsl(204, 90%, 82%)",    // Light cyan
+          300: "hsl(204, 85%, 70%)",    // Medium-light cyan
+          400: "hsl(204, 90%, 64%)",    // Light-medium cyan
+          500: "hsl(204, 100%, 60%)",   // Base - #33AEFF (Primary brand color)
+          600: "hsl(204, 85%, 48%)",    // Medium cyan (good for text on white)
+          700: "hsl(204, 75%, 38%)",    // Dark cyan (high contrast)
+          800: "hsl(204, 70%, 28%)",    // Darker cyan
+          900: "hsl(204, 65%, 18%)",    // Very dark cyan
+          950: "hsl(204, 60%, 10%)",    // Almost black with cyan tint
+          DEFAULT: "hsl(204, 100%, 60%)", // Default to 500
           foreground: "hsl(0, 0%, 100%)", // White text on primary
         },
 
         // Brand Colors - Secondary (Brilliant Violet)
-        // Base: #9B2DFF (hsl(274, 100%, 59%))
+        // Base: #8A2DFF (hsl(267, 100%, 59%))
         secondary: {
-          50: "hsl(274, 100%, 97%)",   // Almost white with violet tint
-          100: "hsl(274, 95%, 92%)",    // Very light violet
-          200: "hsl(274, 90%, 82%)",    // Light violet
-          300: "hsl(274, 85%, 70%)",    // Medium-light violet
-          400: "hsl(274, 90%, 64%)",    // Light-medium violet
-          500: "hsl(274, 100%, 59%)",   // Base - #9B2DFF (Secondary brand color)
-          600: "hsl(274, 85%, 48%)",    // Medium violet
-          700: "hsl(274, 75%, 38%)",    // Dark violet
-          800: "hsl(274, 70%, 28%)",    // Darker violet
-          900: "hsl(274, 65%, 18%)",    // Very dark violet
-          950: "hsl(274, 60%, 10%)",    // Almost black with violet tint
-          DEFAULT: "hsl(274, 100%, 59%)", // Default to 500
+          50: "hsl(267, 100%, 97%)",   // Almost white with violet tint
+          100: "hsl(267, 95%, 92%)",    // Very light violet
+          200: "hsl(267, 90%, 82%)",    // Light violet
+          300: "hsl(267, 85%, 70%)",    // Medium-light violet
+          400: "hsl(267, 90%, 64%)",    // Light-medium violet
+          500: "hsl(267, 100%, 59%)",   // Base - #8A2DFF (Secondary brand color)
+          600: "hsl(267, 85%, 48%)",    // Medium violet
+          700: "hsl(267, 75%, 38%)",    // Dark violet
+          800: "hsl(267, 70%, 28%)",    // Darker violet
+          900: "hsl(267, 65%, 18%)",    // Very dark violet
+          950: "hsl(267, 60%, 10%)",    // Almost black with violet tint
+          DEFAULT: "hsl(267, 100%, 59%)", // Default to 500
           foreground: "hsl(0, 0%, 100%)", // White text on secondary
+        },
+
+        // Brand backgrounds from the videos, used only in brand sections
+        // (landing, auth, public event page, empty states) and dark mode
+        brand: {
+          night: "hsl(229, 51%, 8%)",   // #0A0E1F - main dark background
+          navy: "hsl(233, 49%, 17%)",   // #161B40 - gradient center, cards, surfaces
         },
 
         // Neutral/Gray Scale (with cool tint to harmonize with brand)
@@ -158,9 +165,9 @@ const config: Config = {
             border: "hsl(0, 72%, 51%)",   // error-600
           },
           confirmed: {
-            bg: "hsl(197, 85%, 48%)",     // primary-600
+            bg: "hsl(204, 85%, 48%)",     // primary-600
             text: "hsl(0, 0%, 100%)",
-            border: "hsl(197, 75%, 38%)", // primary-700
+            border: "hsl(204, 75%, 38%)", // primary-700
           },
           completed: {
             bg: "hsl(142, 76%, 36%)",     // success-600 (darker)
@@ -190,7 +197,7 @@ const config: Config = {
           foreground: "hsl(210, 8%, 38%)", // neutral-600
         },
         accent: {
-          DEFAULT: "hsl(274, 100%, 59%)",  // secondary-500
+          DEFAULT: "hsl(267, 100%, 59%)",  // secondary-500
           foreground: "hsl(0, 0%, 100%)",
         },
         destructive: {
@@ -199,7 +206,7 @@ const config: Config = {
         },
         border: "hsl(210, 12%, 88%)",      // neutral-200
         input: "hsl(210, 12%, 88%)",       // neutral-200
-        ring: "hsl(197, 100%, 59%)",       // primary-500
+        ring: "hsl(204, 100%, 60%)",       // primary-500
       },
 
       // Border Radius - Minimalist but approachable

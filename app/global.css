@@ -11,30 +11,30 @@
   --radius: 0.5rem;
 
   /* Brand Colors - Primary (Cyan) */
-  --primary-50: 197 100% 97%;
-  --primary-100: 197 95% 92%;
-  --primary-200: 197 90% 82%;
-  --primary-300: 197 85% 70%;
-  --primary-400: 197 90% 64%;
-  --primary-500: 197 100% 59%;
-  --primary-600: 197 85% 48%;
-  --primary-700: 197 75% 38%;
-  --primary-800: 197 70% 28%;
-  --primary-900: 197 65% 18%;
-  --primary-950: 197 60% 10%;
+  --primary-50: 204 100% 97%;
+  --primary-100: 204 95% 92%;
+  --primary-200: 204 90% 82%;
+  --primary-300: 204 85% 70%;
+  --primary-400: 204 90% 64%;
+  --primary-500: 204 100% 60%;
+  --primary-600: 204 85% 48%;
+  --primary-700: 204 75% 38%;
+  --primary-800: 204 70% 28%;
+  --primary-900: 204 65% 18%;
+  --primary-950: 204 60% 10%;
 
   /* Brand Colors - Secondary (Violet) */
-  --secondary-50: 274 100% 97%;
-  --secondary-100: 274 95% 92%;
-  --secondary-200: 274 90% 82%;
-  --secondary-300: 274 85% 70%;
-  --secondary-400: 274 90% 64%;
-  --secondary-500: 274 100% 59%;
-  --secondary-600: 274 85% 48%;
-  --secondary-700: 274 75% 38%;
-  --secondary-800: 274 70% 28%;
-  --secondary-900: 274 65% 18%;
-  --secondary-950: 274 60% 10%;
+  --secondary-50: 267 100% 97%;
+  --secondary-100: 267 95% 92%;
+  --secondary-200: 267 90% 82%;
+  --secondary-300: 267 85% 70%;
+  --secondary-400: 267 90% 64%;
+  --secondary-500: 267 100% 59%;
+  --secondary-600: 267 85% 48%;
+  --secondary-700: 267 75% 38%;
+  --secondary-800: 267 70% 28%;
+  --secondary-900: 267 65% 18%;
+  --secondary-950: 267 60% 10%;
 
   /* Neutral Colors */
   --neutral-50: 210 20% 98%;
@@ -108,61 +108,61 @@
   --card-foreground: 210 12% 18%;
   --popover: 0 0% 100%;
   --popover-foreground: 210 12% 18%;
-  --primary: 197 100% 59%;
+  --primary: 204 100% 60%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 274 100% 59%;
+  --secondary: 267 100% 59%;
   --secondary-foreground: 0 0% 100%;
   --muted: 210 15% 95%;
   --muted-foreground: 210 8% 38%;
-  --accent: 274 100% 59%;
+  --accent: 267 100% 59%;
   --accent-foreground: 0 0% 100%;
   --destructive: 0 84% 60%;
   --destructive-foreground: 0 0% 100%;
   --border: 210 12% 88%;
   --input: 210 12% 88%;
-  --ring: 197 100% 59%;
+  --ring: 204 100% 60%;
 
   /* Sidebar Variables */
   --sidebar: 210 20% 98%;
   --sidebar-foreground: 210 12% 18%;
-  --sidebar-primary: 197 100% 59%;
+  --sidebar-primary: 204 100% 60%;
   --sidebar-primary-foreground: 0 0% 100%;
   --sidebar-accent: 210 15% 95%;
   --sidebar-accent-foreground: 210 12% 18%;
   --sidebar-border: 210 12% 88%;
-  --sidebar-ring: 197 100% 59%;
+  --sidebar-ring: 204 100% 60%;
 }
 
 .dark {
-  --background: 210 15% 10%;
+  --background: 229 51% 8%;
   --foreground: 210 20% 98%;
-  --card: 210 12% 18%;
+  --card: 233 49% 17%;
   --card-foreground: 210 20% 98%;
-  --popover: 210 12% 18%;
+  --popover: 233 49% 17%;
   --popover-foreground: 210 20% 98%;
-  --primary: 197 100% 59%;
+  --primary: 204 100% 60%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 274 100% 59%;
+  --secondary: 267 100% 59%;
   --secondary-foreground: 0 0% 100%;
-  --muted: 210 10% 28%;
-  --muted-foreground: 210 10% 78%;
-  --accent: 274 100% 59%;
+  --muted: 233 35% 24%;
+  --muted-foreground: 230 20% 75%;
+  --accent: 267 100% 59%;
   --accent-foreground: 0 0% 100%;
   --destructive: 0 84% 60%;
   --destructive-foreground: 0 0% 100%;
-  --border: 210 10% 28%;
-  --input: 210 10% 28%;
-  --ring: 197 100% 59%;
+  --border: 233 30% 26%;
+  --input: 233 30% 26%;
+  --ring: 204 100% 60%;
 
   /* Sidebar Variables - Dark Mode */
-  --sidebar: 210 12% 18%;
+  --sidebar: 233 49% 17%;
   --sidebar-foreground: 210 20% 98%;
-  --sidebar-primary: 197 100% 59%;
+  --sidebar-primary: 204 100% 60%;
   --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-accent: 210 10% 28%;
+  --sidebar-accent: 233 35% 24%;
   --sidebar-accent-foreground: 210 20% 98%;
-  --sidebar-border: 210 10% 28%;
-  --sidebar-ring: 197 100% 59%;
+  --sidebar-border: 233 30% 26%;
+  --sidebar-ring: 204 100% 60%;
 }
 
 @theme inline {
@@ -196,6 +196,23 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+}
+
+@utility bg-brand {
+  background-color: #0a0e1f;
+  background-image: radial-gradient(circle at center, #161b40 0%, #0a0e1f 70%);
+}
+
+@utility brand-glow {
+  border-radius: 9999px;
+  background-image: radial-gradient(
+    circle,
+    rgb(138 45 255 / 0.42) 0%,
+    rgb(51 174 255 / 0.16) 45%,
+    transparent 70%
+  );
+  filter: blur(40px);
+  pointer-events: none;
 }
 
 @layer base {

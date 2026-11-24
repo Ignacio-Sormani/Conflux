@@ -2,7 +2,6 @@ import mongoose, { Schema, model, Types } from "mongoose";
 import { InvitationStatus } from "@/lib/enums";
 import { applySoftDelete } from "@/lib/soft-delete";
 
-// Plain interface for the schema shape
 interface IGuestSchema {
   event: Types.ObjectId;
   name: string;
@@ -13,7 +12,6 @@ interface IGuestSchema {
   updatedAt: Date;
 }
 
-// Public interface for populated/sanitized guest data
 export interface IGuest {
   id: string;
   event: {
@@ -50,7 +48,6 @@ const GuestSchema = new Schema<IGuestSchema>(
   { timestamps: true }
 );
 
-// RF-013: One guest per email per event
 GuestSchema.index({ event: 1, email: 1 }, { unique: true });
 GuestSchema.index({ event: 1 });
 GuestSchema.index({ invitationStatus: 1 });

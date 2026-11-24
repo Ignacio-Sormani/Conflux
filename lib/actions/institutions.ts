@@ -8,8 +8,6 @@ import { revalidatePath } from "next/cache";
 
 import { ActionResponse } from "./types";
 
-// Resolves a list of admin emails to their user IDs, failing if any email
-// has no matching active user. Shared by create and update flows.
 type ResolveAdminsResult =
   | { success: true; adminIds: string[] }
   | { success: false; message: string };

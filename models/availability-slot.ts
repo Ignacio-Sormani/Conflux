@@ -2,7 +2,6 @@ import mongoose, { Schema, model, Types } from "mongoose";
 import { SlotStatus } from "@/lib/enums";
 import { applySoftDelete } from "@/lib/soft-delete";
 
-// Plain interface for the schema shape
 interface IAvailabilitySlotSchema {
   space: Types.ObjectId;
   startDate: Date;
@@ -14,7 +13,6 @@ interface IAvailabilitySlotSchema {
   updatedAt: Date;
 }
 
-// Public interface for populated/sanitized data
 export interface IAvailabilitySlot {
   id: string;
   space: {

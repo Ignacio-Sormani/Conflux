@@ -2,7 +2,6 @@ import mongoose, { Schema, model, Types } from "mongoose";
 import { SpaceCategory } from "@/lib/enums";
 import { applySoftDelete } from "@/lib/soft-delete";
 
-// Plain interface for the schema shape
 interface ISpaceSchema {
   name: string;
   description?: string;
@@ -17,7 +16,6 @@ interface ISpaceSchema {
   updatedAt: Date;
 }
 
-// Public interface for populated/sanitized space data
 export interface ISpace {
   id: string;
   name: string;

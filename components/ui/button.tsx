@@ -81,7 +81,22 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     },
     ref
   ) => {
-    const Comp = asChild ? Slot : "button";
+    // Slot accepts a single child, so with asChild the child element carries
+    // its own content; the loading spinner and icon slots only apply to <button>.
+    if (asChild) {
+      return (
+        <Slot
+          data-slot="button"
+          className={cn(buttonVariants({ variant, size, className }))}
+          ref={ref}
+          {...props}
+        >
+          {children}
+        </Slot>
+      );
+    }
+
+    const Comp = "button";
 
     return (
       <Comp

@@ -2,7 +2,6 @@ import mongoose, { Schema, model, Types } from "mongoose";
 import { BudgetStatus } from "@/lib/enums";
 import { applySoftDelete } from "@/lib/soft-delete";
 
-// Plain interface for the schema shape
 interface IBudgetSchema {
   request: Types.ObjectId;
   user: Types.ObjectId;
@@ -19,7 +18,6 @@ interface IBudgetSchema {
   updatedAt: Date;
 }
 
-// Public interface for populated/sanitized budget data
 export interface IBudget {
   id: string;
   request: {

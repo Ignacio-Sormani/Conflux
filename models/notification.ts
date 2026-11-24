@@ -2,7 +2,6 @@ import mongoose, { Schema, model, Types } from "mongoose";
 import { NotificationType } from "@/lib/enums";
 import { applySoftDelete } from "@/lib/soft-delete";
 
-// Plain interface for the schema shape
 interface INotificationSchema {
   user: Types.ObjectId;
   title: string;
@@ -14,7 +13,6 @@ interface INotificationSchema {
   updatedAt: Date;
 }
 
-// Public interface for populated/sanitized data
 export interface INotification {
   id: string;
   user: {

@@ -29,7 +29,6 @@ export function Logo({
   const logoPath = LOGO_PATHS[variant];
   const defaultDimensions = DEFAULT_DIMENSIONS[variant];
 
-  // Calculate dimensions
   const aspectRatio = defaultDimensions.width / defaultDimensions.height;
   const finalWidth = size || defaultDimensions.width;
   const finalHeight = size ? size / aspectRatio : defaultDimensions.height;

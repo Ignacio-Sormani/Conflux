@@ -1,7 +1,6 @@
 import mongoose, { Schema, model, Types } from "mongoose";
 import { applySoftDelete } from "@/lib/soft-delete";
 
-// Plain interface for the schema shape
 interface IImageSchema {
   space: Types.ObjectId;
   url: string;
@@ -11,7 +10,6 @@ interface IImageSchema {
   updatedAt: Date;
 }
 
-// Public interface for populated/sanitized data
 export interface IImage {
   id: string;
   space: {

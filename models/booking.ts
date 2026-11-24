@@ -2,7 +2,6 @@ import mongoose, { Schema, model, Types } from "mongoose";
 import { BookingStatus } from "@/lib/enums";
 import { applySoftDelete } from "@/lib/soft-delete";
 
-// Plain interface for the schema shape
 interface IBookingSchema {
   user: Types.ObjectId;
   space: Types.ObjectId;
@@ -18,7 +17,6 @@ interface IBookingSchema {
   updatedAt: Date;
 }
 
-// Public interface for populated/sanitized booking data
 export interface IBooking {
   id: string;
   user: {

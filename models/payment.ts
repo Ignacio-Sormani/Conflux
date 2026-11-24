@@ -2,7 +2,6 @@ import mongoose, { Schema, model, Types } from "mongoose";
 import { PaymentStatus, PaymentMethod } from "@/lib/enums";
 import { applySoftDelete } from "@/lib/soft-delete";
 
-// Plain interface for the schema shape
 interface IPaymentSchema {
   booking: Types.ObjectId;
   reference: string;
@@ -15,7 +14,6 @@ interface IPaymentSchema {
   updatedAt: Date;
 }
 
-// Public interface for populated/sanitized payment data
 export interface IPayment {
   id: string;
   booking: {

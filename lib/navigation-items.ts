@@ -1,130 +1,89 @@
 import {
-  BadgeDollarSign,
+  BarChart3,
+  Bell,
+  BookOpen,
   Building2,
-  CalendarClock,
+  CalendarCheck,
+  CalendarDays,
+  CircleHelp,
+  Crown,
   Heart,
   House,
   LayoutDashboard,
+  LifeBuoy,
   Search,
-  CalendarDays,
-  Ticket,
   User,
+  Users,
   type LucideIcon,
 } from "lucide-react";
 import { UserRole } from "@/lib/enums";
 
 export interface NavItem {
-  name: string;
+  key: string;
   title: string;
-  url: string;
+  href: string;
   icon: LucideIcon;
-  children?: NavItem[];
 }
 
-export const getSidebarItems = (role: UserRole): NavItem[] => {
-  switch (role) {
-    case UserRole.CLIENT:
-      return [
-        {
-          name: "Client Dashboard",
-          title: "Inicio",
-          url: "/client",
-          icon: LayoutDashboard,
-        },
-        {
-          name: "Explore",
-          title: "Explorar",
-          url: "/client/explore",
-          icon: Search,
-          children: [
-            {
-              name: "Favorites",
-              title: "Favoritos",
-              url: "/client/explore/favorites",
-              icon: Heart,
-            },
-          ],
-        },
-        {
-          name: "Events",
-          title: "Mis Eventos",
-          url: "/client/events",
-          icon: CalendarDays,
-        },
-        {
-          name: "Bookings",
-          title: "Reservas",
-          url: "/client/bookings",
-          icon: CalendarClock,
-        },
-      ];
-    case UserRole.ADMIN:
-      return [
-        {
-          name: "Admin Dashboard",
-          title: "Dashboard",
-          url: "/admin",
-          icon: LayoutDashboard,
-        },
-        {
-          name: "spaces",
-          title: "Espacios",
-          url: "/admin/spaces",
-          icon: House,
-        },
-        {
-          name: "Bookings",
-          title: "Reservas",
-          url: "/admin/bookings",
-          icon: CalendarClock,
-        },
-        {
-          name: "Requests",
-          title: "Solicitudes",
-          url: "/admin/requests",
-          icon: Ticket,
-        },
-        {
-          name: "Payments",
-          title: "Pagos",
-          url: "/admin/payments",
-          icon: BadgeDollarSign,
-        },
-      ];
-    case UserRole.SUPERADMIN:
-      return [
-        {
-          name: "Superadmin Dashboard",
-          title: "Dashboard",
-          url: "/superadmin",
-          icon: LayoutDashboard,
-        },
-        {
-          name: "Support",
-          title: "Tickets",
-          url: "/superadmin/tickets",
-          icon: Ticket,
-        },
-        {
-          name: "Institutions",
-          title: "Instituciones",
-          url: "/superadmin/institutions",
-          icon: Building2,
-        },
-        {
-          name: "Spaces",
-          title: "Espacios",
-          url: "/superadmin/spaces",
-          icon: House,
-        },
-        {
-          name: "Users",
-          title: "Usuarios",
-          url: "/superadmin/users",
-          icon: User,
-        },
-      ];
-    default:
-      return [];
-  }
+export interface NavMenu {
+  main: NavItem[];
+  secondary: NavItem[];
+}
+
+export const ROLE_LABELS: Record<UserRole, string> = {
+  [UserRole.CLIENT]: "Cliente",
+  [UserRole.ADMIN]: "Administración",
+  [UserRole.SUPERADMIN]: "Super Admin",
 };
+
+const MENUS: Record<UserRole, NavMenu> = {
+  [UserRole.CLIENT]: {
+    main: [
+      { key: "explore", title: "Explorar", icon: Search, href: "/explore" },
+      { key: "favorites", title: "Favoritos", icon: Heart, href: "/client/favorites" },
+      { key: "bookings", title: "Mis Reservas", icon: CalendarCheck, href: "/client/bookings" },
+      { key: "events", title: "Mis Eventos", icon: CalendarDays, href: "/client/events" },
+    ],
+    secondary: [
+      { key: "support", title: "Soporte", icon: CircleHelp, href: "/client/support" },
+      { key: "plan", title: "Mi Plan", icon: Crown, href: "/client/plan" },
+      { key: "profile", title: "Mi Perfil", icon: User, href: "/client/profile" },
+      { key: "notifications", title: "Notificaciones", icon: Bell, href: "/client/notifications" },
+    ],
+  },
+  [UserRole.ADMIN]: {
+    main: [
+      { key: "home", title: "Inicio", icon: LayoutDashboard, href: "/admin" },
+      { key: "spaces", title: "Espacios", icon: House, href: "/admin/spaces" },
+      { key: "bookings", title: "Reservas", icon: CalendarCheck, href: "/admin/bookings" },
+    ],
+    secondary: [
+      { key: "administration", title: "Mi Administración", icon: Building2, href: "/admin/administration" },
+      { key: "profile", title: "Mi Perfil", icon: User, href: "/admin/profile" },
+      { key: "notifications", title: "Notificaciones", icon: Bell, href: "/admin/notifications" },
+    ],
+  },
+  [UserRole.SUPERADMIN]: {
+    main: [
+      { key: "users", title: "Usuarios", icon: Users, href: "/superadmin/users" },
+      { key: "administrations", title: "Administraciones", icon: Building2, href: "/superadmin/institutions" },
+      { key: "spaces", title: "Espacios", icon: House, href: "/superadmin/spaces" },
+      { key: "support", title: "Casos de Soporte", icon: LifeBuoy, href: "/superadmin/support" },
+      { key: "help", title: "Centro de Ayuda", icon: BookOpen, href: "/superadmin/help" },
+      { key: "metrics", title: "Métricas", icon: BarChart3, href: "/superadmin" },
+    ],
+    secondary: [],
+  },
+};
+
+export function getNavMenu(role: UserRole): NavMenu {
+  return MENUS[role];
+}
+
+// Section roots like "/admin" only match exactly, or they would stay active on
+// every page of the role.
+export function isNavItemActive(pathname: string, href: string): boolean {
+  const rootSegments = href.split("/").filter(Boolean).length;
+  if (rootSegments <= 1) return pathname === href;
+  return pathname === href || pathname.startsWith(`${href}/`);
+}

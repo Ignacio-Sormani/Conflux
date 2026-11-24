@@ -56,7 +56,6 @@ export function Carousel({
 
   return (
     <div className={cn("relative", className)}>
-      {/* Carousel Container */}
       <div className="overflow-hidden rounded-lg" ref={emblaRef}>
         <div className="flex">
           {images.map((image, index) => (
@@ -78,7 +77,6 @@ export function Carousel({
         </div>
       </div>
 
-      {/* Navigation Buttons */}
       {images.length > 1 && (
         <>
           <button
@@ -98,7 +96,6 @@ export function Carousel({
         </>
       )}
 
-      {/* Dot Indicators */}
       {images.length > 1 && (
         <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-2">
           {images.map((_, index) => (

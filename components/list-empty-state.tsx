@@ -8,16 +8,15 @@ interface ListEmptyStateProps {
   icon: LucideIcon;
   title: string;
   description?: string;
-  /** If provided, renders a "clear filters" button. */
   onClearFilters?: () => void;
   clearLabel?: string;
-  /** Generic action button (e.g. "Create first item"). Takes precedence over onClearFilters. */
   action?: {
     label: string;
     icon?: LucideIcon;
     onClick: () => void;
   };
   className?: string;
+  children?: React.ReactNode;
 }
 
 export function ListEmptyState({
@@ -28,6 +27,7 @@ export function ListEmptyState({
   clearLabel = "Limpiar filtros",
   action,
   className,
+  children,
 }: ListEmptyStateProps) {
   return (
     <div
@@ -69,6 +69,7 @@ export function ListEmptyState({
           </Button>
         )
       )}
+      {children}
     </div>
   );
 }

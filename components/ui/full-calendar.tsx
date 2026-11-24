@@ -16,7 +16,6 @@ import { ChevronRight } from "lucide-react";
 import "react-big-calendar/lib/css/react-big-calendar.css";
 import "./full-calendar.css";
 
-// Configure date-fns localizer with Spanish locale
 const locales = {
   es: es,
 };
@@ -73,7 +72,6 @@ export function FullCalendar({
   const [view, setView] = React.useState<View>(defaultView);
   const [date, setDate] = React.useState<Date>(new Date());
 
-  // Custom messages in Spanish
   const messages = {
     today: "Hoy",
     previous: "Anterior",
@@ -109,7 +107,6 @@ export function FullCalendar({
     }
   };
 
-  // Custom toolbar component
   const CustomToolbar = (toolbarProps: any) => {
     const goToBack = () => {
       toolbarProps.onNavigate("PREV");
@@ -166,27 +163,21 @@ export function FullCalendar({
     );
   };
 
-  // Custom resource header - only show resource name, not date
   const ResourceHeader = ({ label, resource }: any) => {
-    // Only show the resource title, not the date
     if (resource) {
       return <span className="resource-name">{resource.title}</span>;
     }
     return null;
   };
 
-  // Custom header for time columns
   const TimeGutterHeader = () => {
     return <span></span>;
   };
 
-  // Custom header component that handles both week and day views
   const Header = ({ label, date, resource }: any) => {
-    // In day view with resources, only show resource name
     if (view === Views.DAY && resource) {
       return <span className="resource-name">{resource.title}</span>;
     }
-    // In week view, show the default label (day name)
     return <span>{label}</span>;
   };
 

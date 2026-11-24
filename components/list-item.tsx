@@ -11,25 +11,19 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-/* ─── Avatar ─── */
-
 interface ListItemAvatarBaseProps {
-  /** Whether to show the status dot. */
   showStatus?: boolean;
-  /** Status indicator: true = green, false = gray. */
   isActive?: boolean;
   className?: string;
 }
 
 interface ListItemAvatarWithInitials extends ListItemAvatarBaseProps {
-  /** Two-letter initials to display. */
   initials: string;
   icon?: never;
 }
 
 interface ListItemAvatarWithIcon extends ListItemAvatarBaseProps {
   initials?: never;
-  /** Lucide icon to display instead of initials. */
   icon: React.ElementType;
 }
 
@@ -45,7 +39,7 @@ export function ListItemAvatar({
   return (
     <div
       className={cn(
-        "relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-primary-500 to-secondary-500 shadow-sm",
+        "relative flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary-500 to-secondary-500",
         className
       )}
     >
@@ -66,8 +60,6 @@ export function ListItemAvatar({
   );
 }
 
-/* ─── Info ─── */
-
 interface ListItemInfoProps {
   children: React.ReactNode;
   className?: string;
@@ -76,8 +68,6 @@ interface ListItemInfoProps {
 export function ListItemInfo({ children, className }: ListItemInfoProps) {
   return <div className={cn("min-w-0 flex-1", className)}>{children}</div>;
 }
-
-/* ─── Info Row (title line with optional badge) ─── */
 
 interface ListItemTitleRowProps {
   children: React.ReactNode;
@@ -93,8 +83,6 @@ export function ListItemTitleRow({
   );
 }
 
-/* ─── Title ─── */
-
 interface ListItemTitleProps {
   children: React.ReactNode;
   className?: string;
@@ -104,7 +92,7 @@ export function ListItemTitle({ children, className }: ListItemTitleProps) {
   return (
     <h4
       className={cn(
-        "truncate text-[13px] font-semibold text-neutral-900",
+        "truncate text-sm font-semibold text-neutral-900",
         className
       )}
     >
@@ -112,8 +100,6 @@ export function ListItemTitle({ children, className }: ListItemTitleProps) {
     </h4>
   );
 }
-
-/* ─── Detail row (secondary info with icons) ─── */
 
 interface ListItemDetailsProps {
   children: React.ReactNode;
@@ -124,7 +110,7 @@ export function ListItemDetails({ children, className }: ListItemDetailsProps) {
   return (
     <div
       className={cn(
-        "flex items-center gap-2 text-[11px] text-neutral-400",
+        "mt-0.5 flex items-center gap-3 text-xs text-neutral-500",
         className
       )}
     >
@@ -133,12 +119,9 @@ export function ListItemDetails({ children, className }: ListItemDetailsProps) {
   );
 }
 
-/* ─── Detail item (icon + text) ─── */
-
 interface ListItemDetailProps {
   icon: React.ElementType;
   children: React.ReactNode;
-  /** Additional visibility classes, e.g. "hidden md:flex" */
   className?: string;
 }
 
@@ -149,21 +132,17 @@ export function ListItemDetail({
 }: ListItemDetailProps) {
   return (
     <span className={cn("flex items-center gap-1 truncate", className)}>
-      <Icon className="h-2.5 w-2.5 shrink-0" />
+      <Icon className="size-3.5 shrink-0 text-neutral-400" />
       {children}
     </span>
   );
 }
 
-/* ─── Actions dropdown ─── */
-
 export interface ListItemAction {
   label: string;
   icon: React.ElementType;
   onClick: () => void;
-  /** Applies a semantic color. Defaults to neutral. */
   variant?: "default" | "danger" | "success";
-  /** If true, renders a separator before this action. */
   separator?: boolean;
 }
 
@@ -174,11 +153,11 @@ interface ListItemActionsProps {
 }
 
 const actionVariantStyles = {
-  default: "cursor-pointer gap-2 rounded-lg text-[11px]",
+  default: "min-h-12 cursor-pointer gap-2 rounded-lg text-sm md:min-h-10",
   danger:
-    "cursor-pointer gap-2 rounded-lg text-[11px] text-error-600 focus:bg-error-50 focus:text-error-600",
+    "min-h-12 cursor-pointer gap-2 rounded-lg text-sm text-error-600 focus:bg-error-50 focus:text-error-600 md:min-h-10",
   success:
-    "cursor-pointer gap-2 rounded-lg text-[11px] text-success-600 focus:bg-success-50 focus:text-success-600",
+    "min-h-12 cursor-pointer gap-2 rounded-lg text-sm text-success-600 focus:bg-success-50 focus:text-success-600 md:min-h-10",
 };
 
 export function ListItemActions({
@@ -193,15 +172,16 @@ export function ListItemActions({
           variant="ghost"
           size="icon-sm"
           className={cn(
-            "h-9 w-9 md:h-7 md:w-7 shrink-0 rounded-md text-neutral-400 transition-all data-[state=open]:text-neutral-600",
+            "size-12 shrink-0 rounded-lg text-neutral-400 transition-colors data-[state=open]:text-neutral-700 md:size-9",
             className
           )}
+          aria-label={menuLabel}
         >
-          <MoreVertical className="h-3.5 w-3.5" />
+          <MoreVertical className="size-4" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-44 rounded-xl">
-        <DropdownMenuLabel className="text-[11px] font-semibold">
+      <DropdownMenuContent align="end" className="w-48 rounded-xl">
+        <DropdownMenuLabel className="text-xs font-semibold text-neutral-500">
           {menuLabel}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
@@ -212,7 +192,7 @@ export function ListItemActions({
               onClick={action.onClick}
               className={actionVariantStyles[action.variant || "default"]}
             >
-              <action.icon className="h-3 w-3" />
+              <action.icon className="size-4" />
               {action.label}
             </DropdownMenuItem>
           </React.Fragment>
@@ -221,8 +201,6 @@ export function ListItemActions({
     </DropdownMenu>
   );
 }
-
-/* ─── Root list item ─── */
 
 interface ListItemProps {
   children: React.ReactNode;
@@ -233,7 +211,7 @@ export function ListItem({ children, className }: ListItemProps) {
   return (
     <div
       className={cn(
-        "group flex items-center gap-3 rounded-lg border border-transparent bg-neutral-50/30 px-3 py-2.5 transition-all duration-150 hover:border-primary-100 hover:bg-white hover:shadow-sm",
+        "group flex items-center gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-neutral-50",
         className
       )}
     >

@@ -1,8 +1,8 @@
 /* Conflux Calendar Styles - Modern, Polished Design */
 .rdp-conflux {
   /* Layout */
-  --rdp-accent-color: hsl(197, 100%, 59%); /* Primary cyan */
-  --rdp-accent-background-color: hsl(197, 100%, 59%);
+  --rdp-accent-color: hsl(204, 100%, 60%); /* Primary cyan */
+  --rdp-accent-background-color: hsl(204, 100%, 60%);
   --rdp-background-color: hsl(0, 0%, 100%);
 
   /* Typography - Montserrat for headings */
@@ -15,16 +15,16 @@
 
   /* Colors - Enhanced contrast and vibrancy */
   --rdp-day-font: hsl(210, 12%, 18%);
-  --rdp-day-hover-background-color: hsl(197, 100%, 97%);
-  --rdp-day-hover-font: hsl(197, 85%, 48%);
+  --rdp-day-hover-background-color: hsl(204, 100%, 97%);
+  --rdp-day-hover-font: hsl(204, 85%, 48%);
 
   /* Selected - Bold gradient effect */
-  --rdp-selected-background-color: hsl(197, 100%, 59%);
+  --rdp-selected-background-color: hsl(204, 100%, 60%);
   --rdp-selected-font: hsl(0, 0%, 100%);
   --rdp-selected-border: none;
 
   /* Today - Distinctive accent */
-  --rdp-today-color: hsl(197, 100%, 59%);
+  --rdp-today-color: hsl(204, 100%, 60%);
 
   /* Outside days */
   --rdp-outside-font: hsl(210, 8%, 60%);
@@ -35,11 +35,11 @@
 
   /* Range - Gradient middle states */
   --rdp-range-start-color: hsl(0, 0%, 100%);
-  --rdp-range-start-background: hsl(197, 100%, 59%);
-  --rdp-range-middle-background-color: hsl(197, 95%, 92%);
-  --rdp-range-middle-font: hsl(197, 85%, 48%);
+  --rdp-range-start-background: hsl(204, 100%, 60%);
+  --rdp-range-middle-background-color: hsl(204, 95%, 92%);
+  --rdp-range-middle-font: hsl(204, 85%, 48%);
   --rdp-range-end-color: hsl(0, 0%, 100%);
-  --rdp-range-end-background: hsl(197, 100%, 59%);
+  --rdp-range-end-background: hsl(204, 100%, 60%);
 
   /* Months container */
   --rdp-months-gap: 2rem;
@@ -88,7 +88,7 @@
 
 .rdp-conflux .rdp-button_previous:hover:not(:disabled),
 .rdp-conflux .rdp-button_next:hover:not(:disabled) {
-  background-color: hsl(197, 100%, 59%);
+  background-color: hsl(204, 100%, 60%);
   color: hsl(0, 0%, 100%);
   box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
   transform: translateY(-1px);
@@ -96,7 +96,7 @@
 
 .rdp-conflux .rdp-button_previous:active:not(:disabled),
 .rdp-conflux .rdp-button_next:active:not(:disabled) {
-  background-color: hsl(197, 85%, 48%);
+  background-color: hsl(204, 85%, 48%);
   transform: translateY(0);
   box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
 }
@@ -150,35 +150,35 @@
 }
 
 .rdp-conflux .rdp-day_button:focus-visible {
-  outline: 2px solid hsl(197, 100%, 59%);
+  outline: 2px solid hsl(204, 100%, 60%);
   outline-offset: 2px;
   z-index: 10;
 }
 
 .rdp-conflux .rdp-day_today:not(.rdp-day_selected) .rdp-day_button {
   font-weight: 700;
-  background: linear-gradient(135deg, hsl(197, 100%, 97%) 0%, hsl(274, 100%, 97%) 100%);
-  color: hsl(197, 85%, 48%);
-  border: 2px solid hsl(197, 90%, 82%);
+  background: linear-gradient(135deg, hsl(204, 100%, 97%) 0%, hsl(267, 100%, 97%) 100%);
+  color: hsl(204, 85%, 48%);
+  border: 2px solid hsl(204, 90%, 82%);
   box-shadow: 0 2px 4px -1px rgb(0 0 0 / 0.08);
 }
 
 .rdp-conflux .rdp-day_today:not(.rdp-day_selected) .rdp-day_button:hover {
-  border-color: hsl(197, 100%, 59%);
-  background: linear-gradient(135deg, hsl(197, 95%, 92%) 0%, hsl(274, 95%, 92%) 100%);
-  color: hsl(197, 75%, 38%);
+  border-color: hsl(204, 100%, 60%);
+  background: linear-gradient(135deg, hsl(204, 95%, 92%) 0%, hsl(267, 95%, 92%) 100%);
+  color: hsl(204, 75%, 38%);
 }
 
 .rdp-conflux .rdp-day_selected .rdp-day_button {
-  background: linear-gradient(135deg, hsl(197, 100%, 59%) 0%, hsl(197, 85%, 48%) 100%);
+  background: linear-gradient(135deg, hsl(204, 100%, 60%) 0%, hsl(204, 85%, 48%) 100%);
   color: white;
   font-weight: 700;
-  box-shadow: 0 4px 6px -1px hsl(197, 100%, 59% / 0.3), 0 2px 4px -2px hsl(197, 100%, 59% / 0.2);
+  box-shadow: 0 4px 6px -1px hsl(204, 100%, 60% / 0.3), 0 2px 4px -2px hsl(204, 100%, 60% / 0.2);
 }
 
 .rdp-conflux .rdp-day_selected:hover .rdp-day_button {
-  background: linear-gradient(135deg, hsl(197, 85%, 48%) 0%, hsl(197, 75%, 38%) 100%);
-  box-shadow: 0 6px 8px -1px hsl(197, 100%, 59% / 0.4), 0 4px 6px -2px hsl(197, 100%, 59% / 0.3);
+  background: linear-gradient(135deg, hsl(204, 85%, 48%) 0%, hsl(204, 75%, 38%) 100%);
+  box-shadow: 0 6px 8px -1px hsl(204, 100%, 60% / 0.4), 0 4px 6px -2px hsl(204, 100%, 60% / 0.3);
   transform: scale(1.05);
 }
 
@@ -195,49 +195,49 @@
 /* Range Selection Styling - Enhanced gradient effects */
 .rdp-conflux .rdp-day_range_start .rdp-day_button,
 .rdp-conflux .rdp-day_range_end .rdp-day_button {
-  background: linear-gradient(135deg, hsl(197, 100%, 59%) 0%, hsl(197, 85%, 48%) 100%);
+  background: linear-gradient(135deg, hsl(204, 100%, 60%) 0%, hsl(204, 85%, 48%) 100%);
   color: white;
   font-weight: 700;
-  box-shadow: 0 4px 6px -1px hsl(197, 100%, 59% / 0.3), 0 2px 4px -2px hsl(197, 100%, 59% / 0.2);
+  box-shadow: 0 4px 6px -1px hsl(204, 100%, 60% / 0.3), 0 2px 4px -2px hsl(204, 100%, 60% / 0.2);
 }
 
 .rdp-conflux .rdp-day_range_start:hover .rdp-day_button,
 .rdp-conflux .rdp-day_range_end:hover .rdp-day_button {
-  background: linear-gradient(135deg, hsl(197, 85%, 48%) 0%, hsl(197, 75%, 38%) 100%);
-  box-shadow: 0 6px 8px -1px hsl(197, 100%, 59% / 0.4), 0 4px 6px -2px hsl(197, 100%, 59% / 0.3);
+  background: linear-gradient(135deg, hsl(204, 85%, 48%) 0%, hsl(204, 75%, 38%) 100%);
+  box-shadow: 0 6px 8px -1px hsl(204, 100%, 60% / 0.4), 0 4px 6px -2px hsl(204, 100%, 60% / 0.3);
 }
 
 .rdp-conflux .rdp-day_range_middle {
-  background: linear-gradient(to bottom, hsl(197, 95%, 92%) 0%, hsl(197, 90%, 88%) 100%);
+  background: linear-gradient(to bottom, hsl(204, 95%, 92%) 0%, hsl(204, 90%, 88%) 100%);
   border-radius: 0;
 }
 
 .rdp-conflux .rdp-day_range_middle .rdp-day_button {
-  color: hsl(197, 85%, 48%);
+  color: hsl(204, 85%, 48%);
   background-color: transparent;
   font-weight: 600;
 }
 
 .rdp-conflux .rdp-day_range_middle:hover .rdp-day_button {
-  background-color: hsl(197, 90%, 82%);
-  color: hsl(197, 75%, 38%);
+  background-color: hsl(204, 90%, 82%);
+  color: hsl(204, 75%, 38%);
 }
 
 .rdp-conflux .rdp-day_range_start {
   border-top-left-radius: 0.5rem;
   border-bottom-left-radius: 0.5rem;
-  background: linear-gradient(to right, transparent 50%, hsl(197, 95%, 92%) 50%);
+  background: linear-gradient(to right, transparent 50%, hsl(204, 95%, 92%) 50%);
 }
 
 .rdp-conflux .rdp-day_range_end {
   border-top-right-radius: 0.5rem;
   border-bottom-right-radius: 0.5rem;
-  background: linear-gradient(to left, transparent 50%, hsl(197, 95%, 92%) 50%);
+  background: linear-gradient(to left, transparent 50%, hsl(204, 95%, 92%) 50%);
 }
 
 /* Multiple Selection */
 .rdp-conflux .rdp-day_selected:not(.rdp-day_range_start):not(.rdp-day_range_end):not(.rdp-day_range_middle) .rdp-day_button {
-  background-color: hsl(197, 100%, 59%);
+  background-color: hsl(204, 100%, 60%);
   color: white;
 }
 
@@ -257,13 +257,13 @@
 }
 
 .rdp-conflux .rdp-select:hover {
-  background-color: hsl(197, 100%, 97%);
-  color: hsl(197, 85%, 48%);
+  background-color: hsl(204, 100%, 97%);
+  color: hsl(204, 85%, 48%);
   box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
 }
 
 .rdp-conflux .rdp-select:focus {
-  outline: 2px solid hsl(197, 100%, 59%);
+  outline: 2px solid hsl(204, 100%, 60%);
   outline-offset: 2px;
 }
 

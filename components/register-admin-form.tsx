@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Logo } from "@/components/logo";
+import { AuthShell } from "@/components/auth-shell";
 import Link from "next/link";
 import {
   Mail,
@@ -44,12 +44,10 @@ interface AdminData {
 }
 
 interface ValidationErrors {
-  // Institution
   institutionName?: string;
   institutionAddress?: string;
   institutionPhone?: string;
   institutionEmail?: string;
-  // Admin
   firstname?: string;
   lastname?: string;
   email?: string;
@@ -81,7 +79,6 @@ const RegisterAdminForm = () => {
     passwordrepeat: "",
   });
 
-  // Validation functions for institution
   const validateInstitutionName = (name: string): boolean => {
     if (!name) {
       setErrors((prev) => ({ ...prev, institutionName: "El nombre es requerido" }));
@@ -120,10 +117,8 @@ const RegisterAdminForm = () => {
       return false;
     }
 
-    // Remove spaces, dashes, parentheses, and + for validation
     const cleanPhone = phone.replace(/[\s\-()+ ]/g, "");
 
-    // Check if it contains only numbers
     if (!/^\d+$/.test(cleanPhone)) {
       setErrors((prev) => ({
         ...prev,
@@ -132,20 +127,16 @@ const RegisterAdminForm = () => {
       return false;
     }
 
-    // Argentina phone validation
     let phoneToValidate = cleanPhone;
 
-    // Remove country code if present (54)
     if (phoneToValidate.startsWith("54")) {
       phoneToValidate = phoneToValidate.substring(2);
     }
 
-    // Remove leading 0 if present (from area code like 011)
     if (phoneToValidate.startsWith("0")) {
       phoneToValidate = phoneToValidate.substring(1);
     }
 
-    // Should have between 10-12 digits (area code + number)
     if (phoneToValidate.length < 10 || phoneToValidate.length > 12) {
       setErrors((prev) => ({
         ...prev,
@@ -154,7 +145,6 @@ const RegisterAdminForm = () => {
       return false;
     }
 
-    // Validate area code (should start with valid number)
     const areaCode = phoneToValidate.substring(0, 2);
     if (!/^[1-9]/.test(areaCode)) {
       setErrors((prev) => ({
@@ -182,7 +172,6 @@ const RegisterAdminForm = () => {
     return true;
   };
 
-  // Validation functions for admin (same as register)
   const validateFirstname = (firstname: string): boolean => {
     if (!firstname) {
       setErrors((prev) => ({ ...prev, firstname: "El nombre es requerido" }));
@@ -235,10 +224,8 @@ const RegisterAdminForm = () => {
       return false;
     }
 
-    // Remove spaces, dashes, parentheses, and + for validation
     const cleanPhone = phone.replace(/[\s\-()+ ]/g, "");
 
-    // Check if it contains only numbers
     if (!/^\d+$/.test(cleanPhone)) {
       setErrors((prev) => ({
         ...prev,
@@ -247,20 +234,16 @@ const RegisterAdminForm = () => {
       return false;
     }
 
-    // Argentina phone validation
     let phoneToValidate = cleanPhone;
 
-    // Remove country code if present (54)
     if (phoneToValidate.startsWith("54")) {
       phoneToValidate = phoneToValidate.substring(2);
     }
 
-    // Remove leading 0 if present (from area code like 011)
     if (phoneToValidate.startsWith("0")) {
       phoneToValidate = phoneToValidate.substring(1);
     }
 
-    // Should have between 10-12 digits (area code + number)
     if (phoneToValidate.length < 10 || phoneToValidate.length > 12) {
       setErrors((prev) => ({
         ...prev,
@@ -269,7 +252,6 @@ const RegisterAdminForm = () => {
       return false;
     }
 
-    // Validate area code (should start with valid number)
     const areaCode = phoneToValidate.substring(0, 2);
     if (!/^[1-9]/.test(areaCode)) {
       setErrors((prev) => ({
@@ -358,7 +340,6 @@ const RegisterAdminForm = () => {
     setLoading(true);
     setErrors({});
 
-    // Simulate API call
     await new Promise((resolve) => setTimeout(resolve, 2000));
 
     //! Implement actual API call to create institution and admin
@@ -445,7 +426,7 @@ const RegisterAdminForm = () => {
         <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-gradient-to-br from-primary-500 via-primary-600 to-secondary-600 shadow-lg shadow-primary-500/30">
           <Building2 className="size-8 text-white" />
         </div>
-        <h1 className="bg-gradient-to-r from-neutral-900 via-neutral-800 to-neutral-900 bg-clip-text text-3xl font-bold text-transparent">
+        <h1 className="font-heading text-2xl font-bold text-neutral-900 sm:text-3xl">
           Datos de la Institución
         </h1>
         <p className="text-sm leading-relaxed text-neutral-600">
@@ -609,7 +590,7 @@ const RegisterAdminForm = () => {
         <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-gradient-to-br from-secondary-500 to-secondary-600 shadow-lg shadow-secondary-500/30">
           <Crown className="size-8 text-white" />
         </div>
-        <h1 className="bg-gradient-to-r from-neutral-900 via-neutral-800 to-neutral-900 bg-clip-text text-3xl font-bold text-transparent">
+        <h1 className="font-heading text-2xl font-bold text-neutral-900 sm:text-3xl">
           Datos del Administrador
         </h1>
         <p className="text-sm leading-relaxed text-neutral-600">
@@ -955,7 +936,7 @@ const RegisterAdminForm = () => {
       </div>
 
       <div className="space-y-3 animate-in slide-in-from-bottom-4 duration-500 delay-200">
-        <h1 className="bg-gradient-to-r from-success-600 via-success-700 to-success-600 bg-clip-text text-4xl font-bold text-transparent">
+        <h1 className="font-heading text-3xl font-bold text-success-600 sm:text-4xl">
           ¡Solicitud Recibida!
         </h1>
         <p className="text-lg font-semibold text-neutral-900">Tu administración fue registrada exitosamente</p>
@@ -998,104 +979,16 @@ const RegisterAdminForm = () => {
   );
 
   return (
-    <div className="fixed inset-0 overflow-y-auto overflow-x-hidden">
-      {/* Animated gradient background */}
-      <div className="fixed inset-0 bg-gradient-to-br from-neutral-50 via-primary-50/40 to-secondary-50/40 transition-all duration-1000 -z-10">
-        <div
-          className={cn(
-            "absolute -top-40 -right-40 size-80 rounded-full bg-gradient-to-br blur-3xl transition-all duration-1000",
-            step === "institution"
-              ? "from-primary-400/25 to-primary-600/25"
-              : step === "admin"
-              ? "from-secondary-400/25 to-secondary-600/25"
-              : "from-success-400/30 to-success-600/30"
-          )}
-          style={{ animationDelay: "0s" }}
-        />
-        <div
-          className={cn(
-            "absolute -bottom-40 -left-40 size-96 rounded-full bg-gradient-to-tr blur-3xl transition-all duration-1000",
-            step === "institution"
-              ? "from-secondary-400/20 to-secondary-600/20"
-              : step === "admin"
-              ? "from-primary-400/20 to-primary-600/20"
-              : "from-success-400/25 to-success-600/25"
-          )}
-          style={{ animationDelay: "1s" }}
-        />
+    <AuthShell width="lg">
+      {step !== "success" && renderStepIndicator()}
+
+      <div className="relative">
+        {step === "institution" && renderInstitutionStep()}
+        {step === "admin" && renderAdminStep()}
+        {step === "success" && renderSuccessStep()}
       </div>
 
-      {/* Main content container */}
-      <div className="relative flex min-h-screen items-center justify-center p-4 py-24">
-        {/* Logo - floating top */}
-        <div className="absolute left-1/2 top-8 -translate-x-1/2 animate-in fade-in-0 slide-in-from-top-4 duration-700 z-0">
-          <Logo variant="primary" size={140} />
-        </div>
-
-        {/* Main card with glassmorphism */}
-        <div className="w-full max-w-lg animate-in fade-in-0 zoom-in-95 duration-700 slide-in-from-bottom-8 my-auto relative z-10">
-          <div className="relative overflow-hidden rounded-2xl border border-white/60 bg-white/80 p-8 shadow-2xl backdrop-blur-xl">
-            {/* Decorative gradient bar */}
-            <div
-              className={cn(
-                "absolute left-0 top-0 h-1.5 w-full bg-gradient-to-r bg-[length:200%_100%] animate-shimmer-slow transition-all duration-1000",
-                step === "institution" && "from-primary-500 via-secondary-500 to-primary-500",
-                step === "admin" && "from-secondary-500 via-primary-500 to-secondary-500",
-                step === "success" && "from-success-500 via-success-600 to-success-500"
-              )}
-            />
-
-            {/* Decorative icon */}
-            <div className="absolute -right-8 -top-8 rotate-12 opacity-5">
-              {step === "institution" && <Building2 className="size-32 text-primary-600" />}
-              {step === "admin" && <Crown className="size-32 text-secondary-600" />}
-              {step === "success" && <CheckCircle2 className="size-32 text-success-600" />}
-            </div>
-
-            {step !== "success" && renderStepIndicator()}
-
-            <div className="relative">
-              {step === "institution" && renderInstitutionStep()}
-              {step === "admin" && renderAdminStep()}
-              {step === "success" && renderSuccessStep()}
-            </div>
-          </div>
-
-          {/* Terms footer */}
-          {step !== "success" && (
-            <div className="mt-6 animate-in fade-in-0 slide-in-from-bottom-4 duration-700 delay-200">
-              <p className="text-center text-xs text-neutral-600/80">
-                Al registrarte, aceptas nuestros{" "}
-                <Link
-                  href="#"
-                  className="font-medium text-primary-600 hover:text-primary-700 transition-colors"
-                >
-                  Términos de Servicio
-                </Link>{" "}
-                y{" "}
-                <Link
-                  href="#"
-                  className="font-medium text-primary-600 hover:text-primary-700 transition-colors"
-                >
-                  Políticas de Privacidad
-                </Link>
-              </p>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Custom animations */}
       <style jsx global>{`
-        @keyframes shimmer-slow {
-          0% {
-            background-position: 200% 0;
-          }
-          100% {
-            background-position: -200% 0;
-          }
-        }
-
         @keyframes ping-slow {
           0% {
             transform: scale(1);
@@ -1110,22 +1003,11 @@ const RegisterAdminForm = () => {
           }
         }
 
-        .animate-shimmer-slow {
-          animation: shimmer-slow 8s linear infinite;
-        }
-
         .animate-ping-slow {
           animation: ping-slow 2s cubic-bezier(0, 0, 0.2, 1) infinite;
         }
-
-        /* Glassmorphism enhancements */
-        @supports (backdrop-filter: blur(20px)) {
-          .backdrop-blur-xl {
-            backdrop-filter: blur(20px) saturate(180%);
-          }
-        }
       `}</style>
-    </div>
+    </AuthShell>
   );
 };
 

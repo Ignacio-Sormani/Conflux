@@ -109,3 +109,48 @@ export enum NotificationType {
   REPORT = "REPORT",
   SYSTEM = "SYSTEM",
 }
+
+export enum SubscriptionPlan {
+  PREMIUM = "PREMIUM",
+  PROFESSIONAL = "PROFESSIONAL",
+}
+
+export enum SubscriptionMode {
+  MONTHLY = "MONTHLY",
+  SEMIANNUAL_PACKAGE = "SEMIANNUAL_PACKAGE",
+  ANNUAL_PACKAGE = "ANNUAL_PACKAGE",
+}
+
+export enum SubscriptionStatus {
+  ACTIVE = "ACTIVE",
+  CANCELLATION_SCHEDULED = "CANCELLATION_SCHEDULED",
+  READ_ONLY = "READ_ONLY",
+}
+
+export enum EventType {
+  WEDDING = "WEDDING",
+  BIRTHDAY = "BIRTHDAY",
+  CORPORATE = "CORPORATE",
+  CONFERENCE = "CONFERENCE",
+  OTHER = "OTHER",
+}
+
+export enum GuestInvitationStatus {
+  NOT_SENT = "NOT_SENT",
+  PENDING = "PENDING",
+  CONFIRMED = "CONFIRMED",
+  DECLINED = "DECLINED",
+  CHECKED_IN = "CHECKED_IN",
+  VOIDED = "VOIDED",
+}
+
+export enum ResponseOrigin {
+  GUEST = "GUEST",
+  CLIENT = "CLIENT",
+}
+
+export enum TaskStatus {
+  PENDING = "PENDING",
+  IN_PROGRESS = "IN_PROGRESS",
+  COMPLETED = "COMPLETED",
+}

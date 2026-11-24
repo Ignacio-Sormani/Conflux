@@ -1,10 +1,8 @@
 import { IInstitution, IUser } from "@/models";
 
-// Lean document type - what we get from .lean() queries
 type LeanDocument<T> = T & { _id: any };
 
 export function sanitizeInstitution(doc: LeanDocument<any>): IInstitution {
-  // Safely handle admins array (populated or not)
   const populatedAdmins = doc.admins as any[] | undefined;
 
   const admins = Array.isArray(populatedAdmins)

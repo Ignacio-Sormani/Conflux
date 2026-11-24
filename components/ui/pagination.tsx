@@ -10,17 +10,11 @@ import {
 import { cn } from "@/lib/utils";
 
 interface PaginationProps {
-  /** Current page (1-indexed) */
   currentPage: number;
-  /** Total number of items */
   totalItems: number;
-  /** Items per page */
   pageSize: number;
-  /** Callback when page changes */
   onPageChange: (page: number) => void;
-  /** Label for items (e.g. "usuarios", "instituciones") */
   itemLabel?: string;
-  /** Additional class names for the root container */
   className?: string;
 }
 
@@ -77,7 +71,6 @@ export function Pagination({
         className
       )}
     >
-      {/* Item range info */}
       <p className="text-[11px] text-neutral-400 tabular-nums">
         <span className="font-semibold text-neutral-600">{startItem}</span>
         {" - "}
@@ -87,9 +80,7 @@ export function Pagination({
         {itemLabel}
       </p>
 
-      {/* Controls */}
       <nav className="flex items-center gap-1" aria-label="Paginación">
-        {/* First page */}
         <button
           onClick={() => onPageChange(1)}
           disabled={isFirstPage}
@@ -103,7 +94,6 @@ export function Pagination({
           <ChevronsLeft className="h-3.5 w-3.5" />
         </button>
 
-        {/* Previous page */}
         <button
           onClick={() => onPageChange(currentPage - 1)}
           disabled={isFirstPage}
@@ -117,7 +107,6 @@ export function Pagination({
           <ChevronLeft className="h-3.5 w-3.5" />
         </button>
 
-        {/* Page numbers */}
         <div className="flex items-center gap-0.5 px-1">
           {visiblePages.map((page, i) =>
             page === "dots" ? (
@@ -147,7 +136,6 @@ export function Pagination({
           )}
         </div>
 
-        {/* Next page */}
         <button
           onClick={() => onPageChange(currentPage + 1)}
           disabled={isLastPage}
@@ -161,7 +149,6 @@ export function Pagination({
           <ChevronRight className="h-3.5 w-3.5" />
         </button>
 
-        {/* Last page */}
         <button
           onClick={() => onPageChange(totalPages)}
           disabled={isLastPage}

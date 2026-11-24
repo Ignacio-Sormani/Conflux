@@ -1,7 +1,6 @@
 import mongoose, { Schema, model, Types } from "mongoose";
 import { applySoftDelete } from "@/lib/soft-delete";
 
-// Plain interface for the schema shape
 interface IItineraryActivitySchema {
   event: Types.ObjectId;
   schedule: string;
@@ -13,7 +12,6 @@ interface IItineraryActivitySchema {
   updatedAt: Date;
 }
 
-// Public interface for populated/sanitized data
 export interface IItineraryActivity {
   id: string;
   event: {

@@ -2,7 +2,6 @@
 
 import { cn } from "@/lib/utils";
 
-// Simple wrapper components for recharts
 export { ResponsiveContainer } from "recharts";
 export { BarChart, Bar } from "recharts";
 export { LineChart, Line } from "recharts";
@@ -10,7 +9,6 @@ export { PieChart, Pie, Cell } from "recharts";
 export { AreaChart, Area } from "recharts";
 export { XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts";
 
-// Chart container with consistent styling
 export function ChartContainer({
   children,
   className,
@@ -25,7 +23,6 @@ export function ChartContainer({
   );
 }
 
-// Custom tooltip styling
 export function ChartTooltip({ active, payload, label }: any) {
   if (!active || !payload || !payload.length) {
     return null;
@@ -46,13 +43,12 @@ export function ChartTooltip({ active, payload, label }: any) {
   );
 }
 
-// Conflux brand colors for charts
 export const chartColors = {
-  primary: "hsl(197, 100%, 59%)", // Cyan
-  secondary: "hsl(274, 100%, 59%)", // Violet
+  primary: "hsl(204, 100%, 60%)",
+  secondary: "hsl(267, 100%, 59%)",
   success: "hsl(142, 71%, 45%)",
   warning: "hsl(38, 92%, 50%)",
   danger: "hsl(0, 84%, 60%)",
   neutral: "hsl(0, 0%, 45%)",
-  gradient: ["#2EC8FF", "#9B2DFF"],
+  gradient: ["#33AEFF", "#8A2DFF"],
 };

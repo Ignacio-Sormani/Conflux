@@ -89,7 +89,6 @@ async function seed() {
       deletedAt: null,
     });
 
-    // Update institution with admin using findByIdAndUpdate instead of .save()
     await Institution.findByIdAndUpdate(institution1._id, {
       $push: { admins: userAdmin._id },
     });

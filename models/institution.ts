@@ -1,7 +1,6 @@
 import mongoose, { Schema, model, Types } from "mongoose";
 import { applySoftDelete } from "@/lib/soft-delete";
 
-// Plain interface for the schema shape
 interface IInstitutionSchema {
   name: string;
   description?: string;
@@ -16,7 +15,6 @@ interface IInstitutionSchema {
   updatedAt: Date;
 }
 
-// Public interface for populated/sanitized institution data
 export interface IInstitution {
   id: string;
   name: string;

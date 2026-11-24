@@ -16,7 +16,6 @@ const badgeVariants = cva(
           "border-neutral-300 bg-transparent text-neutral-700 hover:bg-neutral-50",
         ghost: "border-transparent bg-neutral-100 text-neutral-700 hover:bg-neutral-200",
 
-        // Semantic variants
         success:
           "border-transparent bg-success-500 text-white hover:bg-success-600",
         warning:
@@ -25,7 +24,6 @@ const badgeVariants = cva(
           "border-transparent bg-error-500 text-white hover:bg-error-600",
         info: "border-transparent bg-info-500 text-white hover:bg-info-600",
 
-        // Status variants for Conflux booking/event statuses
         pending:
           "border-transparent bg-warning-100 text-warning-700 border-warning-300",
         approved:
@@ -41,7 +39,6 @@ const badgeVariants = cva(
         draft:
           "border-transparent bg-neutral-100 text-neutral-700 border-neutral-300",
 
-        // Outline status variants
         "outline-success":
           "border-success-500 bg-transparent text-success-700 hover:bg-success-50",
         "outline-warning":

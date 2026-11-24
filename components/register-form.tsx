@@ -4,13 +4,12 @@ import React, { useState, useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Logo } from "@/components/logo";
+import { AuthShell } from "@/components/auth-shell";
 import { register } from "@/lib/actions";
 import Link from "next/link";
 import {
   Mail,
   KeyRound,
-  UserPlus,
   AlertCircle,
   CheckCircle2,
   Eye,
@@ -111,10 +110,8 @@ const RegisterForm = () => {
       return false;
     }
 
-    // Remove spaces, dashes, parentheses, and + for validation
     const cleanPhone = phone.replace(/[\s\-()+ ]/g, "");
 
-    // Check if it contains only numbers
     if (!/^\d+$/.test(cleanPhone)) {
       setErrors((prev) => ({
         ...prev,
@@ -123,23 +120,16 @@ const RegisterForm = () => {
       return false;
     }
 
-    // Argentina phone validation
-    // Format: +54 [area code 2-4 digits] [number 6-8 digits]
-    // Examples: +54 11 1234-5678, 54 11 12345678, 011 12345678, 11 12345678
-
     let phoneToValidate = cleanPhone;
 
-    // Remove country code if present (54)
     if (phoneToValidate.startsWith("54")) {
       phoneToValidate = phoneToValidate.substring(2);
     }
 
-    // Remove leading 0 if present (from area code like 011)
     if (phoneToValidate.startsWith("0")) {
       phoneToValidate = phoneToValidate.substring(1);
     }
 
-    // Should have between 10-12 digits (area code + number)
     if (phoneToValidate.length < 10 || phoneToValidate.length > 12) {
       setErrors((prev) => ({
         ...prev,
@@ -148,11 +138,9 @@ const RegisterForm = () => {
       return false;
     }
 
-    // Validate area code (should be 2-4 digits)
     const areaCode = phoneToValidate.substring(0, 2);
     const commonAreaCodes = ["11", "23", "26", "29", "34", "35", "37", "38", "22", "24", "25", "27", "28", "33", "36", "34"];
 
-    // Area code should start with valid numbers
     if (!/^[1-9]/.test(areaCode)) {
       setErrors((prev) => ({
         ...prev,
@@ -222,44 +210,11 @@ const RegisterForm = () => {
   };
 
   return (
-    <div className="fixed inset-0 overflow-y-auto overflow-x-hidden">
-      {/* Animated gradient background - fixed position */}
-      <div className="fixed inset-0 bg-gradient-to-br from-neutral-50 via-secondary-50/30 to-primary-50/30 transition-all duration-1000 -z-10">
-        {/* Animated orbs */}
-        <div
-          className="absolute -top-40 -right-40 size-80 rounded-full bg-gradient-to-br from-secondary-400/20 to-secondary-600/20 blur-3xl animate-pulse-slow"
-        />
-        <div
-          className="absolute -bottom-40 -left-40 size-96 rounded-full bg-gradient-to-tr from-primary-400/15 to-primary-600/15 blur-3xl animate-pulse-slow"
-          style={{ animationDelay: "1s" }}
-        />
-      </div>
-
-      {/* Main content container */}
-      <div className="relative flex min-h-screen items-center justify-center p-4 py-24">
-        {/* Logo - floating top */}
-        <div className="absolute left-1/2 top-8 -translate-x-1/2 animate-in fade-in-0 slide-in-from-top-4 duration-700 z-0">
-          <Logo variant="primary" size={140} />
-        </div>
-
-        {/* Main card with glassmorphism */}
-        <div className="w-full max-w-lg animate-in fade-in-0 zoom-in-95 duration-700 slide-in-from-bottom-8 my-auto relative z-10">
-          <div className="relative overflow-hidden rounded-2xl border border-white/60 bg-white/80 p-8 shadow-2xl backdrop-blur-xl">
-            {/* Decorative gradient bar */}
-            <div className="absolute left-0 top-0 h-1.5 w-full bg-gradient-to-r from-secondary-500 via-primary-500 to-secondary-500 bg-[length:200%_100%] animate-shimmer-slow" />
-
-            {/* User icon decoration */}
-            <div className="absolute -right-8 -top-8 rotate-12 opacity-5">
-              <UserPlus className="size-32 text-secondary-600" />
-            </div>
-
-            <form action={formAction} className="space-y-6 animate-in fade-in-0 slide-in-from-right-4 duration-500">
-              <div className="space-y-3 text-center">
-                <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-gradient-to-br from-secondary-500 to-secondary-600 shadow-lg shadow-secondary-500/30">
-                  <UserPlus className="size-8 text-white" />
-                </div>
-                <h1 className="bg-gradient-to-r from-neutral-900 via-neutral-800 to-neutral-900 bg-clip-text text-3xl font-bold text-transparent">
-                  Crear Cuenta
+    <AuthShell width="lg">
+            <form action={formAction} className="space-y-6">
+              <div className="space-y-2 text-center">
+                <h1 className="font-heading text-2xl font-bold text-neutral-900 sm:text-3xl">
+                  Crear cuenta
                 </h1>
                 <p className="text-sm leading-relaxed text-neutral-600">
                   Completá tus datos para registrarte en Conflux
@@ -267,7 +222,6 @@ const RegisterForm = () => {
               </div>
 
               <div className="space-y-4">
-                {/* Nombre y Apellido */}
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor="firstname" className="text-sm font-semibold text-neutral-700">
@@ -348,7 +302,6 @@ const RegisterForm = () => {
                   </div>
                 </div>
 
-                {/* Email */}
                 <div className="space-y-2">
                   <Label htmlFor="email" className="text-sm font-semibold text-neutral-700">
                     Email
@@ -388,7 +341,6 @@ const RegisterForm = () => {
                   )}
                 </div>
 
-                {/* Teléfono */}
                 <div className="space-y-2">
                   <Label htmlFor="phone" className="text-sm font-semibold text-neutral-700">
                     Teléfono
@@ -428,7 +380,6 @@ const RegisterForm = () => {
                   )}
                 </div>
 
-                {/* Contraseña */}
                 <div className="space-y-2">
                   <Label htmlFor="password" className="text-sm font-semibold text-neutral-700">
                     Contraseña
@@ -480,7 +431,6 @@ const RegisterForm = () => {
                   )}
                 </div>
 
-                {/* Confirmar Contraseña */}
                 <div className="space-y-2">
                   <Label htmlFor="passwordrepeat" className="text-sm font-semibold text-neutral-700">
                     Confirmar Contraseña
@@ -541,7 +491,6 @@ const RegisterForm = () => {
                     )}
                 </div>
 
-                {/* Password requirements */}
                 <div className="rounded-xl border border-neutral-200 bg-gradient-to-br from-neutral-50 to-white p-4 shadow-sm">
                   <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-neutral-700">
                     <ShieldCheck className="size-4 text-secondary-600" />
@@ -680,63 +629,7 @@ const RegisterForm = () => {
                 </div>
               </div>
             </form>
-          </div>
-
-          {/* Terms footer */}
-          <div className="mt-6 animate-in fade-in-0 slide-in-from-bottom-4 duration-700 delay-200">
-            <p className="text-center text-xs text-neutral-600/80">
-              Al registrarte, aceptas nuestros{" "}
-              <Link href="#" className="font-medium text-secondary-600 hover:text-secondary-700 transition-colors">
-                Términos de Servicio
-              </Link>{" "}
-              y{" "}
-              <Link href="#" className="font-medium text-secondary-600 hover:text-secondary-700 transition-colors">
-                Políticas de Privacidad
-              </Link>
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Custom animations */}
-      <style jsx global>{`
-        @keyframes shimmer-slow {
-          0% {
-            background-position: 200% 0;
-          }
-          100% {
-            background-position: -200% 0;
-          }
-        }
-
-        @keyframes pulse-slow {
-          0%,
-          100% {
-            opacity: 1;
-            transform: scale(1);
-          }
-          50% {
-            opacity: 0.8;
-            transform: scale(1.05);
-          }
-        }
-
-        .animate-shimmer-slow {
-          animation: shimmer-slow 8s linear infinite;
-        }
-
-        .animate-pulse-slow {
-          animation: pulse-slow 4s ease-in-out infinite;
-        }
-
-        /* Glassmorphism enhancements */
-        @supports (backdrop-filter: blur(20px)) {
-          .backdrop-blur-xl {
-            backdrop-filter: blur(20px) saturate(180%);
-          }
-        }
-      `}</style>
-    </div>
+    </AuthShell>
   );
 };
 

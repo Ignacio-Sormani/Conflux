@@ -6,21 +6,16 @@ import {
 } from "@/lib/enums";
 import { applySoftDelete } from "@/lib/soft-delete";
 
-// Plain interface for the schema shape
-// Maps to InteraccionCliente (abstract) + Consulta + Reporte + Opinion
 interface IInteractionSchema {
   user: Types.ObjectId;
   space: Types.ObjectId;
   content: string;
   status: InteractionStatus;
   type: InteractionType;
-  // Consulta (QUERY) fields
   response?: string;
   responseDate?: Date;
-  // Reporte (REPORT) fields
   reportType?: ReportType;
   resolution?: string;
-  // Opinion (REVIEW) fields
   rating?: number;
   booking?: Types.ObjectId;
   deletedAt: Date | null;
@@ -28,7 +23,6 @@ interface IInteractionSchema {
   updatedAt: Date;
 }
 
-// Public interface for populated/sanitized data
 export interface IInteraction {
   id: string;
   user: {
@@ -72,13 +66,10 @@ const InteractionSchema = new Schema<IInteractionSchema>(
       enum: Object.values(InteractionType),
       required: true,
     },
-    // QUERY fields
     response: { type: String },
     responseDate: { type: Date },
-    // REPORT fields
     reportType: { type: String, enum: Object.values(ReportType) },
     resolution: { type: String },
-    // REVIEW fields
     rating: { type: Number, min: 1, max: 5 },
     booking: { type: Schema.Types.ObjectId, ref: "Booking" },
     deletedAt: { type: Date, default: null },
@@ -92,7 +83,6 @@ InteractionSchema.index({ type: 1 });
 InteractionSchema.index({ status: 1 });
 InteractionSchema.index({ deletedAt: 1 });
 InteractionSchema.index({ createdAt: -1 });
-// RF-015: One review per booking (partial unique index)
 InteractionSchema.index(
   { booking: 1 },
   {

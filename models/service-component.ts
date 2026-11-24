@@ -2,27 +2,21 @@ import mongoose, { Schema, model, Types } from "mongoose";
 import { ServiceType } from "@/lib/enums";
 import { applySoftDelete } from "@/lib/soft-delete";
 
-// Plain interface for the schema shape
-// Maps to Composite pattern: ComponenteServicio (abstract), ServicioIndividual (leaf), PackServicio (composite)
 interface IServiceComponentSchema {
   space: Types.ObjectId;
   name: string;
   description?: string;
   type: ServiceType;
-  // ServicioIndividual (leaf) fields
   price?: number;
   serviceCategory?: string;
-  // PackServicio (composite) fields
   discount?: number;
   children?: Types.ObjectId[];
-  // Reverse reference: child pointing to parent pack
   pack?: Types.ObjectId;
   deletedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
 
-// Public interface for populated/sanitized data
 export interface IServiceComponent {
   id: string;
   space: {

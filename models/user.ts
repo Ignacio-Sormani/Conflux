@@ -2,7 +2,6 @@ import mongoose, { Schema, model, Types } from "mongoose";
 import { UserRole, ClientPlan } from "@/lib/enums";
 import { applySoftDelete } from "@/lib/soft-delete";
 
-// Plain interface for the schema shape
 interface IUserSchema {
   firstname: string;
   lastname: string;
@@ -20,7 +19,6 @@ interface IUserSchema {
   updatedAt: Date;
 }
 
-// Public interface for populated/sanitized user data
 export interface IUser {
   id: string;
   firstname: string;

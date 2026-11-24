@@ -4,7 +4,7 @@ import React, { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Logo } from "@/components/logo";
+import { AuthShell } from "@/components/auth-shell";
 import Link from "next/link";
 import {
   Mail,
@@ -13,8 +13,6 @@ import {
   CheckCircle2,
   AlertCircle,
   ArrowLeft,
-  Sparkles,
-  Lock,
   Eye,
   EyeOff,
 } from "lucide-react";
@@ -155,7 +153,6 @@ const RecoverPasswordForm = () => {
     setLoading(true);
     setErrors({});
 
-    // Simulate API call
     await new Promise((resolve) => setTimeout(resolve, 1500));
 
     //! Implement actual API call to send recovery code
@@ -207,12 +204,11 @@ const RecoverPasswordForm = () => {
     setLoading(true);
     setErrors({});
 
-    // Simulate API call to verify code
     await new Promise((resolve) => setTimeout(resolve, 1200));
 
     //! Implement actual API call to verify code
 
-    // Simulate error for demo (remove in production)
+    //! Remove the simulated error once the API call exists
     const mockCodeValid = formData.code.join("") === "123456";
 
     if (!mockCodeValid) {
@@ -232,7 +228,6 @@ const RecoverPasswordForm = () => {
     setLoading(true);
     setErrors({});
 
-    // Simulate API call to reset password
     await new Promise((resolve) => setTimeout(resolve, 1500));
 
     //! Implement actual API call to reset password
@@ -321,7 +316,7 @@ const RecoverPasswordForm = () => {
         <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-gradient-to-br from-primary-500 to-primary-600 shadow-lg shadow-primary-500/30">
           <Mail className="size-8 text-white" />
         </div>
-        <h1 className="bg-gradient-to-r from-neutral-900 via-neutral-800 to-neutral-900 bg-clip-text text-3xl font-bold text-transparent">
+        <h1 className="font-heading text-2xl font-bold text-neutral-900 sm:text-3xl">
           Recuperar Contraseña
         </h1>
         <p className="text-sm leading-relaxed text-neutral-600">
@@ -409,7 +404,7 @@ const RecoverPasswordForm = () => {
         <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-gradient-to-br from-secondary-500 to-secondary-600 shadow-lg shadow-secondary-500/30 animate-pulse-subtle">
           <ShieldCheck className="size-8 text-white" />
         </div>
-        <h1 className="bg-gradient-to-r from-neutral-900 via-neutral-800 to-neutral-900 bg-clip-text text-3xl font-bold text-transparent">
+        <h1 className="font-heading text-2xl font-bold text-neutral-900 sm:text-3xl">
           Verificar Código
         </h1>
         <p className="text-sm leading-relaxed text-neutral-600">
@@ -514,7 +509,7 @@ const RecoverPasswordForm = () => {
         <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-gradient-to-br from-primary-500 via-primary-600 to-secondary-600 shadow-lg shadow-primary-500/30">
           <KeyRound className="size-8 text-white" />
         </div>
-        <h1 className="bg-gradient-to-r from-neutral-900 via-neutral-800 to-neutral-900 bg-clip-text text-3xl font-bold text-transparent">
+        <h1 className="font-heading text-2xl font-bold text-neutral-900 sm:text-3xl">
           Nueva Contraseña
         </h1>
         <p className="text-sm leading-relaxed text-neutral-600">
@@ -535,7 +530,6 @@ const RecoverPasswordForm = () => {
             value={formData.newPassword}
             onChange={(e) => {
               setFormData((prev) => ({ ...prev, newPassword: e.target.value }));
-              // Clear error on change to give immediate feedback
               if (errors.newPassword) {
                 setErrors((prev) => ({ ...prev, newPassword: undefined }));
               }
@@ -595,7 +589,6 @@ const RecoverPasswordForm = () => {
                 ...prev,
                 confirmPassword: e.target.value,
               }));
-              // Clear error on change
               if (errors.confirmPassword) {
                 setErrors((prev) => ({ ...prev, confirmPassword: undefined }));
               }
@@ -749,18 +742,16 @@ const RecoverPasswordForm = () => {
   const renderSuccessStep = () => (
     <div className="space-y-8 text-center animate-in fade-in-0 zoom-in-95 duration-700">
       <div className="relative mx-auto flex size-24 items-center justify-center">
-        {/* Pulsing rings */}
         <div className="absolute inset-0 animate-ping-slow rounded-full bg-success-400/20" />
         <div className="absolute inset-2 animate-ping-slow rounded-full bg-success-400/30" style={{ animationDelay: '0.3s' }} />
 
-        {/* Main circle */}
         <div className="relative flex size-20 items-center justify-center rounded-full bg-gradient-to-br from-success-500 to-success-600 shadow-2xl shadow-success-500/40">
           <CheckCircle2 className="size-11 text-white animate-in zoom-in-0 duration-500 delay-300" />
         </div>
       </div>
 
       <div className="space-y-3 animate-in slide-in-from-bottom-4 duration-500 delay-200">
-        <h1 className="bg-gradient-to-r from-success-600 via-success-700 to-success-600 bg-clip-text text-4xl font-bold text-transparent">
+        <h1 className="font-heading text-3xl font-bold text-success-600 sm:text-4xl">
           ¡Listo!
         </h1>
         <p className="text-lg font-semibold text-neutral-900">
@@ -792,126 +783,17 @@ const RecoverPasswordForm = () => {
   );
 
   return (
-    <div className="fixed inset-0 overflow-y-auto overflow-x-hidden">
-      {/* Animated gradient background - fixed position */}
-      <div className="fixed inset-0 bg-gradient-to-br from-neutral-50 via-primary-50/30 to-secondary-50/30 transition-all duration-1000 -z-10">
-        {/* Animated orbs */}
-        <div
-          className={cn(
-            "absolute -top-40 -right-40 size-80 rounded-full bg-gradient-to-br from-primary-400/20 to-primary-600/20 blur-3xl transition-all duration-1000",
-            step === "code" && "translate-x-20 translate-y-20 scale-110",
-            step === "password" && "translate-x-40 translate-y-40 scale-125",
-            step === "success" && "translate-x-0 translate-y-0 scale-150 from-success-400/30 to-success-600/30"
-          )}
-        />
-        <div
-          className={cn(
-            "absolute -bottom-40 -left-40 size-96 rounded-full bg-gradient-to-tr from-secondary-400/15 to-secondary-600/15 blur-3xl transition-all duration-1000",
-            step === "code" && "-translate-x-20 -translate-y-20 scale-110",
-            step === "password" && "-translate-x-40 -translate-y-40 scale-125",
-            step === "success" && "translate-x-0 translate-y-0 scale-150 from-success-400/25 to-success-600/25"
-          )}
-        />
+    <AuthShell>
+      {step !== "success" && renderStepIndicator()}
 
-        {/* Floating particles for success */}
-        {step === "success" && (
-          <>
-            {[...Array(12)].map((_, i) => (
-              <div
-                key={i}
-                className="absolute animate-float"
-                style={{
-                  left: `${Math.random() * 100}%`,
-                  top: `${Math.random() * 100}%`,
-                  animationDelay: `${i * 0.2}s`,
-                  animationDuration: `${3 + Math.random() * 2}s`,
-                }}
-              >
-                <Sparkles
-                  className="text-primary-400/40"
-                  style={{
-                    width: `${12 + Math.random() * 16}px`,
-                    height: `${12 + Math.random() * 16}px`,
-                  }}
-                />
-              </div>
-            ))}
-          </>
-        )}
+      <div className="relative space-y-6">
+        {step === "email" && renderEmailStep()}
+        {step === "code" && renderCodeStep()}
+        {step === "password" && renderPasswordStep()}
+        {step === "success" && renderSuccessStep()}
       </div>
 
-      {/* Main content container */}
-      <div className="relative flex min-h-screen items-center justify-center p-4 py-24">
-        {/* Logo - floating top */}
-        <div className="absolute left-1/2 top-8 -translate-x-1/2 animate-in fade-in-0 slide-in-from-top-4 duration-700 z-0">
-          <Logo variant="primary" size={140} />
-        </div>
-
-        {/* Main card with glassmorphism */}
-        <div className="w-full max-w-md animate-in fade-in-0 zoom-in-95 duration-700 slide-in-from-bottom-8 my-auto relative z-10">
-          <div className="relative overflow-hidden rounded-2xl border border-white/60 bg-white/80 p-8 shadow-2xl backdrop-blur-xl">
-            {/* Decorative gradient bar */}
-            <div className="absolute left-0 top-0 h-1.5 w-full bg-gradient-to-r from-primary-500 via-secondary-500 to-primary-500 bg-[length:200%_100%] animate-shimmer-slow" />
-
-            {/* Lock icon decoration */}
-            <div className="absolute -right-8 -top-8 rotate-12 opacity-5">
-              <Lock className="size-32 text-primary-600" />
-            </div>
-
-            {step !== "success" && renderStepIndicator()}
-
-            <div className="relative space-y-6">
-              {step === "email" && renderEmailStep()}
-              {step === "code" && renderCodeStep()}
-              {step === "password" && renderPasswordStep()}
-              {step === "success" && renderSuccessStep()}
-            </div>
-          </div>
-
-          {/* Terms footer */}
-          <div className="mt-6 animate-in fade-in-0 slide-in-from-bottom-4 duration-700 delay-200">
-            <p className="text-center text-xs text-neutral-600/80">
-              Al continuar, aceptas nuestros{" "}
-              <Link href="#" className="font-medium text-primary-600 hover:text-primary-700 transition-colors">
-                Términos de Servicio
-              </Link>{" "}
-              y{" "}
-              <Link href="#" className="font-medium text-primary-600 hover:text-primary-700 transition-colors">
-                Políticas de Privacidad
-              </Link>
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Custom animations */}
       <style jsx global>{`
-        @keyframes float {
-          0%, 100% {
-            transform: translateY(0) rotate(0deg);
-            opacity: 0;
-          }
-          10% {
-            opacity: 1;
-          }
-          90% {
-            opacity: 1;
-          }
-          100% {
-            transform: translateY(-100vh) rotate(360deg);
-            opacity: 0;
-          }
-        }
-
-        @keyframes shimmer-slow {
-          0% {
-            background-position: 200% 0;
-          }
-          100% {
-            background-position: -200% 0;
-          }
-        }
-
         @keyframes shake {
           0%, 100% { transform: translateX(0); }
           10%, 30%, 50%, 70%, 90% { transform: translateX(-4px); }
@@ -943,14 +825,6 @@ const RecoverPasswordForm = () => {
           }
         }
 
-        .animate-float {
-          animation: float linear infinite;
-        }
-
-        .animate-shimmer-slow {
-          animation: shimmer-slow 8s linear infinite;
-        }
-
         .animate-shake {
           animation: shake 0.4s ease-in-out;
         }
@@ -962,15 +836,8 @@ const RecoverPasswordForm = () => {
         .animate-pulse-subtle {
           animation: pulse-subtle 3s ease-in-out infinite;
         }
-
-        /* Glassmorphism enhancements */
-        @supports (backdrop-filter: blur(20px)) {
-          .backdrop-blur-xl {
-            backdrop-filter: blur(20px) saturate(180%);
-          }
-        }
       `}</style>
-    </div>
+    </AuthShell>
   );
 };
 

@@ -14,9 +14,5 @@ export default async function EditInstitutionPage({
     notFound();
   }
 
-  return (
-    <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
-      <EditInstitutionForm institution={institution} />
-    </div>
-  );
+  return <EditInstitutionForm institution={institution} />;
 }

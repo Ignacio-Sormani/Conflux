@@ -34,10 +34,10 @@ const CreateInstitutionForm = () => {
   };
 
   return (
-    <form className="p-6 md:p-8" action={formAction}>
+    <form className="mx-auto w-full max-w-xl rounded-2xl bg-white p-5 ring-1 ring-neutral-200 sm:p-8" action={formAction}>
       <div className="flex flex-col gap-6">
         <div className="flex flex-col items-center text-center">
-          <h1 className="text-2xl font-bold">Crear Institución</h1>
+          <h1 className="font-heading text-2xl font-bold text-neutral-900">Crear Institución</h1>
         </div>
 
         <div className="grid gap-2">

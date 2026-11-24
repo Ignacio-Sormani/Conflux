@@ -3,7 +3,6 @@
 import React from "react";
 import { IUser } from "@/models/user";
 import { UserRole } from "@/lib/enums";
-import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
   Users,
@@ -82,7 +81,6 @@ export default function UsersContent({ data }: UsersContentProps) {
   }, [searchTerm, roleFilter, statusFilter]);
 
   const handleToggleStatus = async (id: string) => {
-    // Toggle status optimistically updates via revalidatePath in the action
     await toggleUserStatus(id);
     router.refresh();
   };
@@ -181,16 +179,14 @@ export default function UsersContent({ data }: UsersContentProps) {
   ];
 
   return (
-    <div className="space-y-4 pb-24 md:space-y-5 md:pb-6">
-      {/* Header */}
+    <div className="space-y-5 md:space-y-6">
       <section className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="font-heading text-xl font-bold tracking-tight text-neutral-900 sm:text-2xl">
+        <h1 className="font-heading text-2xl font-bold text-neutral-900 sm:text-3xl">
           Usuarios
         </h1>
       </section>
 
-      {/* Compact Stats Strip */}
-      <section className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
         <MiniStatCard
           icon={Users}
           value={totalUsers}
@@ -232,7 +228,6 @@ export default function UsersContent({ data }: UsersContentProps) {
         />
       </section>
 
-      {/* Search & Inline Filters */}
       <section className="space-y-2.5">
         <SearchInput
           value={searchTerm}
@@ -250,12 +245,7 @@ export default function UsersContent({ data }: UsersContentProps) {
         />
       </section>
 
-      {/* User List Card */}
-      <Card
-        variant="elevated"
-        className="overflow-visible border border-neutral-100"
-      >
-        <CardContent className="p-3 sm:p-4">
+      <section className="rounded-2xl bg-white p-2 ring-1 ring-neutral-200 sm:p-3">
           <div className="space-y-1.5">
             {filteredUsers.length === 0 ? (
               <ListEmptyState
@@ -318,7 +308,6 @@ export default function UsersContent({ data }: UsersContentProps) {
                       </ListItemDetails>
                     </ListItemInfo>
 
-                    {/* Mobile role badge */}
                     <Badge
                       variant={getRoleBadgeVariant(user.role)}
                       size="sm"
@@ -335,7 +324,6 @@ export default function UsersContent({ data }: UsersContentProps) {
             )}
           </div>
 
-          {/* Pagination */}
           {filteredUsers.length > 0 && (
             <Pagination
               currentPage={currentPage}
@@ -346,8 +334,7 @@ export default function UsersContent({ data }: UsersContentProps) {
               className="mt-3 border-t border-neutral-100 pt-2.5"
             />
           )}
-        </CardContent>
-      </Card>
+      </section>
     </div>
   );
 }

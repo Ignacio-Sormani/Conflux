@@ -1,7 +1,6 @@
 import mongoose, { Schema, model, Types } from "mongoose";
 import { applySoftDelete } from "@/lib/soft-delete";
 
-// Plain interface for the schema shape
 interface ITaskSchema {
   event: Types.ObjectId;
   name: string;
@@ -12,7 +11,6 @@ interface ITaskSchema {
   updatedAt: Date;
 }
 
-// Public interface for populated/sanitized task data
 export interface ITask {
   id: string;
   event: {

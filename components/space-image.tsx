@@ -4,13 +4,10 @@ import { cn } from "@/lib/utils";
 interface SpaceImageProps {
   className?: string;
   iconClassName?: string;
-  /** Optional caption shown at the bottom-left (e.g. "Imagen 1 de 6"). */
   caption?: string;
   children?: React.ReactNode;
 }
 
-// Neutral photo placeholder for spaces, matching the client dashboard style.
-// Presentational only (no real image wiring yet).
 export function SpaceImage({
   className,
   iconClassName,

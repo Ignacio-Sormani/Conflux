@@ -2,7 +2,6 @@ import mongoose, { Schema, model, Types } from "mongoose";
 import { RequestType, RequestStatus } from "@/lib/enums";
 import { applySoftDelete } from "@/lib/soft-delete";
 
-// Plain interface for the schema shape
 interface IRequestSchema {
   user: Types.ObjectId;
   space: Types.ObjectId;
@@ -19,7 +18,6 @@ interface IRequestSchema {
   updatedAt: Date;
 }
 
-// Public interface for populated/sanitized request data
 export interface IRequest {
   id: string;
   user: {

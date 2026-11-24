@@ -17,12 +17,12 @@ export function SearchInput({
 }: SearchInputProps) {
   return (
     <div className={cn("relative", className)}>
-      <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-400" />
+      <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
       <Input
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-12 md:h-9 rounded-xl border-neutral-200 bg-white pl-9 text-sm shadow-sm transition-all focus:shadow-md"
+        className="h-12 rounded-xl border-neutral-200 bg-white pl-9 text-sm md:h-10"
       />
     </div>
   );
