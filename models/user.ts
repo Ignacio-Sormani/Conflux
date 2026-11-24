@@ -2,7 +2,7 @@ import mongoose, { Schema, model, Types } from "mongoose";
 import { UserRole, ClientPlan } from "@/lib/enums";
 import { applySoftDelete } from "@/lib/soft-delete";
 
-interface IUserSchema {
+export interface IUserSchema {
   firstname: string;
   lastname: string;
   email: string;

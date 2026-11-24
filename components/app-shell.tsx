@@ -178,11 +178,10 @@ export function RoleAppShell({
 
 export function AppShell({ children, activeKey, ...props }: AppShellProps) {
   const pathname = usePathname();
-  const [drawerOpen, setDrawerOpen] = React.useState(false);
-
-  React.useEffect(() => {
-    setDrawerOpen(false);
-  }, [pathname]);
+  // Keeping the path the drawer was opened on closes it after any navigation.
+  const [drawerPath, setDrawerPath] = React.useState<string | null>(null);
+  const drawerOpen = drawerPath === pathname;
+  const setDrawerOpen = (open: boolean) => setDrawerPath(open ? pathname : null);
 
   const isActive = (item: NavItem) =>
     activeKey !== undefined ? item.key === activeKey : isNavItemActive(pathname, item.href);

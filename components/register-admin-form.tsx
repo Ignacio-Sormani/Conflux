@@ -18,7 +18,6 @@ import {
   Phone,
   ShieldCheck,
   MapPin,
-  Briefcase,
   ArrowRight,
   ArrowLeft,
   Crown,

@@ -1,7 +1,7 @@
 import mongoose, { Schema, model, Types } from "mongoose";
 import { applySoftDelete } from "@/lib/soft-delete";
 
-interface IInstitutionSchema {
+export interface IInstitutionSchema {
   name: string;
   description?: string;
   address: string;

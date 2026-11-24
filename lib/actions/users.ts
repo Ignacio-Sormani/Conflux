@@ -2,7 +2,7 @@
 
 import { connectToDB } from "@/lib/database";
 import { User } from "@/models/user";
-import { sanitizeUser } from "@/lib/sanitize";
+import { sanitizeUser, type LeanUser } from "@/lib/sanitize";
 import { revalidatePath } from "next/cache";
 
 import { ActionResponse } from "./types";
@@ -14,7 +14,7 @@ export async function getUsers() {
     const users = await User.find({})
       .populate("institution", "name")
       .sort({ createdAt: -1 })
-      .lean();
+      .lean<LeanUser[]>();
 
     return {
       success: true,
@@ -35,7 +35,7 @@ export async function getUserById(id: string) {
 
     const user = await User.findOne({ _id: id })
       .populate("institution", "name")
-      .lean();
+      .lean<LeanUser>();
 
     if (!user) {
       return { success: false, message: "Usuario no encontrado", data: null };

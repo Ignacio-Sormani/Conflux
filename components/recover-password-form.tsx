@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -47,8 +47,6 @@ const RecoverPasswordForm = () => {
   });
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-
-  const codeInputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   const validateEmail = (email: string): boolean => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -161,7 +159,11 @@ const RecoverPasswordForm = () => {
     setStep("code");
   };
 
-  const handleCodeChange = (index: number, value: string) => {
+  const handleCodeChange = (
+    index: number,
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const { value } = e.target;
     if (!/^\d*$/.test(value)) return;
 
     const newCode = [...formData.code];
@@ -170,7 +172,7 @@ const RecoverPasswordForm = () => {
     setErrors((prev) => ({ ...prev, code: undefined }));
 
     if (value && index < 5) {
-      codeInputRefs.current[index + 1]?.focus();
+      (e.target.nextElementSibling as HTMLInputElement | null)?.focus();
     }
   };
 
@@ -179,11 +181,11 @@ const RecoverPasswordForm = () => {
     e: React.KeyboardEvent<HTMLInputElement>
   ) => {
     if (e.key === "Backspace" && !formData.code[index] && index > 0) {
-      codeInputRefs.current[index - 1]?.focus();
+      (e.currentTarget.previousElementSibling as HTMLInputElement | null)?.focus();
     }
   };
 
-  const handleCodePaste = (e: React.ClipboardEvent) => {
+  const handleCodePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
     e.preventDefault();
     const pastedData = e.clipboardData.getData("text").slice(0, 6);
     if (!/^\d+$/.test(pastedData)) return;
@@ -194,7 +196,7 @@ const RecoverPasswordForm = () => {
 
     const nextEmptyIndex = newCode.findIndex((digit) => !digit);
     const focusIndex = nextEmptyIndex === -1 ? 5 : nextEmptyIndex;
-    codeInputRefs.current[focusIndex]?.focus();
+    e.currentTarget.querySelectorAll("input")[focusIndex]?.focus();
   };
 
   const handleCodeSubmit = async (e: React.FormEvent) => {
@@ -426,14 +428,11 @@ const RecoverPasswordForm = () => {
           {formData.code.map((digit, index) => (
             <input
               key={index}
-              ref={(el) => {
-                codeInputRefs.current[index] = el;
-              }}
               type="text"
               inputMode="numeric"
               maxLength={1}
               value={digit}
-              onChange={(e) => handleCodeChange(index, e.target.value)}
+              onChange={(e) => handleCodeChange(index, e)}
               onKeyDown={(e) => handleCodeKeyDown(index, e)}
               disabled={loading}
               className={cn(

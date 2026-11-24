@@ -60,11 +60,13 @@ export function SpaceSearchPanel({
 }: SpaceSearchPanelProps) {
   const router = useRouter();
   const [filters, setFilters] = React.useState(initialFilters);
+  const [syncedFilters, setSyncedFilters] = React.useState(initialFilters);
   const fieldId = React.useId();
 
-  React.useEffect(() => {
+  if (syncedFilters !== initialFilters) {
+    setSyncedFilters(initialFilters);
     setFilters(initialFilters);
-  }, [initialFilters]);
+  }
 
   function update<K extends keyof SpaceSearchFilters>(key: K, value: SpaceSearchFilters[K]) {
     setFilters((current) => ({ ...current, [key]: value }));

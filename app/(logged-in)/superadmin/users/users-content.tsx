@@ -44,8 +44,14 @@ export default function UsersContent({ data }: UsersContentProps) {
   const [searchTerm, setSearchTerm] = React.useState("");
   const [roleFilter, setRoleFilter] = React.useState<string>("all");
   const [statusFilter, setStatusFilter] = React.useState<string>("all");
-  const [currentPage, setCurrentPage] = React.useState(1);
   const PAGE_SIZE = 10;
+
+  // The page belongs to the filters it was picked with, so changing a filter
+  // goes back to the first page without an extra render.
+  const filterKey = `${searchTerm}|${roleFilter}|${statusFilter}`;
+  const [pagination, setPagination] = React.useState({ key: filterKey, page: 1 });
+  const currentPage = pagination.key === filterKey ? pagination.page : 1;
+  const setCurrentPage = (page: number) => setPagination({ key: filterKey, page });
 
   const totalUsers = data.length;
   const activeUsers = data.filter((u) => u.isActive).length;
@@ -75,10 +81,6 @@ export default function UsersContent({ data }: UsersContentProps) {
     (currentPage - 1) * PAGE_SIZE,
     currentPage * PAGE_SIZE
   );
-
-  React.useEffect(() => {
-    setCurrentPage(1);
-  }, [searchTerm, roleFilter, statusFilter]);
 
   const handleToggleStatus = async (id: string) => {
     await toggleUserStatus(id);

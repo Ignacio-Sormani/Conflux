@@ -17,7 +17,23 @@ export function Carousel({
   aspectRatio = "video",
 }: CarouselProps) {
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true });
-  const [selectedIndex, setSelectedIndex] = React.useState(0);
+  const subscribe = React.useCallback(
+    (onChange: () => void) => {
+      if (!emblaApi) return () => {};
+      emblaApi.on("select", onChange);
+      emblaApi.on("reInit", onChange);
+      return () => {
+        emblaApi.off("select", onChange);
+        emblaApi.off("reInit", onChange);
+      };
+    },
+    [emblaApi]
+  );
+  const selectedIndex = React.useSyncExternalStore(
+    subscribe,
+    () => emblaApi?.selectedScrollSnap() ?? 0,
+    () => 0
+  );
 
   const scrollPrev = React.useCallback(() => {
     if (emblaApi) emblaApi.scrollPrev();
@@ -33,20 +49,6 @@ export function Carousel({
     },
     [emblaApi]
   );
-
-  const onSelect = React.useCallback(() => {
-    if (!emblaApi) return;
-    setSelectedIndex(emblaApi.selectedScrollSnap());
-  }, [emblaApi]);
-
-  React.useEffect(() => {
-    if (!emblaApi) return;
-    onSelect();
-    emblaApi.on("select", onSelect);
-    return () => {
-      emblaApi.off("select", onSelect);
-    };
-  }, [emblaApi, onSelect]);
 
   const aspectRatioClasses = {
     square: "aspect-square",

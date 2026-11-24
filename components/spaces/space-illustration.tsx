@@ -241,8 +241,8 @@ export function SpaceImageView({ image, alt, fit = "cover", className }: SpaceIm
     );
   }
 
-  // eslint-disable-next-line @next/next/no-img-element -- real uploads come from arbitrary hosts
   return (
+    // eslint-disable-next-line @next/next/no-img-element -- real uploads come from arbitrary hosts
     <img
       src={image.url}
       alt={alt}

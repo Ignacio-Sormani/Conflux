@@ -1,6 +1,18 @@
 import mongoose from "mongoose";
 
-let cached = (global as any).mongoose || { conn: null, promise: null };
+interface MongooseCache {
+  conn: typeof mongoose | null;
+  promise: Promise<typeof mongoose> | null;
+}
+
+const globalWithMongoose = globalThis as typeof globalThis & {
+  mongoose?: MongooseCache;
+};
+
+const cached: MongooseCache = globalWithMongoose.mongoose ?? {
+  conn: null,
+  promise: null,
+};
 
 export async function connectToDB() {
   if (!process.env.MONGODB_URI) {
@@ -15,16 +27,18 @@ export async function connectToDB() {
 
   try {
     if (!cached.promise) {
-      cached.promise = mongoose.connect(process.env.MONGODB_URI as string, {
+      cached.promise = mongoose.connect(process.env.MONGODB_URI, {
         dbName: "final",
       });
     }
 
     cached.conn = await cached.promise;
-    (global as any).mongoose = cached;
+    globalWithMongoose.mongoose = cached;
 
     return cached.conn;
-  } catch (error) {
+  } catch {
+    // A rejected promise would be reused forever, so the next call retries.
+    cached.promise = null;
     throw new Error("Error connecting to database");
   }
 }

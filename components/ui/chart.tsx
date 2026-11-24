@@ -23,7 +23,19 @@ export function ChartContainer({
   );
 }
 
-export function ChartTooltip({ active, payload, label }: any) {
+interface ChartTooltipEntry {
+  name?: string | number;
+  value?: string | number | ReadonlyArray<string | number>;
+  color?: string;
+}
+
+interface ChartTooltipProps {
+  active?: boolean;
+  payload?: ReadonlyArray<ChartTooltipEntry>;
+  label?: string | number;
+}
+
+export function ChartTooltip({ active, payload, label }: ChartTooltipProps) {
   if (!active || !payload || !payload.length) {
     return null;
   }
@@ -31,7 +43,7 @@ export function ChartTooltip({ active, payload, label }: any) {
   return (
     <div className="rounded-lg border border-neutral-200 bg-white p-3 shadow-lg">
       <p className="mb-1 text-sm font-medium text-neutral-900">{label}</p>
-      {payload.map((entry: any, index: number) => (
+      {payload.map((entry, index) => (
         <p key={index} className="text-sm text-neutral-600">
           <span className="font-medium" style={{ color: entry.color }}>
             {entry.name}:

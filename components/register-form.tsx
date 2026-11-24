@@ -14,7 +14,6 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
-  Lock,
   User,
   Phone,
   ShieldCheck,
@@ -139,8 +138,6 @@ const RegisterForm = () => {
     }
 
     const areaCode = phoneToValidate.substring(0, 2);
-    const commonAreaCodes = ["11", "23", "26", "29", "34", "35", "37", "38", "22", "24", "25", "27", "28", "33", "36", "34"];
-
     if (!/^[1-9]/.test(areaCode)) {
       setErrors((prev) => ({
         ...prev,
@@ -248,7 +245,7 @@ const RegisterForm = () => {
                         setTouched((prev) => ({ ...prev, firstname: true }));
                         validateFirstname(e.target.value);
                       }}
-                      onChange={(e) => {
+                      onChange={() => {
                         if (errors.firstname) {
                           setErrors((prev) => ({ ...prev, firstname: undefined }));
                         }
@@ -287,7 +284,7 @@ const RegisterForm = () => {
                         setTouched((prev) => ({ ...prev, lastname: true }));
                         validateLastname(e.target.value);
                       }}
-                      onChange={(e) => {
+                      onChange={() => {
                         if (errors.lastname) {
                           setErrors((prev) => ({ ...prev, lastname: undefined }));
                         }
@@ -327,7 +324,7 @@ const RegisterForm = () => {
                       setTouched((prev) => ({ ...prev, email: true }));
                       validateEmail(e.target.value);
                     }}
-                    onChange={(e) => {
+                    onChange={() => {
                       if (errors.email) {
                         setErrors((prev) => ({ ...prev, email: undefined }));
                       }
@@ -366,7 +363,7 @@ const RegisterForm = () => {
                       setTouched((prev) => ({ ...prev, phone: true }));
                       validatePhone(e.target.value);
                     }}
-                    onChange={(e) => {
+                    onChange={() => {
                       if (errors.phone) {
                         setErrors((prev) => ({ ...prev, phone: undefined }));
                       }

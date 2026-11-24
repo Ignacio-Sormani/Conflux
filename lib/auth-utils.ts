@@ -13,7 +13,7 @@ export function getRoleHomePage(role: UserRole): string {
 }
 
 export function mapUserToAuthData(user: {
-  _id: any;
+  _id: { toString(): string };
   firstname: string;
   lastname: string;
   email: string;

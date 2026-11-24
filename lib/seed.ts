@@ -1,14 +1,6 @@
 import { connectToDB } from "@/lib/database";
 import mongoose from "mongoose";
-import {
-  User,
-  Institution,
-  Space,
-  Event,
-  Booking,
-  Payment,
-  Request,
-} from "@/models";
+import { User, Institution } from "@/models";
 import { UserRole } from "./enums";
 import bcrypt from "bcryptjs";
 
@@ -51,7 +43,7 @@ async function seed() {
     try {
       await mongoose.connection.collection("users").dropIndexes();
       await mongoose.connection.collection("institutions").dropIndexes();
-    } catch (error) {
+    } catch {
       // Indexes might not exist yet, ignore
     }
 
@@ -68,7 +60,7 @@ async function seed() {
       return bcrypt.hash(password, 10);
     };
 
-    const userClient = await User.create({
+    await User.create({
       firstname: "Alice",
       lastname: "Client",
       email: "alice@example.com",
@@ -93,7 +85,7 @@ async function seed() {
       $push: { admins: userAdmin._id },
     });
 
-    const userSuperadmin = await User.create({
+    await User.create({
       firstname: "Charlie",
       lastname: "Superadmin",
       email: "charlie@example.com",

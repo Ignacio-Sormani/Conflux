@@ -6,10 +6,12 @@ import {
   dateFnsLocalizer,
   View,
   Views,
-  NavigateAction,
   Components,
+  HeaderProps,
+  ResourceHeaderProps,
+  ToolbarProps,
 } from "react-big-calendar";
-import { format, parse, startOfWeek, getDay, isAfter, isBefore } from "date-fns";
+import { format, parse, startOfWeek, getDay, isAfter } from "date-fns";
 import { es } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { ChevronRight } from "lucide-react";
@@ -91,7 +93,7 @@ export function FullCalendar({
     showMore: (total: number) => `+ Ver más (${total})`,
   };
 
-  const handleNavigate = (newDate: Date, newView: View, action: NavigateAction) => {
+  const handleNavigate = (newDate: Date) => {
     setDate(newDate);
   };
 
@@ -107,7 +109,7 @@ export function FullCalendar({
     }
   };
 
-  const CustomToolbar = (toolbarProps: any) => {
+  const CustomToolbar = (toolbarProps: ToolbarProps<CalendarEvent, CalendarResource>) => {
     const goToBack = () => {
       toolbarProps.onNavigate("PREV");
     };
@@ -163,7 +165,7 @@ export function FullCalendar({
     );
   };
 
-  const ResourceHeader = ({ label, resource }: any) => {
+  const ResourceHeader = ({ resource }: ResourceHeaderProps<CalendarResource>) => {
     if (resource) {
       return <span className="resource-name">{resource.title}</span>;
     }
@@ -174,7 +176,7 @@ export function FullCalendar({
     return <span></span>;
   };
 
-  const Header = ({ label, date, resource }: any) => {
+  const Header = ({ label, resource }: HeaderProps & { resource?: CalendarResource }) => {
     if (view === Views.DAY && resource) {
       return <span className="resource-name">{resource.title}</span>;
     }

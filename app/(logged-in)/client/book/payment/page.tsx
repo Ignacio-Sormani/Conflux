@@ -5,6 +5,11 @@ import { BOOKING_HREF, SPACE_DETAIL_HREF } from "@/lib/routes";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+function getPaymentDueAt(eventStartsAt: string): string {
+  const eventStart = new Date(eventStartsAt).getTime();
+  return new Date(Math.min(Date.now() + DAY_MS, eventStart - DAY_MS)).toISOString();
+}
+
 export default async function BookingPaymentPage({
   searchParams,
 }: {
@@ -13,8 +18,7 @@ export default async function BookingPaymentPage({
   const selection = resolveBookingSelection(await searchParams);
   if (!selection) notFound();
 
-  const eventStart = new Date(selection.slot.startsAt).getTime();
-  const dueAt = new Date(Math.min(Date.now() + DAY_MS, eventStart - DAY_MS)).toISOString();
+  const dueAt = getPaymentDueAt(selection.slot.startsAt);
 
   const checkoutQuery = selectionToQuery({
     spaceId: selection.space.id,

@@ -2,7 +2,7 @@
 
 import { connectToDB } from "@/lib/database";
 import { Institution, User } from "@/models";
-import { sanitizeInstitution } from "@/lib/sanitize";
+import { sanitizeInstitution, type LeanInstitution } from "@/lib/sanitize";
 import { createInstitutionSchema } from "@/lib/validations";
 import { revalidatePath } from "next/cache";
 
@@ -42,7 +42,7 @@ export async function getInstitutions() {
     const institutions = await Institution.find({})
       .populate("admins", "_id email firstname lastname isActive")
       .sort({ createdAt: -1 })
-      .lean();
+      .lean<LeanInstitution[]>();
 
     return {
       success: true,
@@ -120,7 +120,7 @@ export async function getInstitutionById(id: string) {
     await connectToDB();
     const institution = await Institution.findOne({ _id: id })
       .populate("admins", "_id email firstname lastname isActive")
-      .lean();
+      .lean<LeanInstitution>();
 
     if (!institution) {
       return { success: false, message: "Institución no encontrada", data: null };
