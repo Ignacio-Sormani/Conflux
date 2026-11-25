@@ -6,20 +6,28 @@ import { UserRole } from "@/lib/enums";
 import bcrypt from "bcryptjs";
 import { signIn, signOut } from "@/auth";
 import { loginSchema, registerSchema } from "@/lib/validations";
-import { getRoleHomePage } from "@/lib/auth-utils";
+import { getLoginRedirect } from "@/lib/auth-utils";
+import { getFormFields } from "@/lib/form-fields";
 
 import { ActionResponse } from "./types";
+
+const REGISTER_FIELDS = ["firstname", "lastname", "email", "phone"] as const;
 
 export async function register(
   prevState: unknown,
   formData: FormData
 ): Promise<ActionResponse> {
+  const fields = getFormFields(formData, REGISTER_FIELDS);
   const validatedFields = registerSchema.safeParse(
     Object.fromEntries(formData)
   );
 
   if (!validatedFields.success) {
-    return { success: false, message: validatedFields.error.issues[0].message };
+    return {
+      success: false,
+      message: validatedFields.error.issues[0].message,
+      fields,
+    };
   }
 
   try {
@@ -28,7 +36,7 @@ export async function register(
 
     const existingUser = await User.findOne({ email });
     if (existingUser) {
-      return { success: false, message: "El usuario ya existe" };
+      return { success: false, message: "El usuario ya existe", fields };
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
@@ -45,7 +53,7 @@ export async function register(
 
     return { success: true, message: "Usuario creado exitosamente" };
   } catch {
-    return { success: false, message: "No se pudo crear el usuario" };
+    return { success: false, message: "No se pudo crear el usuario", fields };
   }
 }
 
@@ -53,24 +61,32 @@ export async function login(
   prevState: unknown,
   formData: FormData
 ): Promise<ActionResponse> {
+  const fields = getFormFields(formData, ["email"]);
   const validatedFields = loginSchema.safeParse(Object.fromEntries(formData));
 
   if (!validatedFields.success) {
-    return { success: false, message: validatedFields.error.issues[0].message };
+    return {
+      success: false,
+      message: validatedFields.error.issues[0].message,
+      fields,
+    };
   }
 
   const { email, password } = validatedFields.data;
 
   try {
+    // A proxy redirect after the action's redirect leaves the old URL in the
+    // browser, so the action goes straight to the final page and needs the role.
     await connectToDB();
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email })
+      .select("role")
+      .lean<{ role: UserRole }>();
 
     if (!user) {
-      return { success: false, message: "Credenciales incorrectas" };
+      return { success: false, message: "Credenciales incorrectas", fields };
     }
 
-    const redirectTo = getRoleHomePage(user.role);
-
+    const redirectTo = getLoginRedirect(user.role, formData.get("callbackUrl"));
     await signIn("credentials", { email, password, redirectTo });
     return { success: true };
   } catch (error: unknown) {
@@ -83,7 +99,7 @@ export async function login(
     ) {
       throw error;
     }
-    return { success: false, message: "Credenciales incorrectas" };
+    return { success: false, message: "Credenciales incorrectas", fields };
   }
 }
 

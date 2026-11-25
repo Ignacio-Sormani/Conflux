@@ -1,4 +1,4 @@
-import { getInstitutionById } from "@/lib/actions/institutions";
+import { getInstitutionById } from "@/lib/data/institutions";
 import EditInstitutionForm from "@/components/edit-institution-form";
 import { notFound } from "next/navigation";
 

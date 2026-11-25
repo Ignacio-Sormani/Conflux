@@ -1,4 +1,4 @@
-import { getInstitutions } from "@/lib/actions/institutions";
+import { getInstitutions } from "@/lib/data/institutions";
 import InstitutionsContent from "./institutions-content";
 
 export default async function InstitutionsPage() {

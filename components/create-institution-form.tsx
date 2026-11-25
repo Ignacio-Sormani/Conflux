@@ -12,7 +12,7 @@ import { X, Plus, AlertCircle, CheckCircle2 } from "lucide-react";
 const CreateInstitutionForm = () => {
   const router = useRouter();
 
-  const [state, formAction] = useActionState(createInstitution, null);
+  const [state, formAction, isPending] = useActionState(createInstitution, null);
 
   useEffect(() => {
     if (state?.success) {
@@ -42,12 +42,26 @@ const CreateInstitutionForm = () => {
 
         <div className="grid gap-2">
           <Label htmlFor="name">Nombre</Label>
-          <Input id="name" name="name" type="text" maxLength={100} required />
+          <Input
+            id="name"
+            name="name"
+            type="text"
+            defaultValue={state?.fields?.name}
+            maxLength={100}
+            required
+          />
         </div>
 
         <div className="grid gap-2">
           <Label htmlFor="address">Dirección</Label>
-          <Input id="address" name="address" type="text" maxLength={500} required />
+          <Input
+            id="address"
+            name="address"
+            type="text"
+            defaultValue={state?.fields?.address}
+            maxLength={500}
+            required
+          />
         </div>
 
         <div className="grid gap-2">
@@ -56,6 +70,7 @@ const CreateInstitutionForm = () => {
             id="contactPhone"
             name="contactPhone"
             type="tel"
+            defaultValue={state?.fields?.contactPhone}
             placeholder="+5491123456789"
             maxLength={20}
             required
@@ -130,12 +145,12 @@ const CreateInstitutionForm = () => {
             <span>{state.message}</span>
           </div>
         )}
-        <Button variant="default" type="submit" className="w-1/3 self-center">
+        <Button variant="default" type="submit" className="w-1/3 self-center" disabled={isPending}>
           Crear institución
         </Button>
       </div>
       <div className="text-center text-sm">
-        <Button variant="link" onClick={() => router.back()}>
+        <Button type="button" variant="link" onClick={() => router.back()}>
           Volver
         </Button>
       </div>

@@ -6,9 +6,6 @@ import { connectToDB } from "@/lib/database";
 import { User } from "@/models";
 import { mapUserToAuthData } from "@/lib/auth-utils";
 
-// Verifies credentials directly against the database. Runs only in the Node
-// runtime (server actions / route handlers), never in the edge middleware,
-// which uses the edge-safe authConfig instead.
 const verifyCredentials = async (
   email: string,
   password: string

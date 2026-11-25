@@ -21,9 +21,9 @@ declare module "@auth/core/jwt" {
   }
 }
 
-// Edge-safe auth configuration shared by the middleware and the full Node
-// instance. It must not import Node-only code (mongoose, bcrypt), so the
-// Credentials provider (with its DB-backed `authorize`) is added in auth.ts.
+// Shared by proxy.ts and auth.ts. It has no database access, so the proxy checks
+// routes from the JWT alone; the Credentials provider, which queries the
+// database, is added in auth.ts.
 export const authConfig = {
   pages: {
     signIn: "/login",

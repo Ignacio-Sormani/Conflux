@@ -38,8 +38,11 @@ interface TouchedFields {
   passwordrepeat: boolean;
 }
 
-const RegisterForm = () => {
-  const [state, formAction] = useActionState(register, null);
+const RegisterForm = ({ callbackUrl }: { callbackUrl?: string }) => {
+  const [state, formAction, isPending] = useActionState(register, null);
+  const loginHref = callbackUrl
+    ? `/login?callbackUrl=${encodeURIComponent(callbackUrl)}`
+    : "/login";
   const [showPassword, setShowPassword] = useState(false);
   const [showPasswordRepeat, setShowPasswordRepeat] = useState(false);
   const [errors, setErrors] = useState<ValidationErrors>({});
@@ -55,7 +58,17 @@ const RegisterForm = () => {
     password: "",
     passwordrepeat: "",
   });
+  const [prevState, setPrevState] = useState(state);
   //! Add redirection
+
+  // The form action empties the password fields, so the copy kept for the
+  // requirements list and the match check is emptied too.
+  if (state !== prevState) {
+    setPrevState(state);
+    setFormData({ password: "", passwordrepeat: "" });
+    setTouched((prev) => ({ ...prev, password: false, passwordrepeat: false }));
+    setErrors((prev) => ({ ...prev, password: undefined, passwordrepeat: undefined }));
+  }
 
   const validateFirstname = (firstname: string): boolean => {
     if (!firstname) {
@@ -229,6 +242,7 @@ const RegisterForm = () => {
                       name="firstname"
                       type="text"
                       placeholder="Tu nombre"
+                      defaultValue={state?.fields?.firstname}
                       maxLength={100}
                       required
                       leftIcon={<User />}
@@ -268,6 +282,7 @@ const RegisterForm = () => {
                       name="lastname"
                       type="text"
                       placeholder="Tu apellido"
+                      defaultValue={state?.fields?.lastname}
                       maxLength={100}
                       required
                       leftIcon={<User />}
@@ -308,6 +323,7 @@ const RegisterForm = () => {
                     name="email"
                     type="email"
                     placeholder="nombre.apellido@example.com"
+                    defaultValue={state?.fields?.email}
                     maxLength={254}
                     required
                     leftIcon={<Mail />}
@@ -347,6 +363,7 @@ const RegisterForm = () => {
                     name="phone"
                     type="tel"
                     placeholder="+54 11 1234-5678"
+                    defaultValue={state?.fields?.phone}
                     maxLength={20}
                     required
                     leftIcon={<Phone />}
@@ -394,7 +411,6 @@ const RegisterForm = () => {
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
                         className="text-neutral-500 hover:text-neutral-700 transition-colors focus:outline-none -m-2 p-2"
-                        tabIndex={-1}
                         aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
                       >
                         {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
@@ -445,7 +461,6 @@ const RegisterForm = () => {
                         type="button"
                         onClick={() => setShowPasswordRepeat(!showPasswordRepeat)}
                         className="text-neutral-500 hover:text-neutral-700 transition-colors focus:outline-none -m-2 p-2"
-                        tabIndex={-1}
                         aria-label={showPasswordRepeat ? "Ocultar contraseña" : "Mostrar contraseña"}
                       >
                         {showPasswordRepeat ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
@@ -592,6 +607,7 @@ const RegisterForm = () => {
                   variant="gradient"
                   size="lg"
                   className="w-full shadow-lg shadow-secondary-500/25 hover:shadow-xl hover:shadow-secondary-500/30 transition-all"
+                  disabled={isPending}
                 >
                   Crear Cuenta
                 </Button>
@@ -609,7 +625,7 @@ const RegisterForm = () => {
                   <div className="text-center text-sm text-neutral-600">
                     ¿Ya tenés una cuenta?{" "}
                     <Link
-                      href="/login"
+                      href={loginHref}
                       className="font-semibold text-secondary-600 hover:text-secondary-700 transition-colors"
                     >
                       Iniciá sesión aquí

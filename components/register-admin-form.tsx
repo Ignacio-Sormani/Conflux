@@ -564,12 +564,12 @@ const RegisterAdminForm = () => {
         </Button>
 
         <div className="space-y-2">
-          <Link href="/login" className="block">
-            <Button type="button" variant="ghost" size="lg" className="w-full group">
+          <Button asChild variant="ghost" size="lg" className="w-full group">
+            <Link href="/login">
               <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-1" />
               Volver al inicio de sesión
-            </Button>
-          </Link>
+            </Link>
+          </Button>
           <div className="text-center">
             <Link
               href="/"
@@ -740,7 +740,6 @@ const RegisterAdminForm = () => {
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 className="text-neutral-500 hover:text-neutral-700 transition-colors focus:outline-none -m-2 p-2"
-                tabIndex={-1}
                 aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
               >
                 {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
@@ -780,7 +779,6 @@ const RegisterAdminForm = () => {
                 type="button"
                 onClick={() => setShowPasswordRepeat(!showPasswordRepeat)}
                 className="text-neutral-500 hover:text-neutral-700 transition-colors focus:outline-none -m-2 p-2"
-                tabIndex={-1}
                 aria-label={showPasswordRepeat ? "Ocultar contraseña" : "Mostrar contraseña"}
               >
                 {showPasswordRepeat ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
@@ -958,15 +956,14 @@ const RegisterAdminForm = () => {
       </div>
 
       <div className="space-y-3 pt-2 animate-in slide-in-from-bottom-4 duration-500 delay-300">
-        <Link href="/" className="block">
-          <Button
-            variant="gradient"
-            size="lg"
-            className="w-full shadow-lg shadow-success-500/25 hover:shadow-xl hover:shadow-success-500/30 transition-all"
-          >
-            Volver al inicio
-          </Button>
-        </Link>
+        <Button
+          asChild
+          variant="gradient"
+          size="lg"
+          className="w-full shadow-lg shadow-success-500/25 hover:shadow-xl hover:shadow-success-500/30 transition-all"
+        >
+          <Link href="/">Volver al inicio</Link>
+        </Button>
         <p className="text-center text-xs text-neutral-500">
           ¿Ya tenés una cuenta activa?{" "}
           <Link href="/login" className="font-semibold text-primary-600 hover:text-primary-700 transition-colors">

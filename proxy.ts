@@ -1,8 +1,8 @@
 import NextAuth from "next-auth";
 import { authConfig } from "@/auth.config";
 
-// Edge middleware runs the auth check using only the edge-safe config, so no
-// Node-only code (mongoose, bcrypt) is pulled into the middleware bundle.
+// The proxy runs on every request, so it uses only the shared config: the role
+// comes from the JWT, without loading mongoose or bcrypt or querying the database.
 const { auth } = NextAuth(authConfig);
 
 export default auth;

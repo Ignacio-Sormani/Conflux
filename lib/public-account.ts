@@ -5,5 +5,7 @@ import type { PublicAccount } from "@/components/public/public-header";
 // action redirects, the client-side SessionProvider still holds the old one.
 export async function getPublicAccount(): Promise<PublicAccount | null> {
   const user = (await auth())?.user;
-  return user?.role ? { firstname: user.firstname, role: user.role } : null;
+  return user?.role
+    ? { firstname: user.firstname, lastname: user.lastname, role: user.role }
+    : null;
 }

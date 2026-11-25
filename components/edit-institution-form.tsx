@@ -17,7 +17,7 @@ interface EditInstitutionFormProps {
 const EditInstitutionForm = ({ institution }: EditInstitutionFormProps) => {
   const router = useRouter();
 
-  const [state, formAction] = useActionState(updateInstitution, null);
+  const [state, formAction, isPending] = useActionState(updateInstitution, null);
 
   useEffect(() => {
     if (state?.success) {
@@ -55,7 +55,7 @@ const EditInstitutionForm = ({ institution }: EditInstitutionFormProps) => {
             id="name"
             name="name"
             type="text"
-            defaultValue={institution.name}
+            defaultValue={state?.fields?.name ?? institution.name}
             maxLength={100}
             required
           />
@@ -67,7 +67,7 @@ const EditInstitutionForm = ({ institution }: EditInstitutionFormProps) => {
             id="address"
             name="address"
             type="text"
-            defaultValue={institution.address}
+            defaultValue={state?.fields?.address ?? institution.address}
             maxLength={500}
             required
           />
@@ -79,7 +79,7 @@ const EditInstitutionForm = ({ institution }: EditInstitutionFormProps) => {
             id="contactPhone"
             name="contactPhone"
             type="tel"
-            defaultValue={institution.contactPhone}
+            defaultValue={state?.fields?.contactPhone ?? institution.contactPhone}
             placeholder="+5491123456789"
             maxLength={20}
             required
@@ -154,7 +154,7 @@ const EditInstitutionForm = ({ institution }: EditInstitutionFormProps) => {
             <span>{state.message}</span>
           </div>
         )}
-        <Button variant="default" type="submit" className="w-1/3 self-center">
+        <Button variant="default" type="submit" className="w-1/3 self-center" disabled={isPending}>
           Guardar cambios
         </Button>
       </div>

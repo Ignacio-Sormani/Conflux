@@ -17,7 +17,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { getFinalPriceUsd, getPackPriceUsd } from "@/lib/booking-pricing";
 import { formatLongDate, formatShortDay, formatTimeRange, localDayKey } from "@/lib/date-format";
-import { SlotStatus } from "@/lib/enums";
+import { SlotStatus, UserRole } from "@/lib/enums";
 import type { Space } from "@/lib/mocks/types";
 import { cn } from "@/lib/utils";
 
@@ -71,6 +71,8 @@ export function SpaceDetailView({
 }: SpaceDetailViewProps) {
   const [dateFilter, setDateFilter] = React.useState(initialDate);
   const [onlyAvailable, setOnlyAvailable] = React.useState(false);
+  // Visitors see the client actions too: they lead to the login.
+  const canBook = !account || account.role === UserRole.CLIENT;
   const slots = [...space.availability].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   const visibleSlots = slots.filter(
     (slot) =>
@@ -170,6 +172,11 @@ export function SpaceDetailView({
                 )}
               </div>
             )}
+            {slots.length > 0 && !canBook && (
+              <p className="mb-3 text-sm text-neutral-500">
+                Solo los clientes pueden reservar y guardar favoritos.
+              </p>
+            )}
             {slots.length > 0 && visibleSlots.length === 0 && (
               <MissingInfo>
                 No hay horarios {onlyAvailable ? "disponibles " : ""}
@@ -199,7 +206,11 @@ export function SpaceDetailView({
                         )}
                       </span>
                       <span className="row-span-2 justify-self-end max-sm:order-2 sm:row-span-1">
-                        {isAvailable ? (
+                        {isAvailable && !canBook ? (
+                          <span className="inline-flex min-w-24 justify-center rounded-full bg-success-50 px-3 py-1.5 text-xs font-medium text-success-700">
+                            Disponible
+                          </span>
+                        ) : isAvailable ? (
                           <Link
                             href={`${bookingHref}?space=${space.id}&slot=${slot.id}`}
                             className={cn(buttonVariants({ variant: "gradient", size: "sm" }), "min-w-24")}
@@ -342,12 +353,14 @@ export function SpaceDetailView({
                 </div>
               ))}
             </dl>
-            <div className="p-5 pt-3">
-              <Button variant="outline" className="w-full">
-                <Heart className="size-4" />
-                Agregar a favoritos
-              </Button>
-            </div>
+            {canBook && (
+              <div className="p-5 pt-3">
+                <Button variant="outline" className="w-full">
+                  <Heart className="size-4" />
+                  Agregar a favoritos
+                </Button>
+              </div>
+            )}
           </div>
         </aside>
       </div>

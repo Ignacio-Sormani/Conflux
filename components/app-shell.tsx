@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronUp, LogOut, Menu } from "lucide-react";
 import { Logo } from "@/components/logo";
+import { UserInitials } from "@/components/user-initials";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -93,10 +94,7 @@ function NavList({
 function UserCard({ user, withAccountMenu }: { user: AppShellUser; withAccountMenu?: boolean }) {
   const card = (
     <>
-      <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary-500 to-secondary-500 text-xs font-bold text-white">
-        {user.firstname[0]}
-        {user.lastname[0]}
-      </div>
+      <UserInitials firstname={user.firstname} lastname={user.lastname} />
       <div className="min-w-0 flex-1 text-left">
         <div className="truncate text-sm font-semibold text-white">
           {user.firstname} {user.lastname}

@@ -10,14 +10,17 @@ import { Mail, KeyRound, AlertCircle, CheckCircle2, Eye, EyeOff } from "lucide-r
 import { login } from "@/lib/actions";
 import { cn } from "@/lib/utils";
 
-const LoginForm = () => {
-  const [state, formAction] = useActionState(login, null);
+const LoginForm = ({ callbackUrl }: { callbackUrl?: string }) => {
+  const [state, formAction, isPending] = useActionState(login, null);
   const [showPassword, setShowPassword] = useState(false);
-  //! Add redirection
+  const registerHref = callbackUrl
+    ? `/register?callbackUrl=${encodeURIComponent(callbackUrl)}`
+    : "/register";
 
   return (
     <AuthShell>
       <form action={formAction} className="space-y-6">
+        {callbackUrl && <input type="hidden" name="callbackUrl" value={callbackUrl} />}
         <div className="space-y-2 text-center">
           <h1 className="font-heading text-2xl font-bold text-neutral-900 sm:text-3xl">
             Iniciar sesión
@@ -37,6 +40,7 @@ const LoginForm = () => {
               name="email"
               type="email"
               placeholder="nombre.apellido@example.com"
+              defaultValue={state?.fields?.email}
               maxLength={254}
               required
               leftIcon={<Mail />}
@@ -70,7 +74,6 @@ const LoginForm = () => {
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="-m-2 p-2 text-neutral-500 transition-colors hover:text-neutral-700 focus:outline-none"
-                  tabIndex={-1}
                   aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
                 >
                   {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
@@ -99,7 +102,7 @@ const LoginForm = () => {
         </div>
 
         <div className="space-y-4 pt-2">
-          <Button type="submit" variant="gradient" size="lg" className="w-full">
+          <Button type="submit" variant="gradient" size="lg" className="w-full" disabled={isPending}>
             Ingresar
           </Button>
 
@@ -116,7 +119,7 @@ const LoginForm = () => {
             <div className="text-center text-sm text-neutral-600">
               ¿No tenés una cuenta?{" "}
               <Link
-                href="/register"
+                href={registerHref}
                 className="font-semibold text-primary-600 transition-colors hover:text-primary-700"
               >
                 Registrate aquí

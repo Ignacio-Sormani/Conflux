@@ -376,17 +376,12 @@ const RecoverPasswordForm = () => {
         </div>
 
         <div className="space-y-2">
-          <Link href="/login" className="block">
-            <Button
-              type="button"
-              variant="ghost"
-              size="lg"
-              className="w-full group"
-            >
+          <Button asChild variant="ghost" size="lg" className="w-full group">
+            <Link href="/login">
               <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-1" />
               Volver al inicio de sesión
-            </Button>
-          </Link>
+            </Link>
+          </Button>
           <div className="text-center">
             <Link
               href="/"
@@ -431,12 +426,12 @@ const RecoverPasswordForm = () => {
               type="text"
               inputMode="numeric"
               maxLength={1}
+              aria-label={`Dígito ${index + 1} del código`}
               value={digit}
               onChange={(e) => handleCodeChange(index, e)}
               onKeyDown={(e) => handleCodeKeyDown(index, e)}
               disabled={loading}
               className={cn(
-                // Mobile-first: 48px minimum touch target (h-12 w-12), slightly larger on desktop
                 "size-12 md:size-14 rounded-xl border-2 text-center text-2xl font-bold transition-all duration-200 shadow-sm",
                 "focus:outline-none focus:ring-4 focus:ring-primary-500/20 focus:scale-110",
                 digit && "border-primary-500 bg-gradient-to-br from-primary-50 to-primary-100 text-primary-700 scale-105",
@@ -545,7 +540,6 @@ const RecoverPasswordForm = () => {
                 type="button"
                 onClick={() => setShowNewPassword(!showNewPassword)}
                 className="text-neutral-500 hover:text-neutral-700 transition-colors focus:outline-none -m-2 p-2"
-                tabIndex={-1}
                 aria-label={showNewPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
               >
                 {showNewPassword ? (
@@ -604,7 +598,6 @@ const RecoverPasswordForm = () => {
                 type="button"
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                 className="text-neutral-500 hover:text-neutral-700 transition-colors focus:outline-none -m-2 p-2"
-                tabIndex={-1}
                 aria-label={showConfirmPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
               >
                 {showConfirmPassword ? (
@@ -762,15 +755,14 @@ const RecoverPasswordForm = () => {
       </div>
 
       <div className="space-y-3 pt-2 animate-in slide-in-from-bottom-4 duration-500 delay-300">
-        <Link href="/login" className="block">
-          <Button
-            variant="gradient"
-            size="lg"
-            className="w-full shadow-lg shadow-success-500/25 hover:shadow-xl hover:shadow-success-500/30 transition-all"
-          >
-            Iniciar sesión
-          </Button>
-        </Link>
+        <Button
+          asChild
+          variant="gradient"
+          size="lg"
+          className="w-full shadow-lg shadow-success-500/25 hover:shadow-xl hover:shadow-success-500/30 transition-all"
+        >
+          <Link href="/login">Iniciar sesión</Link>
+        </Button>
         <Link
           href="/"
           className="block rounded-lg px-4 py-3 md:py-2.5 text-sm font-medium text-neutral-600 transition-all hover:bg-neutral-50 hover:text-primary-600 min-h-[3rem] md:min-h-0 flex items-center justify-center"

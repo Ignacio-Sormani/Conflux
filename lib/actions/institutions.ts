@@ -2,11 +2,15 @@
 
 import { connectToDB } from "@/lib/database";
 import { Institution, User } from "@/models";
-import { sanitizeInstitution, type LeanInstitution } from "@/lib/sanitize";
 import { createInstitutionSchema } from "@/lib/validations";
+import { requireRole } from "@/lib/auth-guard";
+import { UserRole } from "@/lib/enums";
+import { getFormFields } from "@/lib/form-fields";
 import { revalidatePath } from "next/cache";
 
 import { ActionResponse } from "./types";
+
+const INSTITUTION_FIELDS = ["name", "address", "contactPhone"] as const;
 
 type ResolveAdminsResult =
   | { success: true; adminIds: string[] }
@@ -35,28 +39,15 @@ async function resolveAdminIds(
   return { success: true, adminIds: adminUsers.map((u) => u._id.toString()) };
 }
 
-export async function getInstitutions() {
-  try {
-    await connectToDB();
-
-    const institutions = await Institution.find({})
-      .populate("admins", "_id email firstname lastname isActive")
-      .sort({ createdAt: -1 })
-      .lean<LeanInstitution[]>();
-
-    return {
-      success: true,
-      data: institutions.map((institution) => sanitizeInstitution(institution)),
-    };
-  } catch {
-    return { success: false, message: "Error al obtener instituciones", data: [] };
-  }
-}
-
 export async function createInstitution(
   prevState: unknown,
   formData: FormData
 ): Promise<ActionResponse> {
+  if (!(await requireRole(UserRole.SUPERADMIN))) {
+    return { success: false, message: "No autorizado" };
+  }
+
+  const fields = getFormFields(formData, INSTITUTION_FIELDS);
   const admins: string[] = [];
   for (const [key, value] of formData.entries()) {
     if (key.startsWith("admins[") && typeof value === "string" && value) {
@@ -74,7 +65,11 @@ export async function createInstitution(
   const validatedFields = createInstitutionSchema.safeParse(dataToValidate);
 
   if (!validatedFields.success) {
-    return { success: false, message: validatedFields.error.issues[0].message };
+    return {
+      success: false,
+      message: validatedFields.error.issues[0].message,
+      fields,
+    };
   }
 
   try {
@@ -91,12 +86,13 @@ export async function createInstitution(
       return {
         success: false,
         message: "Ya existe una institución con ese nombre",
+        fields,
       };
     }
 
     const resolvedAdmins = await resolveAdminIds(adminEmails);
     if (!resolvedAdmins.success) {
-      return resolvedAdmins;
+      return { ...resolvedAdmins, fields };
     }
 
     const newInstitution = new Institution({
@@ -111,24 +107,7 @@ export async function createInstitution(
 
     return { success: true, message: "Institución creada exitosamente" };
   } catch {
-    return { success: false, message: "No se pudo crear la institución" };
-  }
-}
-
-export async function getInstitutionById(id: string) {
-  try {
-    await connectToDB();
-    const institution = await Institution.findOne({ _id: id })
-      .populate("admins", "_id email firstname lastname isActive")
-      .lean<LeanInstitution>();
-
-    if (!institution) {
-      return { success: false, message: "Institución no encontrada", data: null };
-    }
-
-    return { success: true, data: sanitizeInstitution(institution) };
-  } catch {
-    return { success: false, message: "Error al obtener la institución", data: null };
+    return { success: false, message: "No se pudo crear la institución", fields };
   }
 }
 
@@ -136,12 +115,17 @@ export async function updateInstitution(
   prevState: unknown,
   formData: FormData
 ): Promise<ActionResponse> {
+  if (!(await requireRole(UserRole.SUPERADMIN))) {
+    return { success: false, message: "No autorizado" };
+  }
+
   const id = formData.get("id") as string;
 
   if (!id) {
     return { success: false, message: "ID de institución requerido" };
   }
 
+  const fields = getFormFields(formData, INSTITUTION_FIELDS);
   const admins: string[] = [];
   for (const [key, value] of formData.entries()) {
     if (key.startsWith("admins[") && typeof value === "string" && value) {
@@ -159,7 +143,11 @@ export async function updateInstitution(
   const validatedFields = createInstitutionSchema.safeParse(dataToValidate);
 
   if (!validatedFields.success) {
-    return { success: false, message: validatedFields.error.issues[0].message };
+    return {
+      success: false,
+      message: validatedFields.error.issues[0].message,
+      fields,
+    };
   }
 
   try {
@@ -179,12 +167,13 @@ export async function updateInstitution(
       return {
         success: false,
         message: "Ya existe otra institución con ese nombre",
+        fields,
       };
     }
 
     const resolvedAdmins = await resolveAdminIds(adminEmails);
     if (!resolvedAdmins.success) {
-      return resolvedAdmins;
+      return { ...resolvedAdmins, fields };
     }
 
     await Institution.findByIdAndUpdate(id, {
@@ -198,11 +187,19 @@ export async function updateInstitution(
 
     return { success: true, message: "Institución actualizada exitosamente" };
   } catch {
-    return { success: false, message: "No se pudo actualizar la institución" };
+    return {
+      success: false,
+      message: "No se pudo actualizar la institución",
+      fields,
+    };
   }
 }
 
 export async function toggleInstitutionStatus(id: string): Promise<ActionResponse> {
+  if (!(await requireRole(UserRole.SUPERADMIN))) {
+    return { success: false, message: "No autorizado" };
+  }
+
   try {
     await connectToDB();
 
@@ -218,9 +215,7 @@ export async function toggleInstitutionStatus(id: string): Promise<ActionRespons
 
     return {
       success: true,
-      message: newStatus
-        ? "Institución habilitada"
-        : "Institución deshabilitada",
+      message: newStatus ? "Institución activada" : "Institución desactivada",
     };
   } catch {
     return { success: false, message: "No se pudo cambiar el estado" };
@@ -228,6 +223,10 @@ export async function toggleInstitutionStatus(id: string): Promise<ActionRespons
 }
 
 export async function deleteInstitution(id: string): Promise<ActionResponse> {
+  if (!(await requireRole(UserRole.SUPERADMIN))) {
+    return { success: false, message: "No autorizado" };
+  }
+
   try {
     await connectToDB();
 
