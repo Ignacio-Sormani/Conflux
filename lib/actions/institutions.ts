@@ -74,7 +74,7 @@ export async function createInstitution(
   const validatedFields = createInstitutionSchema.safeParse(dataToValidate);
 
   if (!validatedFields.success) {
-    return { success: false, message: validatedFields.error.errors[0].message };
+    return { success: false, message: validatedFields.error.issues[0].message };
   }
 
   try {
@@ -159,7 +159,7 @@ export async function updateInstitution(
   const validatedFields = createInstitutionSchema.safeParse(dataToValidate);
 
   if (!validatedFields.success) {
-    return { success: false, message: validatedFields.error.errors[0].message };
+    return { success: false, message: validatedFields.error.issues[0].message };
   }
 
   try {

@@ -1,6 +1,5 @@
 import type { Config } from "tailwindcss";
 import forms from "@tailwindcss/forms";
-import animate from "tailwindcss-animate";
 
 const config: Config = {
   darkMode: "class",
@@ -299,7 +298,7 @@ const config: Config = {
       "accordion-up": "accordion-up 0.2s ease-out",
     },
   },
-  plugins: [forms, animate],
+  plugins: [forms],
 };
 
 export default config;

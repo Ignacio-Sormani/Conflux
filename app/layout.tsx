@@ -1,6 +1,5 @@
 import "@/app/global.css";
 import { Montserrat, Inter } from "next/font/google";
-import { Providers } from "@/app/providers";
 import { Toaster } from "@/components/ui/sonner";
 import type { Metadata } from "next";
 
@@ -37,7 +36,7 @@ export default function RootLayout({
   return (
     <html lang="es" className={`${montserrat.variable} ${inter.variable}`}>
       <body className="font-sans antialiased">
-        <Providers>{children}</Providers>
+        {children}
         <Toaster />
       </body>
     </html>

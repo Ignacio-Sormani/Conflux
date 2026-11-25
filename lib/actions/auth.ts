@@ -19,7 +19,7 @@ export async function register(
   );
 
   if (!validatedFields.success) {
-    return { success: false, message: validatedFields.error.errors[0].message };
+    return { success: false, message: validatedFields.error.issues[0].message };
   }
 
   try {
@@ -56,7 +56,7 @@ export async function login(
   const validatedFields = loginSchema.safeParse(Object.fromEntries(formData));
 
   if (!validatedFields.success) {
-    return { success: false, message: validatedFields.error.errors[0].message };
+    return { success: false, message: validatedFields.error.issues[0].message };
   }
 
   const { email, password } = validatedFields.data;

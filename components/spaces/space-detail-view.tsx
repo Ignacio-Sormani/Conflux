@@ -3,8 +3,12 @@
 import * as React from "react";
 import Link from "next/link";
 import { CalendarDays, ChevronLeft, Heart, ShieldCheck } from "lucide-react";
-import { PublicFooter } from "@/components/mockups/public-footer";
-import { PublicHeader, type PublicNavLinks } from "@/components/mockups/public-header";
+import { PublicFooter } from "@/components/public/public-footer";
+import {
+  PublicHeader,
+  type PublicAccount,
+  type PublicNavLinks,
+} from "@/components/public/public-header";
 import { PriceTag } from "@/components/price-tag";
 import { StarRow } from "@/components/spaces/rating-badge";
 import { SpaceGallery } from "@/components/spaces/space-gallery";
@@ -20,6 +24,7 @@ import { cn } from "@/lib/utils";
 interface SpaceDetailViewProps {
   space: Space;
   links: PublicNavLinks;
+  account?: PublicAccount | null;
   backHref: string;
   bookingHref: string;
   minDate: string;
@@ -58,6 +63,7 @@ const decimalFormatter = new Intl.NumberFormat("es-AR", {
 export function SpaceDetailView({
   space,
   links,
+  account,
   backHref,
   bookingHref,
   minDate,
@@ -105,7 +111,7 @@ export function SpaceDetailView({
     <div className="min-h-screen bg-neutral-50">
       <section className="relative overflow-hidden bg-brand pb-24">
         <div className="brand-glow absolute -right-20 -top-32 size-[28rem]" />
-        <PublicHeader links={links} active="explore" />
+        <PublicHeader links={links} account={account} active="explore" />
         <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
           <Link
             href={backHref}

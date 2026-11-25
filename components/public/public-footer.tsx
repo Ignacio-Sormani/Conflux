@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/logo";
-import type { PublicNavLinks } from "@/components/mockups/public-header";
+import type { PublicNavLinks } from "@/components/public/public-header";
 import { COMPANY_NAME } from "@/lib/constants";
 
 interface PublicFooterProps {

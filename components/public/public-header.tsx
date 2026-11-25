@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useSession } from "next-auth/react";
 import { Menu } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
@@ -24,17 +23,21 @@ export interface PublicNavLinks {
   owners: string;
 }
 
+export interface PublicAccount {
+  firstname: string;
+  role: UserRole;
+}
+
 interface PublicHeaderProps {
   links: PublicNavLinks;
+  account?: PublicAccount | null;
   active?: "explore";
 }
 
-function AccountActions({ size }: { size?: "sm" }) {
-  const { data: session } = useSession();
-  const role = session?.user?.role;
+function AccountActions({ account, size }: { account?: PublicAccount | null; size?: "sm" }) {
   const ghost = "text-neutral-200 hover:bg-white/10 hover:text-white";
 
-  if (!role) {
+  if (!account) {
     return (
       <>
         <Button asChild variant="ghost" size={size} className={ghost}>
@@ -49,9 +52,12 @@ function AccountActions({ size }: { size?: "sm" }) {
 
   return (
     <>
-      {role !== UserRole.CLIENT && (
+      <span className="px-3 text-sm font-medium text-neutral-200">
+        Hola, {account.firstname}
+      </span>
+      {account.role !== UserRole.CLIENT && (
         <Button asChild variant="gradient" size={size}>
-          <Link href={getRoleHomePage(role)}>Ir al panel</Link>
+          <Link href={getRoleHomePage(account.role)}>Ir al panel</Link>
         </Button>
       )}
       <Button variant="ghost" size={size} className={ghost} onClick={() => logout()}>
@@ -61,7 +67,7 @@ function AccountActions({ size }: { size?: "sm" }) {
   );
 }
 
-export function PublicHeader({ links, active }: PublicHeaderProps) {
+export function PublicHeader({ links, account, active }: PublicHeaderProps) {
   const items = [
     { key: "explore", label: "Explorar espacios", href: links.explore },
     { key: "plans", label: "Planes", href: links.plans },
@@ -96,7 +102,7 @@ export function PublicHeader({ links, active }: PublicHeaderProps) {
         </nav>
 
         <div className="hidden items-center gap-2 lg:flex">
-          <AccountActions size="sm" />
+          <AccountActions account={account} size="sm" />
         </div>
 
         <Sheet>
@@ -119,7 +125,7 @@ export function PublicHeader({ links, active }: PublicHeaderProps) {
                 </Link>
               ))}
               <div className="mt-auto flex flex-col gap-2">
-                <AccountActions />
+                <AccountActions account={account} />
               </div>
             </div>
           </SheetContent>

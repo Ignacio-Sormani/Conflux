@@ -62,8 +62,6 @@ export const authConfig = {
       const isOnClientPage = pathname.startsWith("/client");
       const isOnLoginPage = pathname.startsWith("/login");
       const isOnRegisterPage = pathname.startsWith("/register");
-      const isOnHomePage = pathname === "/";
-      const isOnDemoPage = pathname.startsWith("/demo");
 
       // Redirect to role home page helper
       const redirectToRoleHome = () => {
@@ -71,11 +69,6 @@ export const authConfig = {
         const roleHome = getRoleHomePage(user.role);
         return Response.redirect(new URL(roleHome, request.nextUrl));
       };
-
-      // ALLOW PUBLIC ACCESS TO DEMO PAGES
-      if (isOnDemoPage) {
-        return true;
-      }
 
       // ONLY ADMIN CAN REACH THE ADMIN DASHBOARD
       if (isOnAdminPanel && user?.role !== UserRole.ADMIN) {
@@ -94,12 +87,6 @@ export const authConfig = {
 
       // REDIRECT AUTHENTICATED USERS FROM LOGIN/REGISTER TO THEIR ROLE HOME
       if ((isOnLoginPage || isOnRegisterPage) && user) {
-        return redirectToRoleHome();
-      }
-
-      // HOME PAGE: Allow unauthenticated users and CLIENT users
-      // ADMIN and SUPERADMIN get redirected to their dashboards
-      if (isOnHomePage && user && user.role !== UserRole.CLIENT) {
         return redirectToRoleHome();
       }
 

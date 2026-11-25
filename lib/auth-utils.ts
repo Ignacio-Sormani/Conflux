@@ -8,7 +8,7 @@ export function getRoleHomePage(role: UserRole): string {
       return "/admin";
     case UserRole.CLIENT:
     default:
-      return "/client";
+      return "/explore";
   }
 }
 

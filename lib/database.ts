@@ -29,6 +29,7 @@ export async function connectToDB() {
     if (!cached.promise) {
       cached.promise = mongoose.connect(process.env.MONGODB_URI, {
         dbName: "final",
+        serverSelectionTimeoutMS: 5000,
       });
     }
 
@@ -36,9 +37,9 @@ export async function connectToDB() {
     globalWithMongoose.mongoose = cached;
 
     return cached.conn;
-  } catch {
+  } catch (error) {
     // A rejected promise would be reused forever, so the next call retries.
     cached.promise = null;
-    throw new Error("Error connecting to database");
+    throw new Error("Error connecting to database", { cause: error });
   }
 }

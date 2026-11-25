@@ -3,8 +3,12 @@
 import * as React from "react";
 import { SearchX } from "lucide-react";
 import { ListEmptyState } from "@/components/list-empty-state";
-import { PublicFooter } from "@/components/mockups/public-footer";
-import { PublicHeader, type PublicNavLinks } from "@/components/mockups/public-header";
+import { PublicFooter } from "@/components/public/public-footer";
+import {
+  PublicHeader,
+  type PublicAccount,
+  type PublicNavLinks,
+} from "@/components/public/public-header";
 import { SpaceCard } from "@/components/spaces/space-card";
 import { SPACE_CATEGORY_LABELS } from "@/components/spaces/space-labels";
 import { SpaceSearchPanel } from "@/components/spaces/space-search-panel";
@@ -25,6 +29,7 @@ interface ExploreViewProps {
   minDate: string;
   detailHrefBase: string;
   links: PublicNavLinks;
+  account?: PublicAccount | null;
 }
 
 const dateFormatter = new Intl.DateTimeFormat("es-AR", {
@@ -52,6 +57,7 @@ export function ExploreView({
   minDate,
   detailHrefBase,
   links,
+  account,
 }: ExploreViewProps) {
   const [filters, setFilters] = React.useState(initialFilters);
   const [sort, setSort] = React.useState<SpaceSort>("recommended");
@@ -73,7 +79,7 @@ export function ExploreView({
     <div className="min-h-screen bg-neutral-50">
       <section className="relative overflow-hidden bg-brand pb-24">
         <div className="brand-glow absolute -top-24 left-1/2 size-[32rem] -translate-x-1/2" />
-        <PublicHeader links={links} active="explore" />
+        <PublicHeader links={links} account={account} active="explore" />
         <div className="relative mx-auto max-w-6xl px-4 pt-4 sm:px-6 sm:pt-8">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-400">
             Explorar

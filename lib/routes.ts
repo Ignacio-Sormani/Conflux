@@ -1,4 +1,4 @@
-import type { PublicNavLinks } from "@/components/mockups/public-header";
+import type { PublicNavLinks } from "@/components/public/public-header";
 
 export const PUBLIC_LINKS: PublicNavLinks = {
   home: "/",

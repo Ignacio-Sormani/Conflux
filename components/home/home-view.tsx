@@ -12,8 +12,12 @@ import {
   Wallet,
 } from "lucide-react";
 import { OwnerRequestDialog } from "@/components/home/owner-request-dialog";
-import { PublicFooter } from "@/components/mockups/public-footer";
-import { PublicHeader, type PublicNavLinks } from "@/components/mockups/public-header";
+import { PublicFooter } from "@/components/public/public-footer";
+import {
+  PublicHeader,
+  type PublicAccount,
+  type PublicNavLinks,
+} from "@/components/public/public-header";
 import { PriceTag } from "@/components/price-tag";
 import { SpaceCard } from "@/components/spaces/space-card";
 import { SpaceSearchPanel } from "@/components/spaces/space-search-panel";
@@ -31,6 +35,7 @@ interface HomeViewProps {
   minDate: string;
   detailHrefBase: string;
   links: PublicNavLinks;
+  account?: PublicAccount | null;
 }
 
 const HIGHLIGHTS = [
@@ -72,13 +77,14 @@ export function HomeView({
   minDate,
   detailHrefBase,
   links,
+  account,
 }: HomeViewProps) {
   return (
     <div className="min-h-screen bg-neutral-50">
       <section className="relative overflow-hidden bg-brand pb-28 sm:pb-32">
         <div className="brand-glow absolute -right-24 top-0 size-[34rem]" />
         <div className="brand-glow absolute -left-40 bottom-0 size-80 opacity-60" />
-        <PublicHeader links={links} />
+        <PublicHeader links={links} account={account} />
         <div className="relative mx-auto max-w-6xl px-4 pt-8 sm:px-6 sm:pt-14">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-400">
             Espacios en Rosario · Eventos en todo el país
