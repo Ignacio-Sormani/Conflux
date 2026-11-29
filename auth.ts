@@ -5,6 +5,7 @@ import { authConfig } from "@/auth.config";
 import { connectToDB } from "@/lib/database";
 import { User } from "@/models";
 import { mapUserToAuthData } from "@/lib/auth-utils";
+import { loginSchema } from "@/lib/validations";
 
 const verifyCredentials = async (
   email: string,
@@ -30,12 +31,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         password: {},
       },
       async authorize(credentials): Promise<NextUser | null> {
-        const email = credentials?.email as string | undefined;
-        const password = credentials?.password as string | undefined;
-        if (!email || !password) return null;
+        const parsed = loginSchema.safeParse(credentials);
+        if (!parsed.success) return null;
 
         try {
-          return await verifyCredentials(email, password);
+          return await verifyCredentials(parsed.data.email, parsed.data.password);
         } catch {
           return null;
         }

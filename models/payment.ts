@@ -1,4 +1,4 @@
-import mongoose, { Schema, model, Types } from "mongoose";
+import mongoose, { Schema, model, Types, type Model } from "mongoose";
 import { PaymentStatus, PaymentMethod } from "@/lib/enums";
 import { applySoftDelete } from "@/lib/soft-delete";
 
@@ -58,4 +58,5 @@ PaymentSchema.index({ createdAt: -1 });
 applySoftDelete(PaymentSchema);
 
 export const Payment =
-  mongoose.models?.Payment || model<IPaymentSchema>("Payment", PaymentSchema);
+  (mongoose.models.Payment as Model<IPaymentSchema> | undefined) ??
+  model<IPaymentSchema>("Payment", PaymentSchema);

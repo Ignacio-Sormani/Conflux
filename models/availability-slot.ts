@@ -1,4 +1,4 @@
-import mongoose, { Schema, model, Types } from "mongoose";
+import mongoose, { Schema, model, Types, type Model } from "mongoose";
 import { SlotStatus } from "@/lib/enums";
 import { applySoftDelete } from "@/lib/soft-delete";
 
@@ -53,5 +53,5 @@ AvailabilitySlotSchema.index({ deletedAt: 1 });
 applySoftDelete(AvailabilitySlotSchema);
 
 export const AvailabilitySlot =
-  mongoose.models?.AvailabilitySlot ||
+  (mongoose.models.AvailabilitySlot as Model<IAvailabilitySlotSchema> | undefined) ??
   model<IAvailabilitySlotSchema>("AvailabilitySlot", AvailabilitySlotSchema);

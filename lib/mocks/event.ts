@@ -1,21 +1,20 @@
 import {
   EventStatus,
-  EventType,
   GuestInvitationStatus,
   ResponseOrigin,
-  SubscriptionMode,
   SubscriptionPlan,
   SubscriptionStatus,
-  TaskStatus,
 } from "@/lib/enums";
-import type {
-  Client,
-  CostItem,
-  Event,
-  Group,
-  Invitation,
-  ItineraryActivity,
-  Task,
+import {
+  EventType,
+  SubscriptionMode,
+  TaskStatus,
+  type Client,
+  type CostItem,
+  type Event,
+  type Invitation,
+  type ItineraryActivity,
+  type Task,
 } from "@/lib/mocks/types";
 
 // Reference "today" for mock data, so task status and countdowns stay
@@ -94,14 +93,6 @@ const COSTS: CostItem[] = [
   { id: "cost-5", category: "Souvenirs", description: "Recuerdos para los invitados", plannedArs: 375_000, actualArs: 345_000, paidArs: 345_000 },
 ];
 
-const GROUPS: Group[] = [
-  { id: "group-bride-family", name: "Familia de Lucía", capacity: 40 },
-  { id: "group-groom-family", name: "Familia de Martín", capacity: 40 },
-  { id: "group-bride-friends", name: "Amigos de Lucía", capacity: 30 },
-  { id: "group-groom-friends", name: "Amigos de Martín", capacity: 30 },
-  { id: "group-work", name: "Trabajo", capacity: null },
-];
-
 // 50 first names, so the 36 members of a family never repeat one.
 const FIRST_NAMES = [
   "Ana", "Carlos", "Rosa", "Juan", "Laura", "Mateo", "Florencia", "Tomás",
@@ -127,19 +118,19 @@ const UNIQUE_LAST_NAMES = [
   "Rodríguez", "García", "González", "Pereyra",
 ];
 
-const GUEST_PLAN: { groupId: string | null; count: number; familySurnames?: string[] }[] = [
-  { groupId: "group-bride-family", count: 36, familySurnames: ["Fernández", "Ríos", "Bianchi", "Paredes"] },
-  { groupId: "group-groom-family", count: 36, familySurnames: ["Gómez", "Lombardi", "Quiroga", "Ferreyra"] },
-  { groupId: "group-bride-friends", count: 28 },
-  { groupId: "group-groom-friends", count: 28 },
-  { groupId: "group-work", count: 14 },
-  { groupId: null, count: 8 },
+const GUEST_PLAN: { description: string | null; count: number; familySurnames?: string[] }[] = [
+  { description: "Familia de Lucía", count: 36, familySurnames: ["Fernández", "Ríos", "Bianchi", "Paredes"] },
+  { description: "Familia de Martín", count: 36, familySurnames: ["Gómez", "Lombardi", "Quiroga", "Ferreyra"] },
+  { description: "Amigos de Lucía", count: 28 },
+  { description: "Amigos de Martín", count: 28 },
+  { description: "Trabajo de Martín", count: 14 },
+  { description: null, count: 8 },
 ];
 
 const TOTAL_GUESTS = GUEST_PLAN.reduce((sum, part) => sum + part.count, 0);
 
-// The rank spreads the statuses across groups (37 and 150 are coprime, so
-// every rank appears once).
+// The rank spreads the statuses across the guest list (37 and 150 are
+// coprime, so every rank appears once).
 function guestStatus(index: number): GuestInvitationStatus {
   const rank = (index * 37) % TOTAL_GUESTS;
   if (rank < 128) return GuestInvitationStatus.CONFIRMED;
@@ -180,9 +171,12 @@ function buildInvitations(): Invitation[] {
 
       invitations.push({
         id: `guest-${index + 1}`,
-        groupId: part.groupId,
         firstname,
         lastname,
+        description:
+          part.familySurnames && part.description
+            ? `${part.description}, mesa ${Math.floor(member / 10) + 1}`
+            : part.description,
         email: hasEmail ? toEmail(firstname, lastname) : null,
         phone: null,
         code: sent ? `LM-${String(1000 + index * 37).slice(-4)}` : null,
@@ -217,6 +211,5 @@ export const MOCK_EVENT: Event = {
   tasks: TASKS,
   itinerary: ITINERARY,
   costs: COSTS,
-  groups: GROUPS,
   invitations: buildInvitations(),
 };

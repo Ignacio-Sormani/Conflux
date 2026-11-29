@@ -2,7 +2,7 @@
 
 import { connectToDB } from "@/lib/database";
 import { Institution, User } from "@/models";
-import { createInstitutionSchema } from "@/lib/validations";
+import { createInstitutionSchema, objectIdSchema } from "@/lib/validations";
 import { requireRole } from "@/lib/auth-guard";
 import { UserRole } from "@/lib/enums";
 import { getFormFields } from "@/lib/form-fields";
@@ -23,16 +23,18 @@ async function resolveAdminIds(
     return { success: true, adminIds: [] };
   }
 
-  const adminUsers = await User.find({ email: { $in: adminEmails } });
+  const adminUsers = await User.find({
+    email: { $in: adminEmails },
+    role: UserRole.ADMIN,
+    isActive: true,
+  });
   const foundEmails = adminUsers.map((u) => u.email);
   const notFoundEmails = adminEmails.filter((e) => !foundEmails.includes(e));
 
   if (notFoundEmails.length > 0) {
     return {
       success: false,
-      message: `No se encontraron usuarios con los emails: ${notFoundEmails.join(
-        ", "
-      )}`,
+      message: `No hay administradores activos con los emails: ${notFoundEmails.join(", ")}`,
     };
   }
 
@@ -119,11 +121,11 @@ export async function updateInstitution(
     return { success: false, message: "No autorizado" };
   }
 
-  const id = formData.get("id") as string;
-
-  if (!id) {
-    return { success: false, message: "ID de institución requerido" };
+  const parsedId = objectIdSchema.safeParse(formData.get("id"));
+  if (!parsedId.success) {
+    return { success: false, message: "Institución no encontrada" };
   }
+  const id = parsedId.data;
 
   const fields = getFormFields(formData, INSTITUTION_FIELDS);
   const admins: string[] = [];
@@ -199,6 +201,9 @@ export async function toggleInstitutionStatus(id: string): Promise<ActionRespons
   if (!(await requireRole(UserRole.SUPERADMIN))) {
     return { success: false, message: "No autorizado" };
   }
+  if (!objectIdSchema.safeParse(id).success) {
+    return { success: false, message: "Institución no encontrada" };
+  }
 
   try {
     await connectToDB();
@@ -225,6 +230,9 @@ export async function toggleInstitutionStatus(id: string): Promise<ActionRespons
 export async function deleteInstitution(id: string): Promise<ActionResponse> {
   if (!(await requireRole(UserRole.SUPERADMIN))) {
     return { success: false, message: "No autorizado" };
+  }
+  if (!objectIdSchema.safeParse(id).success) {
+    return { success: false, message: "Institución no encontrada" };
   }
 
   try {

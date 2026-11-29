@@ -1,4 +1,4 @@
-import mongoose, { Schema, model, Types } from "mongoose";
+import mongoose, { Schema, model, Types, type Model } from "mongoose";
 import { applySoftDelete } from "@/lib/soft-delete";
 
 export interface IInstitutionSchema {
@@ -69,5 +69,5 @@ InstitutionSchema.index({ admins: 1 });
 applySoftDelete(InstitutionSchema);
 
 export const Institution =
-  mongoose.models?.Institution ||
+  (mongoose.models.Institution as Model<IInstitutionSchema> | undefined) ??
   model<IInstitutionSchema>("Institution", InstitutionSchema);

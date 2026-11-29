@@ -3,26 +3,20 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronUp, LogOut, Menu } from "lucide-react";
+import { Menu } from "lucide-react";
+import { AccountBlock, AccountMenu, type AccountUser } from "@/components/account-menu";
 import { Logo } from "@/components/logo";
-import { UserInitials } from "@/components/user-initials";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   Sheet,
   SheetContent,
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { logout } from "@/lib/actions";
 import { COMPANY_NAME } from "@/lib/constants";
 import type { UserRole } from "@/lib/enums";
 import {
   getNavMenu,
+  getProfileHref,
   isNavItemActive,
   ROLE_LABELS,
   type NavItem,
@@ -30,11 +24,7 @@ import {
 } from "@/lib/navigation-items";
 import { cn } from "@/lib/utils";
 
-export interface AppShellUser {
-  firstname: string;
-  lastname: string;
-  email: string;
-}
+export type AppShellUser = AccountUser;
 
 interface AppShellProps {
   roleLabel: string;
@@ -91,40 +81,12 @@ function NavList({
   );
 }
 
-function UserCard({ user, withAccountMenu }: { user: AppShellUser; withAccountMenu?: boolean }) {
-  const card = (
-    <>
-      <UserInitials firstname={user.firstname} lastname={user.lastname} />
-      <div className="min-w-0 flex-1 text-left">
-        <div className="truncate text-sm font-semibold text-white">
-          {user.firstname} {user.lastname}
-        </div>
-        <div className="truncate text-xs text-neutral-400">{user.email}</div>
-      </div>
-    </>
-  );
-
+function UserCard({ user, menu, withAccountMenu }: { user: AppShellUser; menu: NavMenu; withAccountMenu?: boolean }) {
   if (!withAccountMenu) {
-    return <div className="relative m-3 flex items-center gap-3 rounded-xl bg-brand-navy p-3">{card}</div>;
+    return <AccountBlock user={user} className="relative m-3 rounded-xl bg-brand-navy p-3" />;
   }
 
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger className="relative m-3 flex min-h-12 items-center gap-3 rounded-xl bg-brand-navy p-3 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400">
-        {card}
-        <ChevronUp className="size-4 text-neutral-400" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="start" sideOffset={8} className="w-56 rounded-xl">
-        <DropdownMenuItem
-          onClick={() => logout()}
-          className="min-h-12 cursor-pointer gap-2 rounded-lg text-sm text-error-600 focus:bg-error-50 focus:text-error-600 md:min-h-10"
-        >
-          <LogOut className="size-4" />
-          Cerrar sesión
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
+  return <AccountMenu user={user} profileHref={getProfileHref(menu)} placement="sidebar" />;
 }
 
 function SidebarContent({ roleLabel, menu, user, unreadCount, withAccountMenu, isActive }: SidebarProps) {
@@ -151,7 +113,7 @@ function SidebarContent({ roleLabel, menu, user, unreadCount, withAccountMenu, i
           </>
         )}
       </nav>
-      {user && <UserCard user={user} withAccountMenu={withAccountMenu} />}
+      {user && <UserCard user={user} menu={menu} withAccountMenu={withAccountMenu} />}
     </div>
   );
 }

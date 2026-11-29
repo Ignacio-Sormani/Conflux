@@ -1,4 +1,4 @@
-import mongoose, { Schema, model, Types } from "mongoose";
+import mongoose, { Schema, model, Types, type Model } from "mongoose";
 import { ServiceType } from "@/lib/enums";
 import { applySoftDelete } from "@/lib/soft-delete";
 
@@ -71,5 +71,5 @@ ServiceComponentSchema.index({ deletedAt: 1 });
 applySoftDelete(ServiceComponentSchema);
 
 export const ServiceComponent =
-  mongoose.models?.ServiceComponent ||
+  (mongoose.models.ServiceComponent as Model<IServiceComponentSchema> | undefined) ??
   model<IServiceComponentSchema>("ServiceComponent", ServiceComponentSchema);

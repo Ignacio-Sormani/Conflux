@@ -12,7 +12,7 @@ export function getRoleHomePage(role: UserRole): string {
   }
 }
 
-const AUTH_PAGES = ["/login", "/register", "/recover", "/register-admin"];
+const AUTH_PAGES = ["/login", "/register", "/recover"];
 
 // The proxy sends the full URL of the protected page. Only its path is kept, so
 // a crafted callbackUrl cannot send the user to another site.

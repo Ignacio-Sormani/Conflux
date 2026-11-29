@@ -1,12 +1,13 @@
-import mongoose, { Schema, model, Types } from "mongoose";
-import { InvitationStatus } from "@/lib/enums";
+import mongoose, { Schema, model, Types, type Model } from "mongoose";
+import { GuestInvitationStatus } from "@/lib/enums";
 import { applySoftDelete } from "@/lib/soft-delete";
 
 interface IGuestSchema {
   event: Types.ObjectId;
   name: string;
+  description?: string;
   email: string;
-  invitationStatus: InvitationStatus;
+  invitationStatus: GuestInvitationStatus;
   deletedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -19,8 +20,9 @@ export interface IGuest {
     name: string;
   };
   name: string;
+  description?: string;
   email: string;
-  invitationStatus: InvitationStatus;
+  invitationStatus: GuestInvitationStatus;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -29,6 +31,7 @@ const GuestSchema = new Schema<IGuestSchema>(
   {
     event: { type: Schema.Types.ObjectId, ref: "Event", required: true },
     name: { type: String, required: true },
+    description: { type: String },
     email: {
       type: String,
       required: true,
@@ -39,8 +42,8 @@ const GuestSchema = new Schema<IGuestSchema>(
     },
     invitationStatus: {
       type: String,
-      enum: Object.values(InvitationStatus),
-      default: InvitationStatus.PENDING,
+      enum: Object.values(GuestInvitationStatus),
+      default: GuestInvitationStatus.NOT_SENT,
       required: true,
     },
     deletedAt: { type: Date, default: null },
@@ -56,4 +59,5 @@ GuestSchema.index({ deletedAt: 1 });
 applySoftDelete(GuestSchema);
 
 export const Guest =
-  mongoose.models?.Guest || model<IGuestSchema>("Guest", GuestSchema);
+  (mongoose.models.Guest as Model<IGuestSchema> | undefined) ??
+  model<IGuestSchema>("Guest", GuestSchema);

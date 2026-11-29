@@ -19,13 +19,8 @@ async function seed() {
       "availabilityslots",
       "events",
       "guests",
-      "tasks",
-      "itineraryactivities",
       "bookings",
       "payments",
-      "requests",
-      "budgets",
-      "interactions",
       "notifications",
     ];
 
@@ -64,21 +59,19 @@ async function seed() {
       firstname: "Alice",
       lastname: "Client",
       email: "alice@example.com",
-      password: await hashPassword("password"),
+      password: await hashPassword("conflux2026"),
       role: UserRole.CLIENT,
       isActive: true,
-      deletedAt: null,
     });
 
     const userAdmin = await User.create({
       firstname: "Bob",
       lastname: "Admin",
       email: "bob@example.com",
-      password: await hashPassword("password"),
+      password: await hashPassword("conflux2026"),
       role: UserRole.ADMIN,
       institution: institution1._id,
       isActive: true,
-      deletedAt: null,
     });
 
     await Institution.findByIdAndUpdate(institution1._id, {
@@ -89,10 +82,9 @@ async function seed() {
       firstname: "Charlie",
       lastname: "Superadmin",
       email: "charlie@example.com",
-      password: await hashPassword("password"),
+      password: await hashPassword("conflux2026"),
       role: UserRole.SUPERADMIN,
       isActive: true,
-      deletedAt: null,
     });
 
     console.log("Users created");

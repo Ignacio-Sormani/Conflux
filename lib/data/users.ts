@@ -1,6 +1,7 @@
 import { connectToDB } from "@/lib/database";
 import { User } from "@/models/user";
 import { sanitizeUser, type LeanUser } from "@/lib/sanitize";
+import { objectIdSchema } from "@/lib/validations";
 
 export async function getUsers() {
   try {
@@ -25,6 +26,10 @@ export async function getUsers() {
 }
 
 export async function getUserById(id: string) {
+  if (!objectIdSchema.safeParse(id).success) {
+    return { success: false, message: "Usuario no encontrado", data: null };
+  }
+
   try {
     await connectToDB();
 

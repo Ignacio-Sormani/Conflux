@@ -5,7 +5,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AuthShell } from "@/components/auth-shell";
+import { PasswordRequirements } from "@/components/password-requirements";
 import { register } from "@/lib/actions";
+import {
+  emailSchema,
+  firstnameSchema,
+  getFieldError,
+  lastnameSchema,
+  optionalPhoneSchema,
+  PASSWORD_MAX_LENGTH,
+  passwordSchema,
+} from "@/lib/validations";
 import Link from "next/link";
 import {
   Mail,
@@ -16,7 +26,6 @@ import {
   EyeOff,
   User,
   Phone,
-  ShieldCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -70,158 +79,62 @@ const RegisterForm = ({ callbackUrl }: { callbackUrl?: string }) => {
     setErrors((prev) => ({ ...prev, password: undefined, passwordrepeat: undefined }));
   }
 
-  const validateFirstname = (firstname: string): boolean => {
-    if (!firstname) {
-      setErrors((prev) => ({ ...prev, firstname: "El nombre es requerido" }));
-      return false;
-    }
-    if (firstname.length < 2) {
-      setErrors((prev) => ({
-        ...prev,
-        firstname: "El nombre debe tener al menos 2 caracteres",
-      }));
-      return false;
-    }
-    setErrors((prev) => ({ ...prev, firstname: undefined }));
-    return true;
+  const setFieldError = (field: keyof ValidationErrors, message: string | undefined): boolean => {
+    setErrors((prev) => ({ ...prev, [field]: message }));
+    return !message;
   };
 
-  const validateLastname = (lastname: string): boolean => {
-    if (!lastname) {
-      setErrors((prev) => ({ ...prev, lastname: "El apellido es requerido" }));
-      return false;
+  const validateFirstname = (firstname: string) =>
+    setFieldError("firstname", getFieldError(firstnameSchema, firstname));
+
+  const validateLastname = (lastname: string) =>
+    setFieldError("lastname", getFieldError(lastnameSchema, lastname));
+
+  const validateEmail = (email: string) =>
+    setFieldError("email", getFieldError(emailSchema, email));
+
+  const validatePhone = (phone: string) =>
+    setFieldError("phone", getFieldError(optionalPhoneSchema, phone));
+
+  const validatePassword = (password: string) =>
+    setFieldError("password", getFieldError(passwordSchema, password));
+
+  const validatePasswordRepeat = (passwordrepeat: string, password = formData.password) => {
+    if (!passwordrepeat) return setFieldError("passwordrepeat", "Debes confirmar tu contraseña");
+    if (password !== passwordrepeat) {
+      return setFieldError("passwordrepeat", "Las contraseñas no coinciden");
     }
-    if (lastname.length < 2) {
-      setErrors((prev) => ({
-        ...prev,
-        lastname: "El apellido debe tener al menos 2 caracteres",
-      }));
-      return false;
-    }
-    setErrors((prev) => ({ ...prev, lastname: undefined }));
-    return true;
+    return setFieldError("passwordrepeat", undefined);
   };
 
-  const validateEmail = (email: string): boolean => {
-    if (!email) {
-      setErrors((prev) => ({ ...prev, email: "El email es requerido" }));
-      return false;
-    }
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      setErrors((prev) => ({ ...prev, email: "Email inválido" }));
-      return false;
-    }
-    setErrors((prev) => ({ ...prev, email: undefined }));
-    return true;
-  };
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    const data = new FormData(event.currentTarget);
+    const value = (name: string) => String(data.get(name) ?? "");
+    const results = [
+      validateFirstname(value("firstname")),
+      validateLastname(value("lastname")),
+      validateEmail(value("email")),
+      validatePhone(value("phone")),
+      validatePassword(value("password")),
+      validatePasswordRepeat(value("passwordrepeat"), value("password")),
+    ];
 
-  const validatePhone = (phone: string): boolean => {
-    if (!phone) {
-      setErrors((prev) => ({ ...prev, phone: "El teléfono es requerido" }));
-      return false;
+    if (results.includes(false)) {
+      event.preventDefault();
+      setTouched({
+        firstname: true,
+        lastname: true,
+        email: true,
+        phone: true,
+        password: true,
+        passwordrepeat: true,
+      });
     }
-
-    const cleanPhone = phone.replace(/[\s\-()+ ]/g, "");
-
-    if (!/^\d+$/.test(cleanPhone)) {
-      setErrors((prev) => ({
-        ...prev,
-        phone: "El teléfono solo puede contener números",
-      }));
-      return false;
-    }
-
-    let phoneToValidate = cleanPhone;
-
-    if (phoneToValidate.startsWith("54")) {
-      phoneToValidate = phoneToValidate.substring(2);
-    }
-
-    if (phoneToValidate.startsWith("0")) {
-      phoneToValidate = phoneToValidate.substring(1);
-    }
-
-    if (phoneToValidate.length < 10 || phoneToValidate.length > 12) {
-      setErrors((prev) => ({
-        ...prev,
-        phone: "Formato inválido. Ej: +54 11 1234-5678 o 11 12345678",
-      }));
-      return false;
-    }
-
-    const areaCode = phoneToValidate.substring(0, 2);
-    if (!/^[1-9]/.test(areaCode)) {
-      setErrors((prev) => ({
-        ...prev,
-        phone: "Código de área inválido",
-      }));
-      return false;
-    }
-
-    setErrors((prev) => ({ ...prev, phone: undefined }));
-    return true;
-  };
-
-  const validatePassword = (password: string): boolean => {
-    if (!password) {
-      setErrors((prev) => ({ ...prev, password: "La contraseña es requerida" }));
-      return false;
-    }
-    if (password.length < 8) {
-      setErrors((prev) => ({
-        ...prev,
-        password: "La contraseña debe tener al menos 8 caracteres",
-      }));
-      return false;
-    }
-    if (!/(?=.*[a-z])/.test(password)) {
-      setErrors((prev) => ({
-        ...prev,
-        password: "Debe incluir al menos una letra minúscula",
-      }));
-      return false;
-    }
-    if (!/(?=.*[A-Z])/.test(password)) {
-      setErrors((prev) => ({
-        ...prev,
-        password: "Debe incluir al menos una letra mayúscula",
-      }));
-      return false;
-    }
-    if (!/(?=.*\d)/.test(password)) {
-      setErrors((prev) => ({
-        ...prev,
-        password: "Debe incluir al menos un número",
-      }));
-      return false;
-    }
-    setErrors((prev) => ({ ...prev, password: undefined }));
-    return true;
-  };
-
-  const validatePasswordRepeat = (passwordrepeat: string): boolean => {
-    if (!passwordrepeat) {
-      setErrors((prev) => ({
-        ...prev,
-        passwordrepeat: "Debes confirmar tu contraseña",
-      }));
-      return false;
-    }
-    if (formData.password !== passwordrepeat) {
-      setErrors((prev) => ({
-        ...prev,
-        passwordrepeat: "Las contraseñas no coinciden",
-      }));
-      return false;
-    }
-    setErrors((prev) => ({ ...prev, passwordrepeat: undefined }));
-    return true;
   };
 
   return (
     <AuthShell width="lg">
-            <form action={formAction} className="space-y-6">
+            <form action={formAction} onSubmit={handleSubmit} noValidate className="space-y-6">
               <div className="space-y-2 text-center">
                 <h1 className="font-heading text-2xl font-bold text-neutral-900 sm:text-3xl">
                   Crear cuenta
@@ -356,7 +269,7 @@ const RegisterForm = ({ callbackUrl }: { callbackUrl?: string }) => {
 
                 <div className="space-y-2">
                   <Label htmlFor="phone" className="text-sm font-semibold text-neutral-700">
-                    Teléfono
+                    Teléfono <span className="font-normal text-neutral-500">(opcional)</span>
                   </Label>
                   <Input
                     id="phone"
@@ -365,7 +278,6 @@ const RegisterForm = ({ callbackUrl }: { callbackUrl?: string }) => {
                     placeholder="+54 11 1234-5678"
                     defaultValue={state?.fields?.phone}
                     maxLength={20}
-                    required
                     leftIcon={<Phone />}
                     inputSize="lg"
                     className="shadow-sm"
@@ -403,7 +315,7 @@ const RegisterForm = ({ callbackUrl }: { callbackUrl?: string }) => {
                     name="password"
                     type={showPassword ? "text" : "password"}
                     placeholder="Creá una contraseña segura"
-                    maxLength={128}
+                    maxLength={PASSWORD_MAX_LENGTH}
                     required
                     leftIcon={<KeyRound />}
                     rightIcon={
@@ -453,7 +365,7 @@ const RegisterForm = ({ callbackUrl }: { callbackUrl?: string }) => {
                     name="passwordrepeat"
                     type={showPasswordRepeat ? "text" : "password"}
                     placeholder="Repetí tu contraseña"
-                    maxLength={128}
+                    maxLength={PASSWORD_MAX_LENGTH}
                     required
                     leftIcon={<KeyRound />}
                     rightIcon={
@@ -503,84 +415,10 @@ const RegisterForm = ({ callbackUrl }: { callbackUrl?: string }) => {
                     )}
                 </div>
 
-                <div className="rounded-xl border border-neutral-200 bg-gradient-to-br from-neutral-50 to-white p-4 shadow-sm">
-                  <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-neutral-700">
-                    <ShieldCheck className="size-4 text-secondary-600" />
-                    Requisitos de seguridad
-                  </p>
-                  <ul className="space-y-1.5">
-                    <li
-                      className={cn(
-                        "flex items-center gap-2 text-xs transition-colors",
-                        formData.password.length >= 8
-                          ? "text-success-600 font-medium"
-                          : "text-neutral-500"
-                      )}
-                    >
-                      <div
-                        className={cn(
-                          "size-1.5 rounded-full transition-colors",
-                          formData.password.length >= 8 ? "bg-success-500" : "bg-neutral-300"
-                        )}
-                      />
-                      Al menos 8 caracteres
-                    </li>
-                    <li
-                      className={cn(
-                        "flex items-center gap-2 text-xs transition-colors",
-                        /(?=.*[A-Z])/.test(formData.password)
-                          ? "text-success-600 font-medium"
-                          : "text-neutral-500"
-                      )}
-                    >
-                      <div
-                        className={cn(
-                          "size-1.5 rounded-full transition-colors",
-                          /(?=.*[A-Z])/.test(formData.password)
-                            ? "bg-success-500"
-                            : "bg-neutral-300"
-                        )}
-                      />
-                      Una letra mayúscula
-                    </li>
-                    <li
-                      className={cn(
-                        "flex items-center gap-2 text-xs transition-colors",
-                        /(?=.*[a-z])/.test(formData.password)
-                          ? "text-success-600 font-medium"
-                          : "text-neutral-500"
-                      )}
-                    >
-                      <div
-                        className={cn(
-                          "size-1.5 rounded-full transition-colors",
-                          /(?=.*[a-z])/.test(formData.password)
-                            ? "bg-success-500"
-                            : "bg-neutral-300"
-                        )}
-                      />
-                      Una letra minúscula
-                    </li>
-                    <li
-                      className={cn(
-                        "flex items-center gap-2 text-xs transition-colors",
-                        /(?=.*\d)/.test(formData.password)
-                          ? "text-success-600 font-medium"
-                          : "text-neutral-500"
-                      )}
-                    >
-                      <div
-                        className={cn(
-                          "size-1.5 rounded-full transition-colors",
-                          /(?=.*\d)/.test(formData.password)
-                            ? "bg-success-500"
-                            : "bg-neutral-300"
-                        )}
-                      />
-                      Un número
-                    </li>
-                  </ul>
-                </div>
+                <PasswordRequirements
+                  password={formData.password}
+                  iconClassName="text-secondary-600"
+                />
 
                 {state?.message && (
                   <div

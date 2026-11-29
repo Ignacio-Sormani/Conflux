@@ -1,5 +1,5 @@
-import mongoose, { Schema, model, Types } from "mongoose";
-import { UserRole, ClientPlan } from "@/lib/enums";
+import mongoose, { Schema, model, Types, type Model } from "mongoose";
+import { UserRole } from "@/lib/enums";
 import { applySoftDelete } from "@/lib/soft-delete";
 
 export interface IUserSchema {
@@ -11,9 +11,6 @@ export interface IUserSchema {
   institution?: Types.ObjectId;
   isActive: boolean;
   phone?: string;
-  plan?: ClientPlan;
-  subscriptionDate?: Date;
-  position?: string;
   deletedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -31,9 +28,6 @@ export interface IUser {
   };
   isActive: boolean;
   phone?: string;
-  plan?: ClientPlan;
-  subscriptionDate?: Date;
-  position?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -64,12 +58,6 @@ const UserSchema = new Schema<IUserSchema>(
     },
     isActive: { type: Boolean, default: true },
     phone: { type: String },
-    plan: {
-      type: String,
-      enum: Object.values(ClientPlan),
-    },
-    subscriptionDate: { type: Date },
-    position: { type: String },
     deletedAt: { type: Date, default: null },
   },
   { timestamps: true }
@@ -78,10 +66,10 @@ const UserSchema = new Schema<IUserSchema>(
 UserSchema.index({ role: 1 });
 UserSchema.index({ institution: 1 });
 UserSchema.index({ isActive: 1 });
-UserSchema.index({ plan: 1 });
 UserSchema.index({ deletedAt: 1 });
 
 applySoftDelete(UserSchema);
 
 export const User =
-  mongoose.models?.User || model<IUserSchema>("User", UserSchema);
+  (mongoose.models.User as Model<IUserSchema> | undefined) ??
+  model<IUserSchema>("User", UserSchema);

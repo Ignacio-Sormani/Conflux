@@ -1,42 +1,29 @@
 import { z as zod } from "zod";
+import {
+  emailSchema,
+  firstnameSchema,
+  lastnameSchema,
+  optionalPhoneSchema,
+  passwordSchema,
+} from "./fields";
 
 export const registerSchema = zod
   .object({
-    firstname: zod
-      .string()
-      .min(3, { message: "El nombre debe tener al menos 3 caracteres" }),
-    lastname: zod
-      .string()
-      .min(3, { message: "El apellido debe tener al menos 3 caracteres" }),
-    email: zod
-      .string()
-      .min(1, { message: "El email es requerido" })
-      .email({ message: "El email no es válido" }),
-    password: zod
-      .string()
-      .min(6, { message: "La contraseña debe tener al menos 6 caracteres" })
-      .max(128, {
-        message: "La contraseña no puede tener más de 128 caracteres",
-      }),
-    passwordrepeat: zod
-      .string()
-      .min(6, { message: "La contraseña debe tener al menos 6 caracteres" })
-      .max(128, {
-        message: "La contraseña no puede tener más de 128 caracteres",
-      }),
+    firstname: firstnameSchema,
+    lastname: lastnameSchema,
+    email: emailSchema,
+    phone: optionalPhoneSchema.optional(),
+    password: passwordSchema,
+    passwordrepeat: zod.string().min(1, { message: "Debes confirmar tu contraseña" }),
   })
   .refine((data) => data.password === data.passwordrepeat, {
     message: "Las contraseñas no coinciden",
     path: ["passwordrepeat"],
   });
 
+// Login only checks presence: the length rule applies when a password is set,
+// and accounts created under an earlier rule must still be able to sign in.
 export const loginSchema = zod.object({
-  email: zod
-    .string()
-    .min(1, { message: "El email es requerido" })
-    .email({ message: "El email no es válido" }),
-  password: zod
-    .string()
-    .min(6, { message: "La contraseña debe tener al menos 6 caracteres" })
-    .max(128, { message: "La contraseña no puede tener más de 128 caracteres" }),
+  email: emailSchema,
+  password: zod.string().min(1, { message: "La contraseña es requerida" }),
 });

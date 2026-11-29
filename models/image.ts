@@ -1,4 +1,4 @@
-import mongoose, { Schema, model, Types } from "mongoose";
+import mongoose, { Schema, model, Types, type Model } from "mongoose";
 import { applySoftDelete } from "@/lib/soft-delete";
 
 interface IImageSchema {
@@ -39,4 +39,5 @@ ImageSchema.index({ deletedAt: 1 });
 applySoftDelete(ImageSchema);
 
 export const Image =
-  mongoose.models?.Image || model<IImageSchema>("Image", ImageSchema);
+  (mongoose.models.Image as Model<IImageSchema> | undefined) ??
+  model<IImageSchema>("Image", ImageSchema);

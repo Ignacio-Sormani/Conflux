@@ -32,7 +32,7 @@ export async function register(
 
   try {
     await connectToDB();
-    const { firstname, lastname, email, password } = validatedFields.data;
+    const { firstname, lastname, email, phone, password } = validatedFields.data;
 
     const existingUser = await User.findOne({ email });
     if (existingUser) {
@@ -45,6 +45,7 @@ export async function register(
       firstname,
       lastname,
       email,
+      phone,
       password: hashedPassword,
       role: UserRole.CLIENT,
     });

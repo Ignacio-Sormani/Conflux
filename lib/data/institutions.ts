@@ -1,6 +1,7 @@
 import { connectToDB } from "@/lib/database";
 import { Institution } from "@/models";
 import { sanitizeInstitution, type LeanInstitution } from "@/lib/sanitize";
+import { objectIdSchema } from "@/lib/validations";
 
 export async function getInstitutions() {
   try {
@@ -21,6 +22,10 @@ export async function getInstitutions() {
 }
 
 export async function getInstitutionById(id: string) {
+  if (!objectIdSchema.safeParse(id).success) {
+    return { success: false, message: "Institución no encontrada", data: null };
+  }
+
   try {
     await connectToDB();
     const institution = await Institution.findOne({ _id: id })

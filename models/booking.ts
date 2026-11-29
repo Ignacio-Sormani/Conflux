@@ -1,4 +1,4 @@
-import mongoose, { Schema, model, Types } from "mongoose";
+import mongoose, { Schema, model, Types, type Model } from "mongoose";
 import { BookingStatus } from "@/lib/enums";
 import { applySoftDelete } from "@/lib/soft-delete";
 
@@ -10,8 +10,6 @@ interface IBookingSchema {
   totalAmount: number;
   commission: number;
   services: Types.ObjectId[];
-  approvalRequest?: Types.ObjectId;
-  budget?: Types.ObjectId;
   deletedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -43,12 +41,6 @@ export interface IBooking {
     name: string;
     price: number;
   }[];
-  approvalRequest?: {
-    id: string;
-  };
-  budget?: {
-    id: string;
-  };
   createdAt: Date;
   updatedAt: Date;
 }
@@ -71,8 +63,6 @@ const BookingSchema = new Schema<IBookingSchema>(
     totalAmount: { type: Number, default: 0, min: 0 },
     commission: { type: Number, default: 0, min: 0 },
     services: [{ type: Schema.Types.ObjectId, ref: "ServiceComponent" }],
-    approvalRequest: { type: Schema.Types.ObjectId, ref: "Request" },
-    budget: { type: Schema.Types.ObjectId, ref: "Budget" },
     deletedAt: { type: Date, default: null },
   },
   { timestamps: true }
@@ -88,4 +78,5 @@ BookingSchema.index({ createdAt: -1 });
 applySoftDelete(BookingSchema);
 
 export const Booking =
-  mongoose.models?.Booking || model<IBookingSchema>("Booking", BookingSchema);
+  (mongoose.models.Booking as Model<IBookingSchema> | undefined) ??
+  model<IBookingSchema>("Booking", BookingSchema);

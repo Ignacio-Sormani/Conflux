@@ -1,4 +1,4 @@
-import mongoose, { Schema, model, Types } from "mongoose";
+import mongoose, { Schema, model, Types, type Model } from "mongoose";
 import { NotificationType } from "@/lib/enums";
 import { applySoftDelete } from "@/lib/soft-delete";
 
@@ -54,5 +54,5 @@ NotificationSchema.index({ deletedAt: 1 });
 applySoftDelete(NotificationSchema);
 
 export const Notification =
-  mongoose.models?.Notification ||
+  (mongoose.models.Notification as Model<INotificationSchema> | undefined) ??
   model<INotificationSchema>("Notification", NotificationSchema);

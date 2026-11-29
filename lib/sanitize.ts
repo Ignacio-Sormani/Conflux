@@ -72,9 +72,6 @@ export function sanitizeUser(doc: LeanUser): IUser {
       : undefined,
     isActive: doc.isActive,
     phone: doc.phone,
-    plan: doc.plan,
-    subscriptionDate: doc.subscriptionDate,
-    position: doc.position,
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
   };

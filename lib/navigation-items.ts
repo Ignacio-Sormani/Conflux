@@ -72,12 +72,18 @@ const MENUS: Record<UserRole, NavMenu> = {
       { key: "help", title: "Centro de Ayuda", icon: BookOpen, href: "/superadmin/help" },
       { key: "metrics", title: "Métricas", icon: BarChart3, href: "/superadmin" },
     ],
-    secondary: [],
+    secondary: [
+      { key: "profile", title: "Mi Perfil", icon: User, href: "/superadmin/profile" },
+    ],
   },
 };
 
 export function getNavMenu(role: UserRole): NavMenu {
   return MENUS[role];
+}
+
+export function getProfileHref(menu: NavMenu): string | undefined {
+  return [...menu.main, ...menu.secondary].find((item) => item.key === "profile")?.href;
 }
 
 // Section roots like "/admin" only match exactly, or they would stay active on

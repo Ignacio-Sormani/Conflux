@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AuthShell } from "@/components/auth-shell";
+import { PasswordRequirements } from "@/components/password-requirements";
+import { emailSchema, getFieldError, PASSWORD_MAX_LENGTH, passwordSchema } from "@/lib/validations";
 import Link from "next/link";
 import {
   Mail,
@@ -49,17 +51,9 @@ const RecoverPasswordForm = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const validateEmail = (email: string): boolean => {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!email) {
-      setErrors((prev) => ({ ...prev, email: "El email es requerido" }));
-      return false;
-    }
-    if (!emailRegex.test(email)) {
-      setErrors((prev) => ({ ...prev, email: "Email inválido" }));
-      return false;
-    }
-    setErrors((prev) => ({ ...prev, email: undefined }));
-    return true;
+    const message = getFieldError(emailSchema, email);
+    setErrors((prev) => ({ ...prev, email: message }));
+    return !message;
   };
 
   const validateCode = (code: string[]): boolean => {
@@ -73,48 +67,9 @@ const RecoverPasswordForm = () => {
   };
 
   const validateNewPassword = (password: string): boolean => {
-    if (!password) {
-      setErrors((prev) => ({
-        ...prev,
-        newPassword: "La contraseña es requerida",
-      }));
-      return false;
-    }
-
-    if (password.length < 8) {
-      setErrors((prev) => ({
-        ...prev,
-        newPassword: "La contraseña debe tener al menos 8 caracteres",
-      }));
-      return false;
-    }
-
-    if (!/(?=.*[a-z])/.test(password)) {
-      setErrors((prev) => ({
-        ...prev,
-        newPassword: "Debe incluir al menos una letra minúscula",
-      }));
-      return false;
-    }
-
-    if (!/(?=.*[A-Z])/.test(password)) {
-      setErrors((prev) => ({
-        ...prev,
-        newPassword: "Debe incluir al menos una letra mayúscula",
-      }));
-      return false;
-    }
-
-    if (!/(?=.*\d)/.test(password)) {
-      setErrors((prev) => ({
-        ...prev,
-        newPassword: "Debe incluir al menos un número",
-      }));
-      return false;
-    }
-
-    setErrors((prev) => ({ ...prev, newPassword: undefined }));
-    return true;
+    const message = getFieldError(passwordSchema, password);
+    setErrors((prev) => ({ ...prev, newPassword: message }));
+    return !message;
   };
 
   const validateConfirmPassword = (confirmPassword: string): boolean => {
@@ -521,6 +476,7 @@ const RecoverPasswordForm = () => {
             name="newPassword"
             type={showNewPassword ? "text" : "password"}
             placeholder="Ingresá tu nueva contraseña"
+            maxLength={PASSWORD_MAX_LENGTH}
             value={formData.newPassword}
             onChange={(e) => {
               setFormData((prev) => ({ ...prev, newPassword: e.target.value }));
@@ -559,7 +515,7 @@ const RecoverPasswordForm = () => {
               <span>{errors.newPassword}</span>
             </div>
           )}
-          {!errors.newPassword && formData.newPassword && formData.newPassword.length >= 8 && /(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(formData.newPassword) && (
+          {!errors.newPassword && formData.newPassword && !getFieldError(passwordSchema, formData.newPassword) && (
             <div className="flex items-center gap-1.5 rounded-md bg-success-50 px-3 py-2 text-xs text-success-700 animate-in slide-in-from-top-1">
               <CheckCircle2 className="size-3.5 shrink-0" />
               <span>Contraseña segura</span>
@@ -576,6 +532,7 @@ const RecoverPasswordForm = () => {
             name="confirmPassword"
             type={showConfirmPassword ? "text" : "password"}
             placeholder="Confirmá tu nueva contraseña"
+            maxLength={PASSWORD_MAX_LENGTH}
             value={formData.confirmPassword}
             onChange={(e) => {
               setFormData((prev) => ({
@@ -625,86 +582,7 @@ const RecoverPasswordForm = () => {
           )}
         </div>
 
-        <div className="rounded-xl border border-neutral-200 bg-gradient-to-br from-neutral-50 to-white p-4 shadow-sm">
-          <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-neutral-700">
-            <ShieldCheck className="size-4 text-primary-600" />
-            Requisitos de seguridad
-          </p>
-          <ul className="space-y-1.5">
-            <li
-              className={cn(
-                "flex items-center gap-2 text-xs transition-colors",
-                formData.newPassword.length >= 8
-                  ? "text-success-600 font-medium"
-                  : "text-neutral-500"
-              )}
-            >
-              <div
-                className={cn(
-                  "size-1.5 rounded-full transition-colors",
-                  formData.newPassword.length >= 8
-                    ? "bg-success-500"
-                    : "bg-neutral-300"
-                )}
-              />
-              Al menos 8 caracteres
-            </li>
-            <li
-              className={cn(
-                "flex items-center gap-2 text-xs transition-colors",
-                /(?=.*[A-Z])/.test(formData.newPassword)
-                  ? "text-success-600 font-medium"
-                  : "text-neutral-500"
-              )}
-            >
-              <div
-                className={cn(
-                  "size-1.5 rounded-full transition-colors",
-                  /(?=.*[A-Z])/.test(formData.newPassword)
-                    ? "bg-success-500"
-                    : "bg-neutral-300"
-                )}
-              />
-              Una letra mayúscula
-            </li>
-            <li
-              className={cn(
-                "flex items-center gap-2 text-xs transition-colors",
-                /(?=.*[a-z])/.test(formData.newPassword)
-                  ? "text-success-600 font-medium"
-                  : "text-neutral-500"
-              )}
-            >
-              <div
-                className={cn(
-                  "size-1.5 rounded-full transition-colors",
-                  /(?=.*[a-z])/.test(formData.newPassword)
-                    ? "bg-success-500"
-                    : "bg-neutral-300"
-                )}
-              />
-              Una letra minúscula
-            </li>
-            <li
-              className={cn(
-                "flex items-center gap-2 text-xs transition-colors",
-                /(?=.*\d)/.test(formData.newPassword)
-                  ? "text-success-600 font-medium"
-                  : "text-neutral-500"
-              )}
-            >
-              <div
-                className={cn(
-                  "size-1.5 rounded-full transition-colors",
-                  /(?=.*\d)/.test(formData.newPassword)
-                    ? "bg-success-500"
-                    : "bg-neutral-300"
-                )}
-              />
-              Un número
-            </li>
-          </ul>
-        </div>
+        <PasswordRequirements password={formData.newPassword} iconClassName="text-primary-600" />
       </div>
 
       <div className="space-y-3 pt-2">

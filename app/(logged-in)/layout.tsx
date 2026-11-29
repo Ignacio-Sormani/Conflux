@@ -12,10 +12,7 @@ export default async function LoggedInLayout({
   if (!user?.role) redirect("/login");
 
   return (
-    <RoleAppShell
-      role={user.role}
-      user={{ firstname: user.firstname, lastname: user.lastname, email: user.email ?? "" }}
-    >
+    <RoleAppShell role={user.role} user={{ firstname: user.firstname, lastname: user.lastname }}>
       {children}
     </RoleAppShell>
   );

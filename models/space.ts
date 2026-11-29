@@ -1,4 +1,4 @@
-import mongoose, { Schema, model, Types } from "mongoose";
+import mongoose, { Schema, model, Types, type Model } from "mongoose";
 import { SpaceCategory } from "@/lib/enums";
 import { applySoftDelete } from "@/lib/soft-delete";
 
@@ -67,4 +67,5 @@ SpaceSchema.index({ name: 1 });
 applySoftDelete(SpaceSchema);
 
 export const Space =
-  mongoose.models?.Space || model<ISpaceSchema>("Space", SpaceSchema);
+  (mongoose.models.Space as Model<ISpaceSchema> | undefined) ??
+  model<ISpaceSchema>("Space", SpaceSchema);

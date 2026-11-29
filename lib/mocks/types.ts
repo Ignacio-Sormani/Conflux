@@ -1,17 +1,36 @@
 import type {
   BookingStatus,
   EventStatus,
-  EventType,
   GuestInvitationStatus,
   NotificationType,
   ResponseOrigin,
   SlotStatus,
   SpaceCategory,
-  SubscriptionMode,
   SubscriptionPlan,
   SubscriptionStatus,
-  TaskStatus,
 } from "@/lib/enums";
+
+// Outside the domain: only the event mockups shown in the product video use
+// them (event type, planning tasks and plan billing mode).
+export enum EventType {
+  WEDDING = "WEDDING",
+  BIRTHDAY = "BIRTHDAY",
+  CORPORATE = "CORPORATE",
+  CONFERENCE = "CONFERENCE",
+  OTHER = "OTHER",
+}
+
+export enum TaskStatus {
+  PENDING = "PENDING",
+  IN_PROGRESS = "IN_PROGRESS",
+  COMPLETED = "COMPLETED",
+}
+
+export enum SubscriptionMode {
+  MONTHLY = "MONTHLY",
+  SEMIANNUAL_PACKAGE = "SEMIANNUAL_PACKAGE",
+  ANNUAL_PACKAGE = "ANNUAL_PACKAGE",
+}
 
 // Ids are strings and dates ISO strings so the data crosses the
 // server/client boundary as plain JSON. Money is in USD (see lib/currency.ts).
@@ -169,17 +188,11 @@ export interface CostItem {
   paidArs: number;
 }
 
-export interface Group {
-  id: string;
-  name: string;
-  capacity: number | null;
-}
-
 export interface Invitation {
   id: string;
-  groupId: string | null;
   firstname: string;
   lastname: string;
+  description: string | null;
   email: string | null;
   phone: string | null;
   code: string | null;
@@ -203,7 +216,6 @@ export interface Event {
   tasks: Task[];
   itinerary: ItineraryActivity[];
   costs: CostItem[];
-  groups: Group[];
   invitations: Invitation[];
 }
 

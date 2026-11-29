@@ -2,8 +2,13 @@
 
 import Link from "next/link";
 import { Menu } from "lucide-react";
+import {
+  AccountBlock,
+  AccountMenu,
+  LOGOUT_LABEL,
+  PROFILE_LABEL,
+} from "@/components/account-menu";
 import { Logo } from "@/components/logo";
-import { UserInitials } from "@/components/user-initials";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -15,7 +20,7 @@ import { logout } from "@/lib/actions";
 import { getRoleHomePage } from "@/lib/auth-utils";
 import { COMPANY_NAME } from "@/lib/constants";
 import { UserRole } from "@/lib/enums";
-import { getNavMenu } from "@/lib/navigation-items";
+import { getNavMenu, getProfileHref } from "@/lib/navigation-items";
 import { cn } from "@/lib/utils";
 
 export interface PublicNavLinks {
@@ -37,21 +42,9 @@ interface PublicHeaderProps {
   active?: "explore";
 }
 
-function AccountBadge({ account, withName }: { account: PublicAccount; withName: boolean }) {
-  const fullName = `${account.firstname} ${account.lastname}`;
-
-  return (
-    <span className="flex items-center gap-3 px-1" title={fullName}>
-      <UserInitials firstname={account.firstname} lastname={account.lastname} />
-      <span className={cn("text-sm font-medium text-neutral-200", !withName && "sr-only")}>
-        {fullName}
-      </span>
-    </span>
-  );
-}
-
-function AccountActions({ account, size }: { account?: PublicAccount | null; size?: "sm" }) {
+function AccountActions({ account, inSheet }: { account?: PublicAccount | null; inSheet?: boolean }) {
   const ghost = "text-neutral-200 hover:bg-white/10 hover:text-white";
+  const size = inSheet ? undefined : "sm";
 
   if (!account) {
     return (
@@ -66,33 +59,41 @@ function AccountActions({ account, size }: { account?: PublicAccount | null; siz
     );
   }
 
-  const badge = <AccountBadge account={account} withName={!size} />;
+  const profileHref = getProfileHref(getNavMenu(account.role));
+  const panelLink = account.role !== UserRole.CLIENT && (
+    <Button asChild variant="gradient" size={size}>
+      <Link href={getRoleHomePage(account.role)}>Ir al panel</Link>
+    </Button>
+  );
 
-  if (account.role === UserRole.CLIENT) {
+  if (!inSheet) {
     return (
       <>
-        {badge}
-        <Button variant="ghost" size={size} className={ghost} onClick={() => logout()}>
-          Salir
-        </Button>
+        {panelLink}
+        <AccountMenu user={account} profileHref={profileHref} placement="header" />
       </>
     );
   }
 
+  // A dropdown inside the mobile sheet would stack two overlays, so the sheet
+  // lists the same account options as plain buttons.
   return (
     <>
-      {badge}
-      <Button asChild variant="gradient" size={size}>
-        <Link href={getRoleHomePage(account.role)}>Ir al panel</Link>
-      </Button>
-      <Button variant="ghost" size={size} className={ghost} onClick={() => logout()}>
-        Cerrar sesión
+      <AccountBlock user={account} className="px-1 pb-2" />
+      {panelLink}
+      {profileHref && (
+        <Button asChild variant="ghost" className={ghost}>
+          <Link href={profileHref}>{PROFILE_LABEL}</Link>
+        </Button>
+      )}
+      <Button variant="ghost" className={ghost} onClick={() => logout()}>
+        {LOGOUT_LABEL}
       </Button>
     </>
   );
 }
 
-const CLIENT_HEADER_KEYS = ["explore", "favorites", "bookings", "profile"];
+const CLIENT_HEADER_KEYS = ["explore", "favorites", "bookings"];
 
 function getNavItems(links: PublicNavLinks, account?: PublicAccount | null) {
   if (account?.role === UserRole.CLIENT) {
@@ -140,7 +141,7 @@ export function PublicHeader({ links, account, active }: PublicHeaderProps) {
         </nav>
 
         <div className="hidden items-center gap-2 lg:flex">
-          <AccountActions account={account} size="sm" />
+          <AccountActions account={account} />
         </div>
 
         <Sheet>
@@ -163,7 +164,7 @@ export function PublicHeader({ links, account, active }: PublicHeaderProps) {
                 </Link>
               ))}
               <div className="mt-auto flex flex-col gap-2">
-                <AccountActions account={account} />
+                <AccountActions account={account} inSheet />
               </div>
             </div>
           </SheetContent>

@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { BookingPaymentView } from "@/components/bookings/booking-payment-view";
 import { resolveBookingSelection, selectionToQuery } from "@/lib/mocks/booking";
-import { BOOKING_HREF, SPACE_DETAIL_HREF } from "@/lib/routes";
+import { BOOKING_HREF } from "@/lib/routes";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -37,7 +37,7 @@ export default async function BookingPaymentPage({
       breakdown={selection.breakdown}
       dueAt={dueAt}
       bookingsHref="/client/bookings"
-      cancelHref={`${SPACE_DETAIL_HREF}/${selection.space.id}`}
+      cancelHref="/client/bookings"
       checkoutHref={`${BOOKING_HREF}/confirmed?${checkoutQuery}`}
     />
   );

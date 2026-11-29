@@ -1,4 +1,4 @@
-import mongoose, { Schema, model, Types } from "mongoose";
+import mongoose, { Schema, model, Types, type Model } from "mongoose";
 import { EventStatus } from "@/lib/enums";
 import { applySoftDelete } from "@/lib/soft-delete";
 
@@ -64,4 +64,5 @@ EventSchema.index({ createdAt: -1 });
 applySoftDelete(EventSchema);
 
 export const Event =
-  mongoose.models?.Event || model<IEventSchema>("Event", EventSchema);
+  (mongoose.models.Event as Model<IEventSchema> | undefined) ??
+  model<IEventSchema>("Event", EventSchema);
