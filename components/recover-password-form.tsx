@@ -268,7 +268,7 @@ const RecoverPasswordForm = () => {
   };
 
   const renderEmailStep = () => (
-    <form onSubmit={handleEmailSubmit} className="space-y-6 animate-in fade-in-0 slide-in-from-right-4 duration-500">
+    <form onSubmit={handleEmailSubmit} noValidate className="space-y-6 animate-in fade-in-0 slide-in-from-right-4 duration-500">
       <div className="space-y-3 text-center">
         <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-gradient-to-br from-primary-500 to-primary-600 shadow-lg shadow-primary-500/30">
           <Mail className="size-8 text-white" />
@@ -351,7 +351,7 @@ const RecoverPasswordForm = () => {
   );
 
   const renderCodeStep = () => (
-    <form onSubmit={handleCodeSubmit} className="space-y-6 animate-in fade-in-0 slide-in-from-right-4 duration-500">
+    <form onSubmit={handleCodeSubmit} noValidate className="space-y-6 animate-in fade-in-0 slide-in-from-right-4 duration-500">
       <div className="space-y-3 text-center">
         <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-gradient-to-br from-secondary-500 to-secondary-600 shadow-lg shadow-secondary-500/30 animate-pulse-subtle">
           <ShieldCheck className="size-8 text-white" />
@@ -453,7 +453,7 @@ const RecoverPasswordForm = () => {
   );
 
   const renderPasswordStep = () => (
-    <form onSubmit={handlePasswordSubmit} className="space-y-6 animate-in fade-in-0 slide-in-from-right-4 duration-500">
+    <form onSubmit={handlePasswordSubmit} noValidate className="space-y-6 animate-in fade-in-0 slide-in-from-right-4 duration-500">
       <div className="space-y-3 text-center">
         <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-gradient-to-br from-primary-500 via-primary-600 to-secondary-600 shadow-lg shadow-primary-500/30">
           <KeyRound className="size-8 text-white" />

@@ -23,7 +23,7 @@ export default async function BookingConfirmedPage({
 
   return (
     <BookingConfirmedView
-      bookingCode="CFX-0000-0000"
+      paymentReference="MP-0000-0000"
       space={selection.space}
       slot={selection.slot}
       services={selection.services}

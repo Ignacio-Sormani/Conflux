@@ -1,7 +1,6 @@
 import {
   EventStatus,
   GuestInvitationStatus,
-  ResponseOrigin,
   SubscriptionPlan,
   SubscriptionStatus,
 } from "@/lib/enums";
@@ -32,7 +31,6 @@ export const MOCK_CLIENT: Client = {
     startsAt: "2026-10-12T00:00:00-03:00",
     endsAt: "2026-11-12T00:00:00-03:00",
     status: SubscriptionStatus.ACTIVE,
-    amountUsd: 20,
   },
 };
 
@@ -86,7 +84,7 @@ const ITINERARY: ItineraryActivity[] = [
 ];
 
 const COSTS: CostItem[] = [
-  { id: "cost-1", category: "Espacio", description: "Salón Imperial con Pack Fiesta Total", plannedArs: 6_150_000, actualArs: 6_063_375, paidArs: 6_063_375 },
+  { id: "cost-1", category: "Espacio", description: "Salón Imperial con Pack Fiesta Total", plannedArs: 6_150_000, actualArs: 6_346_333, paidArs: 6_346_333 },
   { id: "cost-2", category: "Fotografía", description: "Foto y video", plannedArs: 1_350_000, actualArs: 1_425_000, paidArs: 450_000 },
   { id: "cost-3", category: "Vestuario", description: "Vestido y traje", plannedArs: 1_800_000, actualArs: 1_650_000, paidArs: 1_050_000 },
   { id: "cost-4", category: "Decoración", description: "Flores para la ceremonia", plannedArs: 600_000, actualArs: 0, paidArs: 0 },
@@ -148,6 +146,21 @@ function toEmail(firstname: string, lastname: string): string {
   );
 }
 
+// Guest codes are six random characters without the confusable ones (0, O,
+// 1, I, L). The mock derives them from the index so captures stay stable:
+// 48271 is coprime with 31^6, so every index maps to a different code.
+const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+function guestCode(index: number): string {
+  let n = ((index + 1) * 48271) % CODE_ALPHABET.length ** 6;
+  let code = "";
+  for (let i = 0; i < 6; i++) {
+    code += CODE_ALPHABET[n % CODE_ALPHABET.length];
+    n = Math.floor(n / CODE_ALPHABET.length);
+  }
+  return code;
+}
+
 function buildInvitations(): Invitation[] {
   const invitations: Invitation[] = [];
   let uniqueSurnameCursor = 0;
@@ -179,13 +192,10 @@ function buildInvitations(): Invitation[] {
             : part.description,
         email: hasEmail ? toEmail(firstname, lastname) : null,
         phone: null,
-        code: sent ? `LM-${String(1000 + index * 37).slice(-4)}` : null,
+        code: sent ? guestCode(index) : null,
         status,
-        responseOrigin: answered
-          ? hasEmail
-            ? ResponseOrigin.GUEST
-            : ResponseOrigin.CLIENT
-          : null,
+        // Guests without email cannot answer from the event page, so the client loads it.
+        responseByClient: answered && !hasEmail,
         respondedAt: answered
           ? `2026-10-${String(respondedDay).padStart(2, "0")}T18:00:00-03:00`
           : null,

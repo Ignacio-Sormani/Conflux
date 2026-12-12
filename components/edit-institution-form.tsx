@@ -42,7 +42,7 @@ const EditInstitutionForm = ({ institution }: EditInstitutionFormProps) => {
   };
 
   return (
-    <form className="mx-auto w-full max-w-xl rounded-2xl bg-white p-5 ring-1 ring-neutral-200 sm:p-8" action={formAction}>
+    <form className="mx-auto w-full max-w-xl rounded-2xl bg-white p-5 ring-1 ring-neutral-200 sm:p-8" action={formAction} noValidate>
       <input type="hidden" name="id" value={institution.id} />
       <div className="flex flex-col gap-6">
         <div className="flex flex-col items-center text-center">

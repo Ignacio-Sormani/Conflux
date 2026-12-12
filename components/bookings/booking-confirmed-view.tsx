@@ -10,7 +10,7 @@ import type { AvailabilitySlot, Pack, Service, Space } from "@/lib/mocks/types";
 import { cn } from "@/lib/utils";
 
 interface BookingConfirmedViewProps {
-  bookingCode: string;
+  paymentReference: string;
   space: Space;
   slot: AvailabilitySlot;
   services: Service[];
@@ -24,7 +24,7 @@ interface BookingConfirmedViewProps {
 }
 
 export function BookingConfirmedView({
-  bookingCode,
+  paymentReference,
   space,
   slot,
   services,
@@ -53,7 +53,7 @@ export function BookingConfirmedView({
           <h1 className="mt-4 font-heading text-2xl font-bold text-white sm:text-3xl">
             ¡Reserva confirmada!
           </h1>
-          <p className="mt-1 text-sm text-neutral-300">Reserva N° {bookingCode}</p>
+          <p className="mt-1 text-sm text-neutral-300">Comprobante de pago: {paymentReference}</p>
           <p className="mt-3 inline-flex items-center gap-2 text-sm text-neutral-200">
             <Mail className="size-4 text-primary-300" />
             Te enviamos el comprobante a {clientEmail}

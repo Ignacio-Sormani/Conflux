@@ -52,7 +52,7 @@ export enum SpaceCategory {
 
 export enum NotificationType {
   BOOKING = "BOOKING",
-  SUPPORT_CASE = "SUPPORT_CASE",
+  SUPPORT_QUERY = "SUPPORT_QUERY",
   GUEST = "GUEST",
 }
 
@@ -74,9 +74,4 @@ export enum GuestInvitationStatus {
   DECLINED = "DECLINED",
   CHECKED_IN = "CHECKED_IN",
   VOIDED = "VOIDED",
-}
-
-export enum ResponseOrigin {
-  GUEST = "GUEST",
-  CLIENT = "CLIENT",
 }

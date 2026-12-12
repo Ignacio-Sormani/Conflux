@@ -3,7 +3,6 @@ import type {
   EventStatus,
   GuestInvitationStatus,
   NotificationType,
-  ResponseOrigin,
   SlotStatus,
   SpaceCategory,
   SubscriptionPlan,
@@ -126,14 +125,23 @@ export interface Payment {
   date: string;
 }
 
+// A booked service or pack keeps its final price at booking time, so later
+// price changes in the catalog do not alter the booking.
+export interface BookingItem {
+  id: string;
+  serviceId: string | null;
+  packId: string | null;
+  priceUsd: number;
+}
+
 export interface Booking {
   id: string;
   spaceId: string;
   slotId: string;
   clientName: string;
-  serviceIds: string[];
-  packIds: string[];
+  items: BookingItem[];
   createdAt: string;
+  spacePriceUsd: number;
   totalUsd: number;
   commissionUsd: number;
   dueAt: string | null;
@@ -148,7 +156,6 @@ export interface Subscription {
   startsAt: string;
   endsAt: string;
   status: SubscriptionStatus;
-  amountUsd: number;
 }
 
 export interface Client {
@@ -197,7 +204,7 @@ export interface Invitation {
   phone: string | null;
   code: string | null;
   status: GuestInvitationStatus;
-  responseOrigin: ResponseOrigin | null;
+  responseByClient: boolean;
   respondedAt: string | null;
   lastSentAt: string | null;
   checkedInAt: string | null;

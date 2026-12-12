@@ -8,18 +8,46 @@ import { AuthShell } from "@/components/auth-shell";
 import Link from "next/link";
 import { Mail, KeyRound, AlertCircle, CheckCircle2, Eye, EyeOff } from "lucide-react";
 import { login } from "@/lib/actions";
+import { emailSchema, getFieldError } from "@/lib/validations";
 import { cn } from "@/lib/utils";
+
+interface LoginErrors {
+  email?: string;
+  password?: string;
+}
+
+function FieldError({ message }: { message?: string }) {
+  if (!message) return null;
+  return (
+    <div className="flex items-center gap-1.5 rounded-md bg-error-50 px-3 py-2 text-xs text-error-700 animate-in slide-in-from-top-1">
+      <AlertCircle className="size-3.5 shrink-0" />
+      <span>{message}</span>
+    </div>
+  );
+}
 
 const LoginForm = ({ callbackUrl }: { callbackUrl?: string }) => {
   const [state, formAction, isPending] = useActionState(login, null);
   const [showPassword, setShowPassword] = useState(false);
+  const [errors, setErrors] = useState<LoginErrors>({});
   const registerHref = callbackUrl
     ? `/register?callbackUrl=${encodeURIComponent(callbackUrl)}`
     : "/register";
+  const hasServerError = state ? !state.success : false;
+
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    const data = new FormData(event.currentTarget);
+    const next: LoginErrors = {
+      email: getFieldError(emailSchema, String(data.get("email") ?? "")),
+      password: data.get("password") ? undefined : "La contraseña es requerida",
+    };
+    setErrors(next);
+    if (next.email || next.password) event.preventDefault();
+  };
 
   return (
     <AuthShell>
-      <form action={formAction} className="space-y-6">
+      <form action={formAction} onSubmit={handleSubmit} noValidate className="space-y-6">
         {callbackUrl && <input type="hidden" name="callbackUrl" value={callbackUrl} />}
         <div className="space-y-2 text-center">
           <h1 className="font-heading text-2xl font-bold text-neutral-900 sm:text-3xl">
@@ -45,8 +73,12 @@ const LoginForm = ({ callbackUrl }: { callbackUrl?: string }) => {
               required
               leftIcon={<Mail />}
               inputSize="lg"
-              variant={state && !state.success ? "error" : "default"}
+              variant={errors.email || hasServerError ? "error" : "default"}
+              onChange={() => {
+                if (errors.email) setErrors((prev) => ({ ...prev, email: undefined }));
+              }}
             />
+            <FieldError message={errors.email} />
           </div>
 
           <div className="space-y-2">
@@ -80,8 +112,12 @@ const LoginForm = ({ callbackUrl }: { callbackUrl?: string }) => {
                 </button>
               }
               inputSize="lg"
-              variant={state && !state.success ? "error" : "default"}
+              variant={errors.password || hasServerError ? "error" : "default"}
+              onChange={() => {
+                if (errors.password) setErrors((prev) => ({ ...prev, password: undefined }));
+              }}
             />
+            <FieldError message={errors.password} />
           </div>
 
           {state?.message && (
