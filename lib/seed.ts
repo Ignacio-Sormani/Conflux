@@ -1,6 +1,6 @@
 import { connectToDB } from "@/lib/database";
 import mongoose from "mongoose";
-import { User, Institution } from "@/models";
+import { User, Administration } from "@/models";
 import { UserRole } from "./enums";
 import bcrypt from "bcryptjs";
 
@@ -12,7 +12,7 @@ async function seed() {
     // Clear collections - use direct MongoDB operations to bypass soft delete middleware
     const collections = [
       "users",
-      "institutions",
+      "administrations",
       "spaces",
       "servicecomponents",
       "images",
@@ -37,19 +37,18 @@ async function seed() {
     // Drop indexes to avoid unique constraint issues on re-seed
     try {
       await mongoose.connection.collection("users").dropIndexes();
-      await mongoose.connection.collection("institutions").dropIndexes();
+      await mongoose.connection.collection("administrations").dropIndexes();
     } catch {
       // Indexes might not exist yet, ignore
     }
 
-    const institution1 = await Institution.create({
+    const administration1 = await Administration.create({
       name: "Grand Event Center",
       address: "123 Main St, City",
-      contactPhone: "+541112345678",
-      admins: [],
+      phone: "+541112345678",
     });
 
-    console.log("Institution created");
+    console.log("Administration created");
 
     const hashPassword = async (password: string) => {
       return bcrypt.hash(password, 10);
@@ -64,18 +63,14 @@ async function seed() {
       isActive: true,
     });
 
-    const userAdmin = await User.create({
+    await User.create({
       firstname: "Bob",
       lastname: "Admin",
       email: "bob@example.com",
       password: await hashPassword("conflux2026"),
       role: UserRole.ADMIN,
-      institution: institution1._id,
+      administration: administration1._id,
       isActive: true,
-    });
-
-    await Institution.findByIdAndUpdate(institution1._id, {
-      $push: { admins: userAdmin._id },
     });
 
     await User.create({

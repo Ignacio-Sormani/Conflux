@@ -4,58 +4,6 @@ export enum UserRole {
   SUPERADMIN = "SUPERADMIN",
 }
 
-export enum EventStatus {
-  CREATED = "CREATED",
-  CONFIRMED = "CONFIRMED",
-  FINALIZED = "FINALIZED",
-  CANCELLED = "CANCELLED",
-}
-
-export enum BookingStatus {
-  PENDING_PAYMENT = "PENDING_PAYMENT",
-  CONFIRMED = "CONFIRMED",
-  CANCELLED = "CANCELLED",
-  COMPLETED = "COMPLETED",
-}
-
-export enum PaymentStatus {
-  PENDING = "PENDING",
-  COMPLETED = "COMPLETED",
-  FAILED = "FAILED",
-}
-
-export enum PaymentMethod {
-  MERCADO_PAGO = "MERCADO_PAGO",
-  BANK_TRANSFER = "BANK_TRANSFER",
-}
-
-export enum SlotStatus {
-  AVAILABLE = "AVAILABLE",
-  BLOCKED = "BLOCKED",
-  RESERVED = "RESERVED",
-}
-
-export enum ServiceType {
-  INDIVIDUAL = "INDIVIDUAL",
-  PACK = "PACK",
-}
-
-export enum SpaceCategory {
-  SOCIAL = "SOCIAL",
-  CORPORATE = "CORPORATE",
-  RECREATIONAL = "RECREATIONAL",
-  CULTURAL = "CULTURAL",
-  SPORTS = "SPORTS",
-  CONFERENCE = "CONFERENCE",
-  OTHER = "OTHER",
-}
-
-export enum NotificationType {
-  BOOKING = "BOOKING",
-  SUPPORT_QUERY = "SUPPORT_QUERY",
-  GUEST = "GUEST",
-}
-
 export enum SubscriptionPlan {
   PREMIUM = "PREMIUM",
   PROFESSIONAL = "PROFESSIONAL",
@@ -67,11 +15,71 @@ export enum SubscriptionStatus {
   FINISHED = "FINISHED",
 }
 
-export enum GuestInvitationStatus {
+export enum SpaceCategory {
+  SOCIAL = "SOCIAL",
+  CORPORATE = "CORPORATE",
+  RECREATIONAL = "RECREATIONAL",
+  CONFERENCE = "CONFERENCE",
+}
+
+export enum SlotStatus {
+  AVAILABLE = "AVAILABLE",
+  BLOCKED = "BLOCKED",
+  RESERVED = "RESERVED",
+}
+
+export enum BookingStatus {
+  PENDING_PAYMENT = "PENDING_PAYMENT",
+  CONFIRMED = "CONFIRMED",
+  COMPLETED = "COMPLETED",
+  CANCELLED = "CANCELLED",
+}
+
+export enum EventStatus {
+  CREATED = "CREATED",
+  CONFIRMED = "CONFIRMED",
+  FINALIZED = "FINALIZED",
+  CANCELLED = "CANCELLED",
+}
+
+export enum InvitationStatus {
   NOT_SENT = "NOT_SENT",
   PENDING = "PENDING",
   CONFIRMED = "CONFIRMED",
   DECLINED = "DECLINED",
   CHECKED_IN = "CHECKED_IN",
   VOIDED = "VOIDED",
+}
+
+export enum CommunicationType {
+  INVITATION = "INVITATION",
+  REMINDER = "REMINDER",
+  UPDATE = "UPDATE",
+  CANCELLATION = "CANCELLATION",
+  VOIDING = "VOIDING",
+}
+
+export enum SupportQueryStatus {
+  OPEN = "OPEN",
+  ESCALATED = "ESCALATED",
+  IN_PROGRESS = "IN_PROGRESS",
+  CLOSED = "CLOSED",
+}
+
+export enum MessageAuthor {
+  CLIENT = "CLIENT",
+  ASSISTANT = "ASSISTANT",
+  TEAM = "TEAM",
+}
+
+export enum EscalationReason {
+  CLIENT_REQUEST = "CLIENT_REQUEST",
+  ASSISTANT_UNRESOLVED = "ASSISTANT_UNRESOLVED",
+  OUT_OF_TERM_CANCELLATION = "OUT_OF_TERM_CANCELLATION",
+}
+
+export enum NotificationType {
+  BOOKING = "BOOKING",
+  SUPPORT_QUERY = "SUPPORT_QUERY",
+  GUEST = "GUEST",
 }

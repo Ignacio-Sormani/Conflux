@@ -284,13 +284,13 @@ export default function UsersContent({ data }: UsersContentProps) {
                         <ListItemDetail icon={Mail}>
                           {user.email}
                         </ListItemDetail>
-                        {user.institution && (
+                        {user.administration && (
                           <ListItemDetail
                             icon={Building2}
                             className="hidden md:flex"
                           >
                             <span className="max-w-[140px] truncate">
-                              {user.institution.name}
+                              {user.administration.name}
                             </span>
                           </ListItemDetail>
                         )}

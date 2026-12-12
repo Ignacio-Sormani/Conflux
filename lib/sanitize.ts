@@ -1,5 +1,5 @@
 import type { Types } from "mongoose";
-import type { IInstitution, IInstitutionSchema, IUser, IUserSchema } from "@/models";
+import type { IAdministration, IAdministrationSchema, IUser, IUserSchema } from "@/models";
 
 type LeanDocument<T> = T & { _id: Types.ObjectId };
 
@@ -10,56 +10,46 @@ interface PopulatedAdmin {
   email: string;
 }
 
-interface PopulatedInstitution {
+interface PopulatedAdministration {
   _id: Types.ObjectId;
   name: string;
 }
 
-export type LeanInstitution =LeanDocument<Omit<IInstitutionSchema, "admins">> & {
-  admins?: (Types.ObjectId | PopulatedAdmin | null)[];
+export type LeanAdministration = LeanDocument<IAdministrationSchema> & {
+  admins?: PopulatedAdmin[];
 };
 
-export type LeanUser =LeanDocument<Omit<IUserSchema, "institution">> & {
-  institution?: Types.ObjectId | PopulatedInstitution | null;
+export type LeanUser = LeanDocument<Omit<IUserSchema, "administration">> & {
+  administration?: Types.ObjectId | PopulatedAdministration | null;
 };
 
-function isPopulatedAdmin(
-  admin: Types.ObjectId | PopulatedAdmin | null
-): admin is PopulatedAdmin {
-  return admin != null && "email" in admin;
+function isPopulatedAdministration(
+  administration: Types.ObjectId | PopulatedAdministration | null | undefined
+): administration is PopulatedAdministration {
+  return administration != null && "name" in administration;
 }
 
-function isPopulatedInstitution(
-  institution: Types.ObjectId | PopulatedInstitution | null | undefined
-): institution is PopulatedInstitution {
-  return institution != null && "name" in institution;
-}
-
-export function sanitizeInstitution(doc: LeanInstitution): IInstitution {
-  const admins = (doc.admins ?? []).filter(isPopulatedAdmin).map((admin) => ({
-    id: admin._id.toString(),
-    firstname: admin.firstname,
-    lastname: admin.lastname,
-    email: admin.email,
-  }));
-
+export function sanitizeAdministration(doc: LeanAdministration): IAdministration {
   return {
     id: doc._id.toString(),
     name: doc.name,
-    description: doc.description,
     address: doc.address,
-    contactPhone: doc.contactPhone,
+    phone: doc.phone,
     email: doc.email,
-    website: doc.website,
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
     isActive: doc.isActive,
-    admins,
+    admins: (doc.admins ?? []).map((admin) => ({
+      id: admin._id.toString(),
+      firstname: admin.firstname,
+      lastname: admin.lastname,
+      email: admin.email,
+    })),
   };
 }
 
 export function sanitizeUser(doc: LeanUser): IUser {
-  const institution = doc.institution;
+  const administration = doc.administration;
 
   return {
     id: doc._id.toString(),
@@ -67,10 +57,11 @@ export function sanitizeUser(doc: LeanUser): IUser {
     lastname: doc.lastname,
     email: doc.email,
     role: doc.role,
-    institution: isPopulatedInstitution(institution)
-      ? { id: institution._id.toString(), name: institution.name }
+    administration: isPopulatedAdministration(administration)
+      ? { id: administration._id.toString(), name: administration.name }
       : undefined,
     isActive: doc.isActive,
+    emailNotifications: doc.emailNotifications,
     phone: doc.phone,
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,

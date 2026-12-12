@@ -1,45 +1,26 @@
 import mongoose, { Schema, model, Types, type Model } from "mongoose";
-import { ServiceType } from "@/lib/enums";
 import { applySoftDelete } from "@/lib/soft-delete";
 
-interface IServiceComponentSchema {
+export interface IServiceComponentSchema {
   space: Types.ObjectId;
   name: string;
   description?: string;
-  type: ServiceType;
-  price?: number;
-  serviceCategory?: string;
-  discount?: number;
-  children?: Types.ObjectId[];
-  pack?: Types.ObjectId;
+  kind: "Service" | "Pack";
   deletedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
 
-export interface IServiceComponent {
-  id: string;
-  space: {
-    id: string;
-    name: string;
-  };
-  name: string;
-  description?: string;
-  type: ServiceType;
-  price?: number;
-  serviceCategory?: string;
-  discount?: number;
-  children?: {
-    id: string;
-    name: string;
-    price?: number;
-  }[];
-  pack?: {
-    id: string;
-    name: string;
-  };
-  createdAt: Date;
-  updatedAt: Date;
+export interface IServiceSchema extends IServiceComponentSchema {
+  kind: "Service";
+  price: number;
+}
+
+// The pack price is derived from its components, so it is never stored.
+export interface IPackSchema extends IServiceComponentSchema {
+  kind: "Pack";
+  discount: number;
+  components: Types.ObjectId[];
 }
 
 const ServiceComponentSchema = new Schema<IServiceComponentSchema>(
@@ -47,29 +28,41 @@ const ServiceComponentSchema = new Schema<IServiceComponentSchema>(
     space: { type: Schema.Types.ObjectId, ref: "Space", required: true },
     name: { type: String, required: true },
     description: { type: String },
-    type: {
-      type: String,
-      enum: Object.values(ServiceType),
-      default: ServiceType.INDIVIDUAL,
-      required: true,
-    },
-    price: { type: Number, min: 0 },
-    serviceCategory: { type: String },
-    discount: { type: Number, min: 0, max: 100, default: 0 },
-    children: [{ type: Schema.Types.ObjectId, ref: "ServiceComponent" }],
-    pack: { type: Schema.Types.ObjectId, ref: "ServiceComponent" },
     deletedAt: { type: Date, default: null },
   },
-  { timestamps: true }
+  { timestamps: true, discriminatorKey: "kind" }
 );
 
-ServiceComponentSchema.index({ space: 1 });
-ServiceComponentSchema.index({ type: 1 });
-ServiceComponentSchema.index({ pack: 1 });
+ServiceComponentSchema.index({ space: 1, kind: 1 });
 ServiceComponentSchema.index({ deletedAt: 1 });
 
 applySoftDelete(ServiceComponentSchema);
 
+const ServiceSchema = new Schema<IServiceSchema>({
+  price: { type: Number, required: true, min: 0 },
+});
+
+const PackSchema = new Schema<IPackSchema>({
+  discount: { type: Number, required: true, min: 0, max: 50 },
+  components: {
+    type: [{ type: Schema.Types.ObjectId, ref: "ServiceComponent" }],
+    validate: {
+      validator: (components: Types.ObjectId[]) => components.length >= 2,
+      message: "A pack groups at least two components",
+    },
+  },
+});
+
+PackSchema.index({ components: 1 });
+
 export const ServiceComponent =
   (mongoose.models.ServiceComponent as Model<IServiceComponentSchema> | undefined) ??
   model<IServiceComponentSchema>("ServiceComponent", ServiceComponentSchema);
+
+export const Service =
+  (ServiceComponent.discriminators?.Service as Model<IServiceSchema> | undefined) ??
+  ServiceComponent.discriminator<IServiceSchema>("Service", ServiceSchema);
+
+export const Pack =
+  (ServiceComponent.discriminators?.Pack as Model<IPackSchema> | undefined) ??
+  ServiceComponent.discriminator<IPackSchema>("Pack", PackSchema);

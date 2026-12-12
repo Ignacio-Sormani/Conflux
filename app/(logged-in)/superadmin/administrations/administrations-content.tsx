@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { IInstitution } from "@/models";
+import { IAdministration } from "@/models";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,7 +18,7 @@ import {
   Calendar,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { toggleInstitutionStatus } from "@/lib/actions/institutions";
+import { toggleAdministrationStatus } from "@/lib/actions/administrations";
 import Link from "next/link";
 import { MiniStatCard } from "@/components/mini-stat-card";
 import { SearchInput } from "@/components/search-input";
@@ -37,13 +37,13 @@ import {
   ListItemAction,
 } from "@/components/list-item";
 
-interface InstitutionsContentProps {
-  data: IInstitution[];
+interface AdministrationsContentProps {
+  data: IAdministration[];
 }
 
-export default function InstitutionsContent({
+export default function AdministrationsContent({
   data,
-}: InstitutionsContentProps) {
+}: AdministrationsContentProps) {
   const router = useRouter();
   const [searchTerm, setSearchTerm] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState<string>("all");
@@ -56,37 +56,37 @@ export default function InstitutionsContent({
   const currentPage = pagination.key === filterKey ? pagination.page : 1;
   const setCurrentPage = (page: number) => setPagination({ key: filterKey, page });
 
-  const totalInstitutions = data.length;
-  const activeInstitutions = data.filter((i) => i.isActive).length;
-  const inactiveInstitutions = totalInstitutions - activeInstitutions;
+  const totalAdministrations = data.length;
+  const activeAdministrations = data.filter((i) => i.isActive).length;
+  const inactiveAdministrations = totalAdministrations - activeAdministrations;
   const totalAdmins = data.reduce((sum, i) => sum + (i.admins?.length || 0), 0);
 
-  const filteredInstitutions = data.filter((institution) => {
-    const matchesSearch = institution.name
+  const filteredAdministrations = data.filter((administration) => {
+    const matchesSearch = administration.name
       .toLowerCase()
       .includes(searchTerm.toLowerCase());
     const matchesStatus =
       statusFilter === "all" ||
-      (statusFilter === "active" && institution.isActive) ||
-      (statusFilter === "inactive" && !institution.isActive);
+      (statusFilter === "active" && administration.isActive) ||
+      (statusFilter === "inactive" && !administration.isActive);
     return matchesSearch && matchesStatus;
   });
 
-  const paginatedInstitutions = filteredInstitutions.slice(
+  const paginatedAdministrations = filteredAdministrations.slice(
     (currentPage - 1) * PAGE_SIZE,
     currentPage * PAGE_SIZE
   );
 
   const handleToggleStatus = async (id: string) => {
-    await toggleInstitutionStatus(id);
+    await toggleAdministrationStatus(id);
     router.refresh();
   };
 
   const hasActiveFilters = statusFilter !== "all";
 
   const activePercent =
-    totalInstitutions > 0
-      ? Math.round((activeInstitutions / totalInstitutions) * 100)
+    totalAdministrations > 0
+      ? Math.round((activeAdministrations / totalAdministrations) * 100)
       : 0;
 
   const filterGroups: FilterGroup[] = [
@@ -107,25 +107,25 @@ export default function InstitutionsContent({
     setSearchTerm("");
   };
 
-  const getInstitutionActions = (
-    institution: IInstitution
+  const getAdministrationActions = (
+    administration: IAdministration
   ): ListItemAction[] => [
     {
       label: "Ver detalles",
       icon: Eye,
-      onClick: () => router.push(`/superadmin/institutions/${institution.id}`),
+      onClick: () => router.push(`/superadmin/administrations/${administration.id}`),
     },
     {
       label: "Editar",
       icon: Edit,
       onClick: () =>
-        router.push(`/superadmin/institutions/${institution.id}/edit`),
+        router.push(`/superadmin/administrations/${administration.id}/edit`),
     },
     {
-      label: institution.isActive ? "Desactivar" : "Activar",
+      label: administration.isActive ? "Desactivar" : "Activar",
       icon: Power,
-      onClick: () => handleToggleStatus(institution.id),
-      variant: institution.isActive ? "danger" : "success",
+      onClick: () => handleToggleStatus(administration.id),
+      variant: administration.isActive ? "danger" : "success",
       separator: true,
     },
   ];
@@ -134,12 +134,12 @@ export default function InstitutionsContent({
     <div className="space-y-5 md:space-y-6">
       <section className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="font-heading text-2xl font-bold text-neutral-900 sm:text-3xl">
-          Instituciones
+          Administraciones
         </h1>
         <Button asChild variant="gradient">
-          <Link href="/superadmin/institutions/create">
+          <Link href="/superadmin/administrations/create">
             <Plus className="size-4" />
-            Nueva Institución
+            Nueva Administración
           </Link>
         </Button>
       </section>
@@ -147,20 +147,20 @@ export default function InstitutionsContent({
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <MiniStatCard
           icon={Building2}
-          value={totalInstitutions}
+          value={totalAdministrations}
           label="Total"
           color="primary"
         />
         <MiniStatCard
           icon={CheckCircle2}
-          value={activeInstitutions}
+          value={activeAdministrations}
           label={`Activas (${activePercent}%)`}
           color="success"
           valueColor="text-success-600"
         />
         <MiniStatCard
           icon={XCircle}
-          value={inactiveInstitutions}
+          value={inactiveAdministrations}
           label="Inactivas"
           color="neutral"
           valueColor="text-neutral-600"
@@ -183,63 +183,63 @@ export default function InstitutionsContent({
           groups={filterGroups}
           hasActiveFilters={hasActiveFilters}
           onClear={() => setStatusFilter("all")}
-          resultText={`${filteredInstitutions.length} de ${totalInstitutions}`}
+          resultText={`${filteredAdministrations.length} de ${totalAdministrations}`}
         />
       </section>
 
       <section className="rounded-2xl bg-white p-2 ring-1 ring-neutral-200 sm:p-3">
           <div className="space-y-1.5">
-            {filteredInstitutions.length === 0 ? (
+            {filteredAdministrations.length === 0 ? (
               <ListEmptyState
                 icon={Building2}
-                title="No se encontraron instituciones"
+                title="No se encontraron administraciones"
                 description={
                   searchTerm || hasActiveFilters
                     ? "Intentá ajustar los filtros o el término de búsqueda."
-                    : "Comienza creando tu primera institución."
+                    : "Comienza creando tu primera administración."
                 }
                 onClearFilters={
                   hasActiveFilters || searchTerm ? clearAllFilters : undefined
                 }
               />
             ) : (
-              paginatedInstitutions.map((institution) => (
-                <ListItem key={institution.id}>
+              paginatedAdministrations.map((administration) => (
+                <ListItem key={administration.id}>
                   <ListItemAvatar
                     icon={Building2}
                     showStatus
-                    isActive={institution.isActive}
+                    isActive={administration.isActive}
                   />
                   <ListItemInfo>
                     <ListItemTitleRow>
-                      <ListItemTitle>{institution.name}</ListItemTitle>
+                      <ListItemTitle>{administration.name}</ListItemTitle>
                       <Badge
                         variant={
-                          institution.isActive ? "confirmed" : "cancelled"
+                          administration.isActive ? "confirmed" : "cancelled"
                         }
                         size="sm"
                         className="hidden gap-0.5 rounded px-1 py-0 text-[9px] leading-4 sm:inline-flex"
                       >
-                        {institution.isActive ? "Activa" : "Inactiva"}
+                        {administration.isActive ? "Activa" : "Inactiva"}
                       </Badge>
                     </ListItemTitleRow>
                     <ListItemDetails>
                       <ListItemDetail icon={MapPin}>
-                        {institution.address}
+                        {administration.address}
                       </ListItemDetail>
                       <ListItemDetail icon={Users} className="hidden md:flex">
-                        {institution.admins?.length || 0} admins
+                        {administration.admins?.length || 0} admins
                       </ListItemDetail>
-                      {institution.contactPhone && (
+                      {administration.phone && (
                         <ListItemDetail icon={Phone} className="hidden lg:flex">
-                          {institution.contactPhone}
+                          {administration.phone}
                         </ListItemDetail>
                       )}
                       <ListItemDetail
                         icon={Calendar}
                         className="hidden lg:flex"
                       >
-                        {new Date(institution.createdAt).toLocaleDateString(
+                        {new Date(administration.createdAt).toLocaleDateString(
                           "es-AR",
                           {
                             day: "numeric",
@@ -252,28 +252,28 @@ export default function InstitutionsContent({
                   </ListItemInfo>
 
                   <Badge
-                    variant={institution.isActive ? "confirmed" : "cancelled"}
+                    variant={administration.isActive ? "confirmed" : "cancelled"}
                     size="sm"
                     className="gap-0.5 rounded px-1 py-0 text-[9px] leading-4 sm:hidden"
                   >
-                    {institution.isActive ? "Activa" : "Inactiva"}
+                    {administration.isActive ? "Activa" : "Inactiva"}
                   </Badge>
 
                   <ListItemActions
-                    actions={getInstitutionActions(institution)}
+                    actions={getAdministrationActions(administration)}
                   />
                 </ListItem>
               ))
             )}
           </div>
 
-          {filteredInstitutions.length > 0 && (
+          {filteredAdministrations.length > 0 && (
             <Pagination
               currentPage={currentPage}
-              totalItems={filteredInstitutions.length}
+              totalItems={filteredAdministrations.length}
               pageSize={PAGE_SIZE}
               onPageChange={setCurrentPage}
-              itemLabel="instituciones"
+              itemLabel="administraciones"
               className="mt-3 border-t border-neutral-100 pt-2.5"
             />
           )}

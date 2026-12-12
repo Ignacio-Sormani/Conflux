@@ -1,6 +1,6 @@
 import { connectToDB } from "@/lib/database";
 import { UserRole } from "@/lib/enums";
-import { Institution, User } from "@/models";
+import { Administration, User } from "@/models";
 
 export const LAST_ACTIVE_ADMIN_MESSAGE =
   "Es el último administrador activo de una administración activa. Sumá otro administrador antes de darlo de baja";
@@ -11,18 +11,21 @@ export const LAST_ACTIVE_ADMIN_MESSAGE =
 export async function isLastActiveAdmin(userId: string): Promise<boolean> {
   await connectToDB();
 
-  const administrations = await Institution.find({ admins: userId, isActive: true })
-    .select("admins")
+  const admin = await User.findOne({ _id: userId, role: UserRole.ADMIN })
+    .select("administration")
     .lean();
+  if (!admin?.administration) return false;
 
-  for (const administration of administrations) {
-    const otherActiveAdmins = await User.countDocuments({
-      _id: { $in: administration.admins, $ne: userId },
-      role: UserRole.ADMIN,
-      isActive: true,
-    });
-    if (otherActiveAdmins === 0) return true;
-  }
+  const administration = await Administration.findOne({ _id: admin.administration, isActive: true })
+    .select("_id")
+    .lean();
+  if (!administration) return false;
 
-  return false;
+  const otherActiveAdmins = await User.countDocuments({
+    _id: { $ne: userId },
+    administration: administration._id,
+    role: UserRole.ADMIN,
+    isActive: true,
+  });
+  return otherActiveAdmins === 0;
 }

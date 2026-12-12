@@ -5,10 +5,9 @@ import { useRouter } from "next/navigation";
 import { CalendarDays, MapPin, Search, Tag, Users, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SPACE_CATEGORY_LABELS } from "@/components/spaces/space-labels";
-import type { SpaceCategory } from "@/lib/enums";
+import { SpaceCategory } from "@/lib/enums";
 import {
   PRICE_RANGES,
-  SEARCH_CATEGORIES,
   filtersToSearchParams,
   type SpaceSearchFilters,
 } from "@/lib/space-search";
@@ -115,7 +114,7 @@ export function SpaceSearchPanel({
           className={cn(FIELD, "appearance-none")}
         >
           <option value="">Todas las categorías</option>
-          {SEARCH_CATEGORIES.map((category) => (
+          {Object.values(SpaceCategory).map((category) => (
             <option key={category} value={category}>
               {SPACE_CATEGORY_LABELS[category]}
             </option>

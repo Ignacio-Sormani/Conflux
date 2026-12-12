@@ -12,13 +12,6 @@ export interface SpaceSearchFilters {
   priceRange: string;
 }
 
-export const SEARCH_CATEGORIES: SpaceCategory[] = [
-  SpaceCategory.SOCIAL,
-  SpaceCategory.CORPORATE,
-  SpaceCategory.RECREATIONAL,
-  SpaceCategory.CONFERENCE,
-];
-
 export interface PriceRangeOption {
   value: string;
   label: string;
@@ -122,7 +115,7 @@ export function filtersFromSearchParams(
   };
   const guests = Number.parseInt(read("guests"), 10);
   const priceRange = read("price");
-  const category = SEARCH_CATEGORIES.find((c) => c === read("category")) ?? "";
+  const category = Object.values(SpaceCategory).find((c) => c === read("category")) ?? "";
 
   return {
     city: read("city"),

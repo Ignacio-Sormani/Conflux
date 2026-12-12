@@ -8,7 +8,7 @@ export async function getUsers() {
     await connectToDB();
 
     const users = await User.find({})
-      .populate("institution", "name")
+      .populate("administration", "name")
       .sort({ createdAt: -1 })
       .lean<LeanUser[]>();
 
@@ -34,7 +34,7 @@ export async function getUserById(id: string) {
     await connectToDB();
 
     const user = await User.findOne({ _id: id })
-      .populate("institution", "name")
+      .populate("administration", "name")
       .lean<LeanUser>();
 
     if (!user) {

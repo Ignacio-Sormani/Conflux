@@ -1,3 +1,3 @@
 export * from "./fields";
 export * from "./auth";
-export * from "./institutions";
+export * from "./administrations";

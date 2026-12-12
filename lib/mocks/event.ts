@@ -1,6 +1,6 @@
 import {
   EventStatus,
-  GuestInvitationStatus,
+  InvitationStatus,
   SubscriptionPlan,
   SubscriptionStatus,
 } from "@/lib/enums";
@@ -129,12 +129,12 @@ const TOTAL_GUESTS = GUEST_PLAN.reduce((sum, part) => sum + part.count, 0);
 
 // The rank spreads the statuses across the guest list (37 and 150 are
 // coprime, so every rank appears once).
-function guestStatus(index: number): GuestInvitationStatus {
+function guestStatus(index: number): InvitationStatus {
   const rank = (index * 37) % TOTAL_GUESTS;
-  if (rank < 128) return GuestInvitationStatus.CONFIRMED;
-  if (rank < 137) return GuestInvitationStatus.PENDING;
-  if (rank < 144) return GuestInvitationStatus.DECLINED;
-  return GuestInvitationStatus.NOT_SENT;
+  if (rank < 128) return InvitationStatus.CONFIRMED;
+  if (rank < 137) return InvitationStatus.PENDING;
+  if (rank < 144) return InvitationStatus.DECLINED;
+  return InvitationStatus.NOT_SENT;
 }
 
 function toEmail(firstname: string, lastname: string): string {
@@ -176,10 +176,10 @@ function buildInvitations(): Invitation[] {
       // A few older relatives have no email, so the client records their
       // answer. An invitation waiting for an answer was emailed, so it has one.
       const hasEmail =
-        !part.familySurnames || member % 9 !== 4 || status === GuestInvitationStatus.PENDING;
-      const sent = hasEmail && status !== GuestInvitationStatus.NOT_SENT;
+        !part.familySurnames || member % 9 !== 4 || status === InvitationStatus.PENDING;
+      const sent = hasEmail && status !== InvitationStatus.NOT_SENT;
       const answered =
-        status === GuestInvitationStatus.CONFIRMED || status === GuestInvitationStatus.DECLINED;
+        status === InvitationStatus.CONFIRMED || status === InvitationStatus.DECLINED;
       const respondedDay = 10 + (index % 20);
 
       invitations.push({

@@ -1,7 +1,7 @@
 import type {
   BookingStatus,
   EventStatus,
-  GuestInvitationStatus,
+  InvitationStatus,
   NotificationType,
   SlotStatus,
   SpaceCategory,
@@ -203,7 +203,7 @@ export interface Invitation {
   email: string | null;
   phone: string | null;
   code: string | null;
-  status: GuestInvitationStatus;
+  status: InvitationStatus;
   responseByClient: boolean;
   respondedAt: string | null;
   lastSentAt: string | null;

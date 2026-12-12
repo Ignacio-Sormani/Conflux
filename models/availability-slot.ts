@@ -2,27 +2,13 @@ import mongoose, { Schema, model, Types, type Model } from "mongoose";
 import { SlotStatus } from "@/lib/enums";
 import { applySoftDelete } from "@/lib/soft-delete";
 
-interface IAvailabilitySlotSchema {
+export interface IAvailabilitySlotSchema {
   space: Types.ObjectId;
-  startDate: Date;
-  endDate: Date;
-  price: number;
+  startsAt: Date;
+  endsAt: Date;
+  basePrice: number;
   status: SlotStatus;
   deletedAt: Date | null;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-export interface IAvailabilitySlot {
-  id: string;
-  space: {
-    id: string;
-    name: string;
-  };
-  startDate: Date;
-  endDate: Date;
-  price: number;
-  status: SlotStatus;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -30,9 +16,9 @@ export interface IAvailabilitySlot {
 const AvailabilitySlotSchema = new Schema<IAvailabilitySlotSchema>(
   {
     space: { type: Schema.Types.ObjectId, ref: "Space", required: true },
-    startDate: { type: Date, required: true },
-    endDate: { type: Date, required: true },
-    price: { type: Number, required: true, min: 0 },
+    startsAt: { type: Date, required: true },
+    endsAt: { type: Date, required: true },
+    basePrice: { type: Number, required: true, min: 0 },
     status: {
       type: String,
       enum: Object.values(SlotStatus),
@@ -44,10 +30,8 @@ const AvailabilitySlotSchema = new Schema<IAvailabilitySlotSchema>(
   { timestamps: true }
 );
 
-AvailabilitySlotSchema.index({ space: 1 });
-AvailabilitySlotSchema.index({ startDate: 1 });
+AvailabilitySlotSchema.index({ space: 1, startsAt: 1 });
 AvailabilitySlotSchema.index({ status: 1 });
-AvailabilitySlotSchema.index({ space: 1, startDate: 1 });
 AvailabilitySlotSchema.index({ deletedAt: 1 });
 
 applySoftDelete(AvailabilitySlotSchema);

@@ -1,28 +1,22 @@
 import mongoose, { Schema, model, Types, type Model } from "mongoose";
-import { GuestInvitationStatus } from "@/lib/enums";
+import { InvitationStatus } from "@/lib/enums";
 import { applySoftDelete } from "@/lib/soft-delete";
 
-interface IGuestSchema {
+// Removing a guest voids the invitation instead of deleting it.
+export interface IGuestSchema {
   event: Types.ObjectId;
-  name: string;
+  firstname: string;
+  lastname: string;
+  email?: string;
+  phone?: string;
   description?: string;
-  email: string;
-  invitationStatus: GuestInvitationStatus;
+  code?: string;
+  status: InvitationStatus;
+  responseByClient: boolean;
+  respondedAt?: Date;
+  lastSentAt?: Date;
+  checkedInAt?: Date;
   deletedAt: Date | null;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-export interface IGuest {
-  id: string;
-  event: {
-    id: string;
-    name: string;
-  };
-  name: string;
-  description?: string;
-  email: string;
-  invitationStatus: GuestInvitationStatus;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -30,30 +24,39 @@ export interface IGuest {
 const GuestSchema = new Schema<IGuestSchema>(
   {
     event: { type: Schema.Types.ObjectId, ref: "Event", required: true },
-    name: { type: String, required: true },
-    description: { type: String },
+    firstname: { type: String, required: true },
+    lastname: { type: String, required: true },
     email: {
       type: String,
-      required: true,
       match: [
         /^[\w-.]+@([\w-]+\.)+[\w-]{2,4}$/,
         "Please enter a valid email address",
       ],
     },
-    invitationStatus: {
+    phone: { type: String },
+    description: { type: String },
+    code: { type: String },
+    status: {
       type: String,
-      enum: Object.values(GuestInvitationStatus),
-      default: GuestInvitationStatus.NOT_SENT,
+      enum: Object.values(InvitationStatus),
+      default: InvitationStatus.NOT_SENT,
       required: true,
     },
+    responseByClient: { type: Boolean, default: false },
+    respondedAt: { type: Date },
+    lastSentAt: { type: Date },
+    checkedInAt: { type: Date },
     deletedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );
 
-GuestSchema.index({ event: 1, email: 1 }, { unique: true });
-GuestSchema.index({ event: 1 });
-GuestSchema.index({ invitationStatus: 1 });
+GuestSchema.index(
+  { event: 1, code: 1 },
+  { unique: true, partialFilterExpression: { code: { $exists: true } } }
+);
+GuestSchema.index({ event: 1, status: 1 });
+GuestSchema.index({ event: 1, email: 1 });
 GuestSchema.index({ deletedAt: 1 });
 
 applySoftDelete(GuestSchema);

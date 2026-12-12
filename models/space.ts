@@ -2,67 +2,56 @@ import mongoose, { Schema, model, Types, type Model } from "mongoose";
 import { SpaceCategory } from "@/lib/enums";
 import { applySoftDelete } from "@/lib/soft-delete";
 
-interface ISpaceSchema {
+export interface ISpaceSchema {
+  administration: Types.ObjectId;
   name: string;
   description?: string;
-  institution: Types.ObjectId;
   category: SpaceCategory;
   capacity: number;
-  location: string;
-  amenities: string[];
+  street: string;
+  number: string;
+  city: string;
+  province: string;
   isActive: boolean;
+  ratingAverage: number;
+  ratingCount: number;
   deletedAt: Date | null;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-export interface ISpace {
-  id: string;
-  name: string;
-  description?: string;
-  institution: {
-    id: string;
-    name: string;
-  };
-  category: SpaceCategory;
-  capacity: number;
-  location: string;
-  amenities: string[];
-  isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
 
 const SpaceSchema = new Schema<ISpaceSchema>(
   {
-    name: { type: String, required: true },
-    description: { type: String },
-    institution: {
+    administration: {
       type: Schema.Types.ObjectId,
-      ref: "Institution",
+      ref: "Administration",
       required: true,
     },
+    name: { type: String, required: true },
+    description: { type: String },
     category: {
       type: String,
       enum: Object.values(SpaceCategory),
       required: true,
     },
     capacity: { type: Number, required: true, min: 1 },
-    location: { type: String, required: true },
-    amenities: { type: [String], default: [] },
+    street: { type: String, required: true },
+    number: { type: String, required: true },
+    city: { type: String, required: true },
+    province: { type: String, required: true },
     isActive: { type: Boolean, default: true },
+    ratingAverage: { type: Number, default: 0, min: 0, max: 5 },
+    ratingCount: { type: Number, default: 0, min: 0 },
     deletedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );
 
-SpaceSchema.index({ institution: 1 });
+SpaceSchema.index({ administration: 1 });
 SpaceSchema.index({ category: 1 });
-SpaceSchema.index({ capacity: 1 });
-SpaceSchema.index({ location: 1 });
+SpaceSchema.index({ city: 1 });
 SpaceSchema.index({ isActive: 1 });
 SpaceSchema.index({ deletedAt: 1 });
-SpaceSchema.index({ name: 1 });
 
 applySoftDelete(SpaceSchema);
 

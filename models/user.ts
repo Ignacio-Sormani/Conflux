@@ -8,9 +8,11 @@ export interface IUserSchema {
   email: string;
   password: string;
   role: UserRole;
-  institution?: Types.ObjectId;
   isActive: boolean;
+  emailNotifications: boolean;
   phone?: string;
+  favoriteSpaces: Types.ObjectId[];
+  administration?: Types.ObjectId;
   deletedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -22,11 +24,12 @@ export interface IUser {
   lastname: string;
   email: string;
   role: UserRole;
-  institution?: {
+  administration?: {
     id: string;
     name: string;
   };
   isActive: boolean;
+  emailNotifications: boolean;
   phone?: string;
   createdAt: Date;
   updatedAt: Date;
@@ -52,19 +55,21 @@ const UserSchema = new Schema<IUserSchema>(
       default: UserRole.CLIENT,
       required: true,
     },
-    institution: {
-      type: Schema.Types.ObjectId,
-      ref: "Institution",
-    },
     isActive: { type: Boolean, default: true },
+    emailNotifications: { type: Boolean, default: true },
     phone: { type: String },
+    favoriteSpaces: [{ type: Schema.Types.ObjectId, ref: "Space" }],
+    administration: {
+      type: Schema.Types.ObjectId,
+      ref: "Administration",
+    },
     deletedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );
 
 UserSchema.index({ role: 1 });
-UserSchema.index({ institution: 1 });
+UserSchema.index({ administration: 1 });
 UserSchema.index({ isActive: 1 });
 UserSchema.index({ deletedAt: 1 });
 

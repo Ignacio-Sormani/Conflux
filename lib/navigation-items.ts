@@ -66,7 +66,7 @@ const MENUS: Record<UserRole, NavMenu> = {
   [UserRole.SUPERADMIN]: {
     main: [
       { key: "users", title: "Usuarios", icon: Users, href: "/superadmin/users" },
-      { key: "administrations", title: "Administraciones", icon: Building2, href: "/superadmin/institutions" },
+      { key: "administrations", title: "Administraciones", icon: Building2, href: "/superadmin/administrations" },
       { key: "spaces", title: "Espacios", icon: House, href: "/superadmin/spaces" },
       { key: "support", title: "Casos de Soporte", icon: LifeBuoy, href: "/superadmin/support" },
       { key: "help", title: "Centro de Ayuda", icon: BookOpen, href: "/superadmin/help" },

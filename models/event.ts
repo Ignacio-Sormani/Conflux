@@ -2,47 +2,32 @@ import mongoose, { Schema, model, Types, type Model } from "mongoose";
 import { EventStatus } from "@/lib/enums";
 import { applySoftDelete } from "@/lib/soft-delete";
 
-interface IEventSchema {
+// While a booking is linked, date and place come from its slot and space.
+export interface IEventSchema {
+  client: Types.ObjectId;
+  booking?: Types.ObjectId;
   name: string;
   description?: string;
-  user: Types.ObjectId;
-  booking?: Types.ObjectId;
   date: Date;
+  maxCapacity: number;
+  place?: string;
+  pageText?: string;
   status: EventStatus;
   deletedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
 
-export interface IEvent {
-  id: string;
-  name: string;
-  description?: string;
-  user: {
-    id: string;
-    firstname: string;
-    lastname: string;
-    email: string;
-  };
-  booking?: {
-    id: string;
-  };
-  date: Date;
-  status: EventStatus;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
 const EventSchema = new Schema<IEventSchema>(
   {
+    client: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    booking: { type: Schema.Types.ObjectId, ref: "Booking" },
     name: { type: String, required: true },
     description: { type: String },
-    user: { type: Schema.Types.ObjectId, ref: "User", required: true },
-    booking: {
-      type: Schema.Types.ObjectId,
-      ref: "Booking",
-    },
     date: { type: Date, required: true },
+    maxCapacity: { type: Number, required: true, min: 1 },
+    place: { type: String },
+    pageText: { type: String },
     status: {
       type: String,
       enum: Object.values(EventStatus),
@@ -54,12 +39,13 @@ const EventSchema = new Schema<IEventSchema>(
   { timestamps: true }
 );
 
-EventSchema.index({ user: 1 });
-EventSchema.index({ booking: 1 });
-EventSchema.index({ status: 1 });
-EventSchema.index({ date: 1 });
+EventSchema.index(
+  { booking: 1 },
+  { unique: true, partialFilterExpression: { booking: { $exists: true } } }
+);
+EventSchema.index({ client: 1, status: 1 });
+EventSchema.index({ status: 1, date: 1 });
 EventSchema.index({ deletedAt: 1 });
-EventSchema.index({ createdAt: -1 });
 
 applySoftDelete(EventSchema);
 

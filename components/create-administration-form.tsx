@@ -5,30 +5,22 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { updateInstitution } from "@/lib/actions/institutions";
+import { createAdministration } from "@/lib/actions/administrations";
 import { useRouter } from "next/navigation";
-import { IInstitution } from "@/models";
 import { X, Plus, AlertCircle, CheckCircle2 } from "lucide-react";
 
-interface EditInstitutionFormProps {
-  institution: IInstitution;
-}
-
-const EditInstitutionForm = ({ institution }: EditInstitutionFormProps) => {
+const CreateAdministrationForm = () => {
   const router = useRouter();
 
-  const [state, formAction, isPending] = useActionState(updateInstitution, null);
+  const [state, formAction, isPending] = useActionState(createAdministration, null);
 
   useEffect(() => {
     if (state?.success) {
-      router.push("/superadmin/institutions");
+      router.push("/superadmin/administrations");
     }
   }, [state?.success, router]);
-
   const [adminEmail, setAdminEmail] = useState("");
-  const [admins, setAdmins] = useState<string[]>(
-    institution.admins?.map((a) => a.email || "").filter(Boolean) || []
-  );
+  const [admins, setAdmins] = useState<string[]>([]);
 
   const handleAddAdmin = () => {
     if (adminEmail && !admins.includes(adminEmail)) {
@@ -43,10 +35,9 @@ const EditInstitutionForm = ({ institution }: EditInstitutionFormProps) => {
 
   return (
     <form className="mx-auto w-full max-w-xl rounded-2xl bg-white p-5 ring-1 ring-neutral-200 sm:p-8" action={formAction} noValidate>
-      <input type="hidden" name="id" value={institution.id} />
       <div className="flex flex-col gap-6">
         <div className="flex flex-col items-center text-center">
-          <h1 className="font-heading text-2xl font-bold text-neutral-900">Editar Institución</h1>
+          <h1 className="font-heading text-2xl font-bold text-neutral-900">Crear Administración</h1>
         </div>
 
         <div className="grid gap-2">
@@ -55,7 +46,7 @@ const EditInstitutionForm = ({ institution }: EditInstitutionFormProps) => {
             id="name"
             name="name"
             type="text"
-            defaultValue={state?.fields?.name ?? institution.name}
+            defaultValue={state?.fields?.name}
             maxLength={100}
             required
           />
@@ -67,19 +58,19 @@ const EditInstitutionForm = ({ institution }: EditInstitutionFormProps) => {
             id="address"
             name="address"
             type="text"
-            defaultValue={state?.fields?.address ?? institution.address}
+            defaultValue={state?.fields?.address}
             maxLength={500}
             required
           />
         </div>
 
         <div className="grid gap-2">
-          <Label htmlFor="contactPhone">Teléfono de contacto</Label>
+          <Label htmlFor="phone">Teléfono de contacto</Label>
           <Input
-            id="contactPhone"
-            name="contactPhone"
+            id="phone"
+            name="phone"
             type="tel"
-            defaultValue={state?.fields?.contactPhone ?? institution.contactPhone}
+            defaultValue={state?.fields?.phone}
             placeholder="+5491123456789"
             maxLength={20}
             required
@@ -155,7 +146,7 @@ const EditInstitutionForm = ({ institution }: EditInstitutionFormProps) => {
           </div>
         )}
         <Button variant="default" type="submit" className="w-1/3 self-center" disabled={isPending}>
-          Guardar cambios
+          Crear administración
         </Button>
       </div>
       <div className="text-center text-sm">
@@ -167,4 +158,4 @@ const EditInstitutionForm = ({ institution }: EditInstitutionFormProps) => {
   );
 };
 
-export default EditInstitutionForm;
+export default CreateAdministrationForm;
