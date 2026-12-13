@@ -1,7 +1,7 @@
 import { connectToDB } from "@/lib/database";
 import mongoose from "mongoose";
-import { User, Administration } from "@/models";
-import { UserRole } from "./enums";
+import { User, Administration, MessageTemplate } from "@/models";
+import { CommunicationType, UserRole } from "./enums";
 import bcrypt from "bcryptjs";
 
 async function seed() {
@@ -9,43 +9,20 @@ async function seed() {
     await connectToDB();
     console.log("Connected to MongoDB");
 
-    // Clear collections - use direct MongoDB operations to bypass soft delete middleware
-    const collections = [
-      "users",
-      "administrations",
-      "spaces",
-      "servicecomponents",
-      "images",
-      "availabilityslots",
-      "events",
-      "guests",
-      "bookings",
-      "payments",
-      "notifications",
-    ];
-
-    for (const collectionName of collections) {
-      try {
-        const collection = mongoose.connection.collection(collectionName);
-        await collection.deleteMany({});
-      } catch (error) {
-        console.warn(`Warning: Could not clear collection ${collectionName}:`, error);
-      }
+    // Every model registered by "@/models", so a new model is cleared without
+    // listing it here. The collection is used directly to also remove
+    // soft-deleted documents, and syncIndexes drops indexes the schemas no longer define.
+    for (const model of Object.values(mongoose.connection.models)) {
+      await model.collection.deleteMany({});
+      await model.syncIndexes();
     }
     console.log("Collections cleared");
-
-    // Drop indexes to avoid unique constraint issues on re-seed
-    try {
-      await mongoose.connection.collection("users").dropIndexes();
-      await mongoose.connection.collection("administrations").dropIndexes();
-    } catch {
-      // Indexes might not exist yet, ignore
-    }
 
     const administration1 = await Administration.create({
       name: "Grand Event Center",
       address: "123 Main St, City",
       phone: "+541112345678",
+      linkedPaymentAccount: "TEST-PAYMENT-ACCOUNT",
     });
 
     console.log("Administration created");
@@ -83,6 +60,42 @@ async function seed() {
     });
 
     console.log("Users created");
+
+    // {evento}, {fecha} and {lugar} are replaced with the event data when sending.
+    await MessageTemplate.create([
+      {
+        name: "Invitación formal",
+        type: CommunicationType.INVITATION,
+        subject: "Te invitamos a {evento}",
+        body: "Queremos que nos acompañes en {evento}, el {fecha} en {lugar}. Confirmá tu asistencia desde la página del evento.",
+      },
+      {
+        name: "Recordatorio de respuesta",
+        type: CommunicationType.REMINDER,
+        subject: "Confirmá tu asistencia a {evento}",
+        body: "Todavía no nos contaste si vas a venir a {evento}, el {fecha} en {lugar}. Confirmá tu asistencia desde la página del evento.",
+      },
+      {
+        name: "Novedad del evento",
+        type: CommunicationType.UPDATE,
+        subject: "Novedades de {evento}",
+        body: "Queremos contarte una novedad sobre {evento}:",
+      },
+      {
+        name: "Cancelación del evento",
+        type: CommunicationType.CANCELLATION,
+        subject: "{evento} se canceló",
+        body: "Te avisamos que {evento}, previsto para el {fecha} en {lugar}, se canceló. Gracias por haber confirmado tu asistencia.",
+      },
+      {
+        name: "Anulación de la invitación",
+        type: CommunicationType.VOIDING,
+        subject: "Tu invitación a {evento} quedó anulada",
+        body: "Te avisamos que tu invitación a {evento} quedó anulada, así que tu código ya no es válido para ingresar.",
+      },
+    ]);
+
+    console.log("Message templates created");
 
     console.log("Database seeding completed.");
     process.exit(0);

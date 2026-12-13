@@ -1,5 +1,4 @@
 import {
-  BarChart3,
   Bell,
   BookOpen,
   Building2,
@@ -65,15 +64,16 @@ const MENUS: Record<UserRole, NavMenu> = {
   },
   [UserRole.SUPERADMIN]: {
     main: [
+      { key: "home", title: "Inicio", icon: LayoutDashboard, href: "/superadmin" },
       { key: "users", title: "Usuarios", icon: Users, href: "/superadmin/users" },
       { key: "administrations", title: "Administraciones", icon: Building2, href: "/superadmin/administrations" },
       { key: "spaces", title: "Espacios", icon: House, href: "/superadmin/spaces" },
-      { key: "support", title: "Casos de Soporte", icon: LifeBuoy, href: "/superadmin/support" },
+      { key: "support", title: "Soporte", icon: LifeBuoy, href: "/superadmin/support" },
       { key: "help", title: "Centro de Ayuda", icon: BookOpen, href: "/superadmin/help" },
-      { key: "metrics", title: "Métricas", icon: BarChart3, href: "/superadmin" },
     ],
     secondary: [
       { key: "profile", title: "Mi Perfil", icon: User, href: "/superadmin/profile" },
+      { key: "notifications", title: "Notificaciones", icon: Bell, href: "/superadmin/notifications" },
     ],
   },
 };

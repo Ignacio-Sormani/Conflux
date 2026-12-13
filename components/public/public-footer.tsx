@@ -10,14 +10,6 @@ interface PublicFooterProps {
 export function PublicFooter({ links }: PublicFooterProps) {
   const linkGroups = [
     {
-      title: "Organizá",
-      links: [
-        { label: "Checklist para casamientos", href: "#" },
-        { label: "Checklist para cumpleaños", href: "#" },
-        { label: "Checklist para eventos de empresa", href: "#" },
-      ],
-    },
-    {
       title: "Conflux",
       links: [
         { label: "Planes", href: links.plans },
@@ -37,7 +29,7 @@ export function PublicFooter({ links }: PublicFooterProps) {
 
   return (
     <footer className="bg-brand-night text-neutral-300">
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_repeat(3,1fr)]">
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_repeat(2,1fr)]">
         <div>
           <div className="flex items-center gap-2.5">
             <Logo variant="primary" size={32} />
@@ -85,7 +77,7 @@ export function PublicFooter({ links }: PublicFooterProps) {
           lunes a viernes de 9 a 17 h.
         </p>
         <p className="mx-auto max-w-6xl px-4 pb-5 text-xs text-neutral-500 sm:px-6">
-          Conflux S.A.S. · CUIT 30-00000000-0 · Rosario, Santa Fe
+          Conflux · CUIT 30-00000000-0 · Rosario, Santa Fe
         </p>
       </div>
     </footer>
