@@ -83,7 +83,7 @@ export interface Pack {
   name: string;
   description: string;
   discount: number;
-  serviceIds: string[];
+  componentIds: string[];
 }
 
 export interface Rating {

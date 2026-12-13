@@ -123,8 +123,8 @@ export const SPACES: Space[] = [
         id: "salon-imperial-pack-fiesta",
         name: "Pack Fiesta Total",
         description: "Catering completo, DJ y sonido e iluminación de pista.",
-        discount: 0.1,
-        serviceIds: ["salon-imperial-catering", "salon-imperial-dj", "salon-imperial-lights"],
+        discount: 10,
+        componentIds: ["salon-imperial-catering", "salon-imperial-dj", "salon-imperial-lights"],
       },
     ],
     availability: [
@@ -194,8 +194,8 @@ export const SPACES: Space[] = [
         id: "quinta-los-aromos-pack-dia",
         name: "Pack Día de Campo",
         description: "Asado criollo y DJ y sonido.",
-        discount: 0.08,
-        serviceIds: ["quinta-los-aromos-asado", "quinta-los-aromos-dj"],
+        discount: 8,
+        componentIds: ["quinta-los-aromos-asado", "quinta-los-aromos-dj"],
       },
     ],
     availability: [
@@ -300,8 +300,8 @@ export const SPACES: Space[] = [
         id: "terraza-del-rio-pack-sunset",
         name: "Pack Atardecer",
         description: "Servicio de cóctel y barra de tragos.",
-        discount: 0.1,
-        serviceIds: ["terraza-del-rio-cocktail", "terraza-del-rio-bar"],
+        discount: 10,
+        componentIds: ["terraza-del-rio-cocktail", "terraza-del-rio-bar"],
       },
     ],
     availability: [

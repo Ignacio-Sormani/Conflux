@@ -15,7 +15,8 @@ import { SpaceGallery } from "@/components/spaces/space-gallery";
 import { SPACE_CATEGORY_LABELS } from "@/components/spaces/space-labels";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { getFinalPriceUsd, getPackPriceUsd } from "@/lib/booking-pricing";
+import { buildMockServiceTree } from "@/lib/mocks/service-tree";
+import { applyCharge } from "@/lib/pricing/booking-pricing";
 import { formatLongDate, formatShortDay, formatTimeRange, localDayKey } from "@/lib/date-format";
 import { SlotStatus, UserRole } from "@/lib/enums";
 import type { Space } from "@/lib/mocks/types";
@@ -79,23 +80,28 @@ export function SpaceDetailView({
       (!dateFilter || localDayKey(slot.startsAt) === dateFilter) &&
       (!onlyAvailable || slot.status === SlotStatus.AVAILABLE)
   );
+  const serviceTree = buildMockServiceTree(space);
+  const finalPrice = (id: string) => {
+    const component = serviceTree.get(id);
+    return component ? applyCharge(component.calculatePrice()) : 0;
+  };
   const serviceRows = [
     ...space.services.map((service) => ({
       id: service.id,
       name: service.name,
       type: "Individual",
-      priceUsd: getFinalPriceUsd(service.priceUsd),
+      priceUsd: finalPrice(service.id),
       isPack: false,
       includes: [] as string[],
     })),
     ...space.packs.map((pack) => ({
       id: pack.id,
       name: pack.name,
-      type: `Pack (-${Math.round(pack.discount * 100)}%)`,
-      priceUsd: getFinalPriceUsd(getPackPriceUsd(pack, space.services)),
+      type: `Pack (-${pack.discount}%)`,
+      priceUsd: finalPrice(pack.id),
       isPack: true,
       includes: space.services
-        .filter((service) => pack.serviceIds.includes(service.id))
+        .filter((service) => pack.componentIds.includes(service.id))
         .map((service) => service.name),
     })),
   ];
@@ -200,7 +206,7 @@ export function SpaceDetailView({
                       </span>
                       <span className="max-sm:order-4">
                         {isAvailable ? (
-                          <PriceTag amountUsd={getFinalPriceUsd(slot.basePriceUsd)} size="sm" />
+                          <PriceTag amountUsd={applyCharge(slot.basePriceUsd)} size="sm" />
                         ) : (
                           <span className="text-sm text-neutral-400">-</span>
                         )}

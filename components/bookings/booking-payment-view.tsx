@@ -5,7 +5,7 @@ import { BookingSpaceSummary } from "@/components/bookings/booking-space-summary
 import { BookingSteps } from "@/components/bookings/booking-steps";
 import { WithdrawalNotice } from "@/components/bookings/withdrawal-notice";
 import { buttonVariants } from "@/components/ui/button";
-import type { BookingBreakdown } from "@/lib/booking-pricing";
+import type { BookingBreakdown } from "@/lib/pricing/booking-pricing";
 import { formatDay, formatTime } from "@/lib/date-format";
 import type { AvailabilitySlot, Pack, Service, Space } from "@/lib/mocks/types";
 import { cn } from "@/lib/utils";

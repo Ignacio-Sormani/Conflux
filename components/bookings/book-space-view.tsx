@@ -9,8 +9,9 @@ import { BookingSteps } from "@/components/bookings/booking-steps";
 import { WithdrawalNotice } from "@/components/bookings/withdrawal-notice";
 import { PriceTag } from "@/components/price-tag";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { computeBookingBreakdown, getFinalPriceUsd, getPackPriceUsd } from "@/lib/booking-pricing";
 import { selectionToQuery } from "@/lib/mocks/booking";
+import { buildMockServiceTree, pickComponents } from "@/lib/mocks/service-tree";
+import { applyCharge, calculateBookingTotal } from "@/lib/pricing/booking-pricing";
 import type { AvailabilitySlot, Space } from "@/lib/mocks/types";
 import { cn } from "@/lib/utils";
 
@@ -34,20 +35,23 @@ export function BookSpaceView({
   const [serviceIds, setServiceIds] = React.useState(initialServiceIds);
   const [packIds, setPackIds] = React.useState(initialPackIds);
 
-  const breakdown = computeBookingBreakdown({
-    basePriceUsd: slot.basePriceUsd,
-    selectedServices: space.services.filter((s) => serviceIds.includes(s.id)),
-    selectedPacks: space.packs.filter((p) => packIds.includes(p.id)),
-    allServices: space.services,
-  });
+  const serviceTree = buildMockServiceTree(space);
+  const breakdown = calculateBookingTotal(
+    slot.basePriceUsd,
+    pickComponents(serviceTree, [...packIds, ...serviceIds])
+  );
+  const finalPrice = (id: string) => {
+    const component = serviceTree.get(id);
+    return component ? applyCharge(component.calculatePrice()) : 0;
+  };
 
   // A service already inside a chosen pack cannot be added again, and a pack
   // cannot be chosen if one of its services is already selected.
   const servicesInChosenPacks = new Set(
-    space.packs.filter((p) => packIds.includes(p.id)).flatMap((p) => p.serviceIds)
+    space.packs.filter((p) => packIds.includes(p.id)).flatMap((p) => p.componentIds)
   );
-  const isPackBlocked = (packServiceIds: string[]) =>
-    packServiceIds.some((id) => serviceIds.includes(id));
+  const isPackBlocked = (packComponentIds: string[]) =>
+    packComponentIds.some((id) => serviceIds.includes(id));
 
   function toggle(list: string[], id: string): string[] {
     return list.includes(id) ? list.filter((item) => item !== id) : [...list, id];
@@ -89,8 +93,8 @@ export function BookSpaceView({
               <ul className="mt-3 space-y-2">
                 {space.packs.map((pack) => {
                   const checked = packIds.includes(pack.id);
-                  const disabled = !checked && isPackBlocked(pack.serviceIds);
-                  const included = space.services.filter((s) => pack.serviceIds.includes(s.id));
+                  const disabled = !checked && isPackBlocked(pack.componentIds);
+                  const included = space.services.filter((s) => pack.componentIds.includes(s.id));
                   return (
                     <li key={pack.id}>
                       <label
@@ -114,7 +118,7 @@ export function BookSpaceView({
                             <Package className="size-4 text-secondary-500" />
                             {pack.name}
                             <span className="rounded-full bg-secondary-100 px-2 py-0.5 text-[11px] font-semibold text-secondary-700">
-                              -{Math.round(pack.discount * 100)}%
+                              -{pack.discount}%
                             </span>
                           </span>
                           <span className="mt-0.5 block text-xs text-neutral-500">
@@ -122,7 +126,7 @@ export function BookSpaceView({
                           </span>
                         </span>
                         <PriceTag
-                          amountUsd={getFinalPriceUsd(getPackPriceUsd(pack, space.services))}
+                          amountUsd={finalPrice(pack.id)}
                           size="sm"
                           align="end"
                         />
@@ -157,7 +161,7 @@ export function BookSpaceView({
                             {disabled ? "Ya está incluido en el pack elegido." : service.description}
                           </span>
                         </span>
-                        <PriceTag amountUsd={getFinalPriceUsd(service.priceUsd)} size="sm" align="end" />
+                        <PriceTag amountUsd={finalPrice(service.id)} size="sm" align="end" />
                       </label>
                     </li>
                   );
@@ -180,8 +184,8 @@ export function BookSpaceView({
           </h2>
           <BookingBreakdownTable breakdown={breakdown} className="mt-2" />
           <p className="mt-4 rounded-lg bg-neutral-50 p-3 text-xs text-neutral-600 ring-1 ring-neutral-200">
-            Al confirmar, la reserva queda pendiente de pago. Podés pagarla ahora o dentro de las
-            24 horas. Se paga completa, sin seña.
+            Al confirmar, la reserva queda pendiente de pago. Podés pagarla ahora o más tarde: tenés
+            24 horas, o menos si falta poco para la fecha. Se paga completa, sin seña.
           </p>
           <WithdrawalNotice className="mt-3" />
           <div className="mt-4 flex flex-col gap-2">

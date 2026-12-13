@@ -1,4 +1,4 @@
-import { getFinalPriceUsd } from "@/lib/booking-pricing";
+import { applyCharge } from "@/lib/pricing/booking-pricing";
 import { usdToArs } from "@/lib/currency";
 import { SlotStatus, SpaceCategory } from "@/lib/enums";
 import type { AvailabilitySlot, Space } from "@/lib/mocks/types";
@@ -49,7 +49,7 @@ export function getMatchingSlots(space: Space, date: string): AvailabilitySlot[]
 export function getFromPriceUsd(space: Space, date = ""): number | null {
   const slots = getMatchingSlots(space, date);
   if (slots.length === 0) return null;
-  return Math.min(...slots.map((slot) => getFinalPriceUsd(slot.basePriceUsd)));
+  return Math.min(...slots.map((slot) => applyCharge(slot.basePriceUsd)));
 }
 
 export function filterSpaces(spaces: Space[], filters: SpaceSearchFilters): Space[] {
@@ -67,7 +67,7 @@ export function filterSpaces(spaces: Space[], filters: SpaceSearchFilters): Spac
     if (range) {
       return slots.some((slot) => {
         // The range applies to the price the client sees: the final one.
-        const ars = usdToArs(getFinalPriceUsd(slot.basePriceUsd));
+        const ars = usdToArs(applyCharge(slot.basePriceUsd));
         return ars >= range.minArs && ars < range.maxArs;
       });
     }

@@ -1,4 +1,4 @@
-import type { BookingBreakdown } from "@/lib/booking-pricing";
+import type { BookingBreakdown } from "@/lib/pricing/booking-pricing";
 import { formatUsd, formatUsdAsArs, withoutNationalTaxes } from "@/lib/currency";
 import { cn } from "@/lib/utils";
 
@@ -14,8 +14,8 @@ export function BookingBreakdownTable({
   className,
 }: BookingBreakdownTableProps) {
   const rows = [
-    { label: "Precio del espacio", amountUsd: breakdown.finalSpacePriceUsd },
-    { label: "Servicios opcionales", amountUsd: breakdown.finalServicesUsd },
+    { label: "Precio del espacio", amountUsd: breakdown.spacePrice },
+    { label: "Servicios opcionales", amountUsd: breakdown.servicesPrice },
   ];
 
   return (
@@ -35,21 +35,21 @@ export function BookingBreakdownTable({
         <span className="font-heading font-bold text-neutral-900">{totalLabel}</span>
         <span className="text-right">
           <span className="block font-heading text-xl font-bold tabular-nums text-neutral-900">
-            {formatUsdAsArs(breakdown.totalUsd)}
+            {formatUsdAsArs(breakdown.totalAmount)}
           </span>
           <span className="block text-xs tabular-nums text-neutral-500">
-            {formatUsd(breakdown.totalUsd)}
+            {formatUsd(breakdown.totalAmount)}
           </span>
         </span>
       </div>
       <p className="mt-2 text-xs text-neutral-500">
         Incluye un cargo por servicio de{" "}
-        <span className="tabular-nums">{formatUsdAsArs(breakdown.commissionUsd)}</span>: el pago
+        <span className="tabular-nums">{formatUsdAsArs(breakdown.commission)}</span>: el pago
         seguro, la política de cancelación y el soporte.
       </p>
       <p className="mt-1 text-right text-xs text-neutral-500">
         Precio sin impuestos nacionales:{" "}
-        <span className="tabular-nums">{formatUsdAsArs(withoutNationalTaxes(breakdown.totalUsd))}</span>
+        <span className="tabular-nums">{formatUsdAsArs(withoutNationalTaxes(breakdown.totalAmount))}</span>
       </p>
     </div>
   );

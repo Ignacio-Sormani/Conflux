@@ -1,5 +1,6 @@
-import { computeBookingBreakdown, type BookingBreakdown } from "@/lib/booking-pricing";
 import { SlotStatus } from "@/lib/enums";
+import { buildMockServiceTree, pickComponents } from "@/lib/mocks/service-tree";
+import { calculateBookingTotal, type BookingBreakdown } from "@/lib/pricing/booking-pricing";
 import { getSpaceById } from "@/lib/mocks/spaces";
 import type { AvailabilitySlot, Pack, Service, Space } from "@/lib/mocks/types";
 
@@ -61,12 +62,13 @@ export function resolveBookingSelection(
     slot,
     services,
     packs,
-    breakdown: computeBookingBreakdown({
-      basePriceUsd: slot.basePriceUsd,
-      selectedServices: services,
-      selectedPacks: packs,
-      allServices: space.services,
-    }),
+    breakdown: calculateBookingTotal(
+      slot.basePriceUsd,
+      pickComponents(buildMockServiceTree(space), [
+        ...packs.map((p) => p.id),
+        ...services.map((s) => s.id),
+      ])
+    ),
   };
 }
 
