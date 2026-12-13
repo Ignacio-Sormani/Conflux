@@ -1,6 +1,7 @@
-import mongoose, { Schema, model, Types, type Model } from "mongoose";
+import mongoose, { Schema, model, Types, type HydratedDocument, type Model } from "mongoose";
 import { BookingStatus } from "@/lib/enums";
 import { applySoftDelete } from "@/lib/soft-delete";
+import { bookingState, type BookingState } from "@/lib/state/booking-state";
 
 // Amounts are stored as they were at booking time and never recalculated.
 export interface IBookingSchema {
@@ -17,7 +18,25 @@ export interface IBookingSchema {
   updatedAt: Date;
 }
 
-const BookingSchema = new Schema<IBookingSchema>(
+// The booking is the context of its lifecycle: each operation is delegated to
+// the state that matches its status.
+export interface IBookingMethods {
+  confirm(): void;
+  cancel(): void;
+  cancelOutOfTerm(): void;
+  expire(): void;
+  complete(): void;
+  canBeCancelled(): boolean;
+  acceptsPayment(): boolean;
+  acceptsRating(): boolean;
+  changeState(state: BookingState): void;
+}
+
+type BookingModel = Model<IBookingSchema, object, IBookingMethods>;
+
+export type BookingDocument = HydratedDocument<IBookingSchema, IBookingMethods>;
+
+const BookingSchema = new Schema<IBookingSchema, BookingModel, IBookingMethods>(
   {
     client: { type: Schema.Types.ObjectId, ref: "User", required: true },
     slot: {
@@ -41,6 +60,34 @@ const BookingSchema = new Schema<IBookingSchema>(
   { timestamps: true }
 );
 
+BookingSchema.methods.confirm = function () {
+  bookingState(this.status).confirm(this);
+};
+BookingSchema.methods.cancel = function () {
+  bookingState(this.status).cancel(this);
+};
+BookingSchema.methods.cancelOutOfTerm = function () {
+  bookingState(this.status).cancelOutOfTerm(this);
+};
+BookingSchema.methods.expire = function () {
+  bookingState(this.status).expire(this);
+};
+BookingSchema.methods.complete = function () {
+  bookingState(this.status).complete(this);
+};
+BookingSchema.methods.canBeCancelled = function () {
+  return bookingState(this.status).canBeCancelled(this);
+};
+BookingSchema.methods.acceptsPayment = function () {
+  return bookingState(this.status).acceptsPayment();
+};
+BookingSchema.methods.acceptsRating = function () {
+  return bookingState(this.status).acceptsRating();
+};
+BookingSchema.methods.changeState = function (state: BookingState) {
+  this.status = state.status;
+};
+
 BookingSchema.index({ client: 1, createdAt: -1 });
 BookingSchema.index({ slot: 1 });
 BookingSchema.index({ status: 1, paymentDueAt: 1 });
@@ -49,5 +96,5 @@ BookingSchema.index({ deletedAt: 1 });
 applySoftDelete(BookingSchema);
 
 export const Booking =
-  (mongoose.models.Booking as Model<IBookingSchema> | undefined) ??
-  model<IBookingSchema>("Booking", BookingSchema);
+  (mongoose.models.Booking as BookingModel | undefined) ??
+  model<IBookingSchema, BookingModel>("Booking", BookingSchema);
