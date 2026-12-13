@@ -39,7 +39,11 @@ ServiceComponentSchema.index({ deletedAt: 1 });
 applySoftDelete(ServiceComponentSchema);
 
 const ServiceSchema = new Schema<IServiceSchema>({
-  price: { type: Number, required: true, min: 0 },
+  price: {
+    type: Number,
+    required: true,
+    validate: { validator: (value: number) => value > 0, message: "price must be positive" },
+  },
 });
 
 const PackSchema = new Schema<IPackSchema>({

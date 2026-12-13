@@ -1,5 +1,5 @@
 import { connectToDB } from "@/lib/database";
-import { User } from "@/models/user";
+import { User } from "@/models";
 import { sanitizeUser, type LeanUser } from "@/lib/sanitize";
 import { objectIdSchema } from "@/lib/validations";
 

@@ -14,10 +14,10 @@ export const registerSchema = zod
     email: emailSchema,
     phone: optionalPhoneSchema.optional(),
     password: passwordSchema,
-    passwordrepeat: zod.string().min(1, { message: "Debes confirmar tu contraseña" }),
+    passwordrepeat: zod.string().min(1, { error: "Debes confirmar tu contraseña" }),
   })
   .refine((data) => data.password === data.passwordrepeat, {
-    message: "Las contraseñas no coinciden",
+    error: "Las contraseñas no coinciden",
     path: ["passwordrepeat"],
   });
 
@@ -25,5 +25,5 @@ export const registerSchema = zod
 // and accounts created under an earlier rule must still be able to sign in.
 export const loginSchema = zod.object({
   email: emailSchema,
-  password: zod.string().min(1, { message: "La contraseña es requerida" }),
+  password: zod.string().min(1, { error: "La contraseña es requerida" }),
 });

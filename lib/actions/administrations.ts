@@ -7,6 +7,7 @@ import { createAdministrationSchema, objectIdSchema } from "@/lib/validations";
 import { requireRole } from "@/lib/auth-guard";
 import { UserRole } from "@/lib/enums";
 import { getFormFields } from "@/lib/form-fields";
+import { isDuplicateKeyError } from "@/lib/mongo-errors";
 import { revalidatePath } from "next/cache";
 
 import { ActionResponse } from "./types";
@@ -118,7 +119,10 @@ export async function createAdministration(
     revalidatePath("/superadmin/administrations");
 
     return { success: true, message: "Administración creada exitosamente" };
-  } catch {
+  } catch (error: unknown) {
+    if (isDuplicateKeyError(error)) {
+      return { success: false, message: "Ya existe una administración con ese nombre", fields };
+    }
     return { success: false, message: "No se pudo crear la administración", fields };
   }
 }
@@ -176,7 +180,10 @@ export async function updateAdministration(
     revalidatePath("/superadmin/administrations");
 
     return { success: true, message: "Administración actualizada exitosamente" };
-  } catch {
+  } catch (error: unknown) {
+    if (isDuplicateKeyError(error)) {
+      return { success: false, message: "Ya existe otra administración con ese nombre", fields };
+    }
     return {
       success: false,
       message: "No se pudo actualizar la administración",
@@ -212,31 +219,5 @@ export async function toggleAdministrationStatus(id: string): Promise<ActionResp
     };
   } catch {
     return { success: false, message: "No se pudo cambiar el estado" };
-  }
-}
-
-export async function deleteAdministration(id: string): Promise<ActionResponse> {
-  if (!(await requireRole(UserRole.SUPERADMIN))) {
-    return { success: false, message: "No autorizado" };
-  }
-  if (!objectIdSchema.safeParse(id).success) {
-    return { success: false, message: "Administración no encontrada" };
-  }
-
-  try {
-    await connectToDB();
-
-    const administration = await Administration.findOne({ _id: id });
-    if (!administration) {
-      return { success: false, message: "Administración no encontrada" };
-    }
-
-    await Administration.findByIdAndUpdate(id, { deletedAt: new Date() });
-
-    revalidatePath("/superadmin/administrations");
-
-    return { success: true, message: "Administración eliminada exitosamente" };
-  } catch {
-    return { success: false, message: "No se pudo eliminar la administración" };
   }
 }

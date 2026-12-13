@@ -4,10 +4,10 @@ import { emailSchema, phoneSchema } from "./fields";
 export const createAdministrationSchema = zod.object({
   name: zod
     .string()
-    .min(3, { message: "El nombre debe tener al menos 3 caracteres" }),
+    .min(3, { error: "El nombre debe tener al menos 3 caracteres" }),
   address: zod
     .string()
-    .min(5, { message: "La dirección debe tener al menos 5 caracteres" }),
+    .min(5, { error: "La dirección debe tener al menos 5 caracteres" }),
   phone: phoneSchema,
   admins: zod.array(emailSchema).optional().default([]),
 });

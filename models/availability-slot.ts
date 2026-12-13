@@ -18,7 +18,11 @@ const AvailabilitySlotSchema = new Schema<IAvailabilitySlotSchema>(
     space: { type: Schema.Types.ObjectId, ref: "Space", required: true },
     startsAt: { type: Date, required: true },
     endsAt: { type: Date, required: true },
-    basePrice: { type: Number, required: true, min: 0 },
+    basePrice: {
+      type: Number,
+      required: true,
+      validate: { validator: (value: number) => value > 0, message: "basePrice must be positive" },
+    },
     status: {
       type: String,
       enum: Object.values(SlotStatus),

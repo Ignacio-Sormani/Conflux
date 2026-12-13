@@ -4,10 +4,12 @@ import { connectToDB } from "@/lib/database";
 import { User } from "@/models";
 import { UserRole } from "@/lib/enums";
 import bcrypt from "bcryptjs";
+import { AuthError } from "next-auth";
 import { signIn, signOut } from "@/auth";
 import { loginSchema, registerSchema } from "@/lib/validations";
 import { getLoginRedirect } from "@/lib/auth-utils";
 import { getFormFields } from "@/lib/form-fields";
+import { isDuplicateKeyError } from "@/lib/mongo-errors";
 
 import { ActionResponse } from "./types";
 
@@ -53,7 +55,10 @@ export async function register(
     await newUser.save();
 
     return { success: true, message: "Usuario creado exitosamente" };
-  } catch {
+  } catch (error: unknown) {
+    if (isDuplicateKeyError(error)) {
+      return { success: false, message: "El usuario ya existe", fields };
+    }
     return { success: false, message: "No se pudo crear el usuario", fields };
   }
 }
@@ -75,32 +80,32 @@ export async function login(
 
   const { email, password } = validatedFields.data;
 
+  // A proxy redirect after the action's redirect leaves the old URL in the
+  // browser, so the action goes straight to the final page and needs the role.
+  let role: UserRole;
   try {
-    // A proxy redirect after the action's redirect leaves the old URL in the
-    // browser, so the action goes straight to the final page and needs the role.
     await connectToDB();
     const user = await User.findOne({ email })
       .select("role")
       .lean<{ role: UserRole }>();
-
     if (!user) {
       return { success: false, message: "Credenciales incorrectas", fields };
     }
+    role = user.role;
+  } catch {
+    return { success: false, message: "No se pudo iniciar sesión", fields };
+  }
 
-    const redirectTo = getLoginRedirect(user.role, formData.get("callbackUrl"));
+  // On success signIn throws the redirect, which must reach Next.js.
+  try {
+    const redirectTo = getLoginRedirect(role, formData.get("callbackUrl"));
     await signIn("credentials", { email, password, redirectTo });
     return { success: true };
   } catch (error: unknown) {
-    if (
-      error &&
-      typeof error === "object" &&
-      "digest" in error &&
-      typeof error.digest === "string" &&
-      error.digest.includes("NEXT_REDIRECT")
-    ) {
-      throw error;
+    if (error instanceof AuthError) {
+      return { success: false, message: "Credenciales incorrectas", fields };
     }
-    return { success: false, message: "Credenciales incorrectas", fields };
+    throw error;
   }
 }
 

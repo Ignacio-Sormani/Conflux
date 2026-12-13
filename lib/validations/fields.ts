@@ -10,29 +10,29 @@ export const emailSchema = zod
   .string()
   .trim()
   .toLowerCase()
-  .min(1, { message: "El email es requerido" })
-  .email({ message: "El email no es válido" });
+  .min(1, { error: "El email es requerido" })
+  .pipe(zod.email({ error: "El email no es válido" }));
 
 export const passwordSchema = zod
   .string()
-  .min(1, { message: "La contraseña es requerida" })
+  .min(1, { error: "La contraseña es requerida" })
   .min(PASSWORD_MIN_LENGTH, {
-    message: `La contraseña debe tener al menos ${PASSWORD_MIN_LENGTH} caracteres`,
+    error: `La contraseña debe tener al menos ${PASSWORD_MIN_LENGTH} caracteres`,
   })
   .max(PASSWORD_MAX_LENGTH, {
-    message: `La contraseña no puede tener más de ${PASSWORD_MAX_LENGTH} caracteres`,
+    error: `La contraseña no puede tener más de ${PASSWORD_MAX_LENGTH} caracteres`,
   });
 
 function nameSchema(label: string) {
   return zod
     .string()
     .trim()
-    .min(1, { message: `El ${label} es requerido` })
+    .min(1, { error: `El ${label} es requerido` })
     .min(NAME_MIN_LENGTH, {
-      message: `El ${label} debe tener al menos ${NAME_MIN_LENGTH} caracteres`,
+      error: `El ${label} debe tener al menos ${NAME_MIN_LENGTH} caracteres`,
     })
     .max(NAME_MAX_LENGTH, {
-      message: `El ${label} no puede tener más de ${NAME_MAX_LENGTH} caracteres`,
+      error: `El ${label} no puede tener más de ${NAME_MAX_LENGTH} caracteres`,
     });
 }
 
@@ -53,18 +53,58 @@ function isArgentinePhone(value: string): boolean {
 export const phoneSchema = zod
   .string()
   .trim()
-  .min(1, { message: "El teléfono es requerido" })
-  .refine(isArgentinePhone, { message: PHONE_FORMAT_MESSAGE });
+  .min(1, { error: "El teléfono es requerido" })
+  .refine(isArgentinePhone, { error: PHONE_FORMAT_MESSAGE });
 
 export const optionalPhoneSchema = zod
   .string()
   .trim()
-  .refine((value) => value === "" || isArgentinePhone(value), { message: PHONE_FORMAT_MESSAGE })
+  .refine((value) => value === "" || isArgentinePhone(value), { error: PHONE_FORMAT_MESSAGE })
   .transform((value) => value || undefined);
 
 export const objectIdSchema = zod
   .string()
-  .regex(/^[0-9a-f]{24}$/i, { message: "Identificador inválido" });
+  .regex(/^[0-9a-f]{24}$/i, { error: "Identificador inválido" });
+
+export const positiveAmountSchema = zod.coerce
+  .number({ error: "Ingresá un monto válido" })
+  .positive({ error: "El monto debe ser mayor a cero" });
+
+export const positiveIntegerSchema = zod.coerce
+  .number({ error: "Ingresá un número válido" })
+  .int({ error: "Debe ser un número entero" })
+  .positive({ error: "Debe ser mayor a cero" });
+
+export const PACK_DISCOUNT_MAX = 50;
+
+export const packDiscountSchema = zod.coerce
+  .number({ error: "Ingresá un descuento válido" })
+  .min(0, { error: "El descuento no puede ser negativo" })
+  .max(PACK_DISCOUNT_MAX, {
+    error: `El descuento no puede superar el ${PACK_DISCOUNT_MAX}%`,
+  });
+
+export const scoreSchema = zod.coerce
+  .number({ error: "Seleccioná un puntaje" })
+  .int({ error: "Seleccioná un puntaje" })
+  .min(1, { error: "El puntaje va de 1 a 5" })
+  .max(5, { error: "El puntaje va de 1 a 5" });
+
+// A missing field must not coerce to 1970, so the text is required first.
+export const dateTimeSchema = zod
+  .string({ error: "La fecha es requerida" })
+  .min(1, { error: "La fecha es requerida" })
+  .pipe(zod.coerce.date({ error: "Ingresá una fecha válida" }));
+
+const PAGE_SIZE_DEFAULT = 20;
+const PAGE_SIZE_MAX = 100;
+
+// Read from the query string, so invalid values fall back to the defaults
+// instead of failing the page.
+export const paginationSchema = zod.object({
+  page: zod.coerce.number().int().min(1).catch(1),
+  pageSize: zod.coerce.number().int().min(1).max(PAGE_SIZE_MAX).catch(PAGE_SIZE_DEFAULT),
+});
 
 export function getFieldError(schema: zod.ZodType, value: unknown): string | undefined {
   return schema.safeParse(value).error?.issues[0]?.message;
