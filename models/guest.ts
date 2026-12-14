@@ -1,5 +1,6 @@
 import mongoose, { Schema, model, Types, type Model } from "mongoose";
 import { InvitationStatus } from "@/lib/enums";
+import { applyPublisher, type IPublisherMethods } from "@/lib/notifications/publisher";
 import { applySoftDelete } from "@/lib/soft-delete";
 
 // Removing a guest voids the invitation instead of deleting it.
@@ -21,7 +22,9 @@ export interface IGuestSchema {
   updatedAt: Date;
 }
 
-const GuestSchema = new Schema<IGuestSchema>(
+type GuestModel = Model<IGuestSchema, object, IPublisherMethods>;
+
+const GuestSchema = new Schema<IGuestSchema, GuestModel, IPublisherMethods>(
   {
     event: { type: Schema.Types.ObjectId, ref: "Event", required: true },
     firstname: { type: String, required: true },
@@ -60,7 +63,8 @@ GuestSchema.index({ event: 1, email: 1 });
 GuestSchema.index({ deletedAt: 1 });
 
 applySoftDelete(GuestSchema);
+applyPublisher(GuestSchema);
 
 export const Guest =
-  (mongoose.models.Guest as Model<IGuestSchema> | undefined) ??
-  model<IGuestSchema>("Guest", GuestSchema);
+  (mongoose.models.Guest as GuestModel | undefined) ??
+  model<IGuestSchema, GuestModel>("Guest", GuestSchema);

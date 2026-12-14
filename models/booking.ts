@@ -1,5 +1,6 @@
 import mongoose, { Schema, model, Types, type HydratedDocument, type Model } from "mongoose";
 import { BookingStatus } from "@/lib/enums";
+import { applyPublisher, type IPublisherMethods } from "@/lib/notifications/publisher";
 import { applySoftDelete } from "@/lib/soft-delete";
 import { bookingState, type BookingState } from "@/lib/state/booking-state";
 
@@ -20,7 +21,7 @@ export interface IBookingSchema {
 
 // The booking is the context of its lifecycle: each operation is delegated to
 // the state that matches its status.
-export interface IBookingMethods {
+export interface IBookingMethods extends IPublisherMethods {
   confirm(): void;
   cancel(): void;
   cancelOutOfTerm(): void;
@@ -94,6 +95,7 @@ BookingSchema.index({ status: 1, paymentDueAt: 1 });
 BookingSchema.index({ deletedAt: 1 });
 
 applySoftDelete(BookingSchema);
+applyPublisher(BookingSchema);
 
 export const Booking =
   (mongoose.models.Booking as BookingModel | undefined) ??

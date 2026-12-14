@@ -1,5 +1,7 @@
 import mongoose, { Schema, model, Types, type Model } from "mongoose";
 import { NotificationType } from "@/lib/enums";
+import type { Change } from "@/lib/notifications/changes";
+import { describeChange } from "@/lib/notifications/messages";
 import { applySoftDelete } from "@/lib/soft-delete";
 
 export interface INotificationSchema {
@@ -11,6 +13,15 @@ export interface INotificationSchema {
   deletedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
+}
+
+interface NotificationModel extends Model<INotificationSchema> {
+  createNotification(
+    recipientId: Types.ObjectId,
+    type: NotificationType,
+    change: Change,
+    entityId: Types.ObjectId
+  ): Promise<unknown>;
 }
 
 const NotificationSchema = new Schema<INotificationSchema>(
@@ -29,11 +40,23 @@ const NotificationSchema = new Schema<INotificationSchema>(
   { timestamps: true }
 );
 
+// The entity id only builds the text: the notification does not keep it.
+NotificationSchema.statics.createNotification = async function (
+  this: Model<INotificationSchema>,
+  recipientId: Types.ObjectId,
+  type: NotificationType,
+  change: Change,
+  entityId: Types.ObjectId
+) {
+  const { title, message } = await describeChange(change, entityId);
+  return this.create({ user: recipientId, title, message, type });
+};
+
 NotificationSchema.index({ user: 1, read: 1, createdAt: -1 });
 NotificationSchema.index({ deletedAt: 1 });
 
 applySoftDelete(NotificationSchema);
 
 export const Notification =
-  (mongoose.models.Notification as Model<INotificationSchema> | undefined) ??
-  model<INotificationSchema>("Notification", NotificationSchema);
+  (mongoose.models.Notification as NotificationModel | undefined) ??
+  model<INotificationSchema, NotificationModel>("Notification", NotificationSchema);

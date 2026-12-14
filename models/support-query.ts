@@ -1,5 +1,6 @@
 import mongoose, { Schema, model, Types, type Model } from "mongoose";
 import { EscalationReason, SupportQueryStatus } from "@/lib/enums";
+import { applyPublisher, type IPublisherMethods } from "@/lib/notifications/publisher";
 import { applySoftDelete } from "@/lib/soft-delete";
 
 // The escalation, its resolution and the client's rating live in the query
@@ -23,7 +24,9 @@ export interface ISupportQuerySchema {
   updatedAt: Date;
 }
 
-const SupportQuerySchema = new Schema<ISupportQuerySchema>(
+type SupportQueryModel = Model<ISupportQuerySchema, object, IPublisherMethods>;
+
+const SupportQuerySchema = new Schema<ISupportQuerySchema, SupportQueryModel, IPublisherMethods>(
   {
     client: { type: Schema.Types.ObjectId, ref: "User", required: true },
     booking: { type: Schema.Types.ObjectId, ref: "Booking" },
@@ -56,7 +59,8 @@ SupportQuerySchema.index({ status: 1, escalatedAt: 1 });
 SupportQuerySchema.index({ deletedAt: 1 });
 
 applySoftDelete(SupportQuerySchema);
+applyPublisher(SupportQuerySchema);
 
 export const SupportQuery =
-  (mongoose.models.SupportQuery as Model<ISupportQuerySchema> | undefined) ??
-  model<ISupportQuerySchema>("SupportQuery", SupportQuerySchema);
+  (mongoose.models.SupportQuery as SupportQueryModel | undefined) ??
+  model<ISupportQuerySchema, SupportQueryModel>("SupportQuery", SupportQuerySchema);
