@@ -1,18 +1,24 @@
 import { UserRole } from "@/lib/enums";
 
-export function getRoleHomePage(role: UserRole): string {
-  switch (role) {
-    case UserRole.SUPERADMIN:
-      return "/superadmin";
-    case UserRole.ADMIN:
-      return "/admin";
-    case UserRole.CLIENT:
-    default:
-      return "/explore";
-  }
+// root: the routes only that role can open. home: where the role lands.
+const ROLE_ROUTES: Record<UserRole, { root: string; home: string }> = {
+  [UserRole.SUPERADMIN]: { root: "/superadmin", home: "/superadmin" },
+  [UserRole.ADMIN]: { root: "/admin", home: "/admin" },
+  [UserRole.CLIENT]: { root: "/client", home: "/explore" },
+};
+
+export function getRoleHomePage(role: UserRole) {
+  return ROLE_ROUTES[role].home;
 }
 
-const AUTH_PAGES = ["/login", "/register", "/recover"];
+export function getRouteRole(pathname: string) {
+  return Object.values(UserRole).find((role) => {
+    const { root } = ROLE_ROUTES[role];
+    return pathname === root || pathname.startsWith(`${root}/`);
+  });
+}
+
+export const AUTH_PAGES = ["/login", "/register", "/recover", "/activate"];
 
 // The proxy sends the full URL of the protected page. Only its path is kept, so
 // a crafted callbackUrl cannot send the user to another site.
@@ -32,25 +38,12 @@ export function getCallbackPath(callbackUrl: unknown): string | null {
   return `${url.pathname}${url.search}`;
 }
 
-const ROLE_ROOTS: Record<UserRole, string> = {
-  [UserRole.SUPERADMIN]: "/superadmin",
-  [UserRole.ADMIN]: "/admin",
-  [UserRole.CLIENT]: "/client",
-};
-
-function isUnderRoot(pathname: string, root: string): boolean {
-  return pathname === root || pathname.startsWith(`${root}/`);
-}
-
-export function getLoginRedirect(role: UserRole, callbackUrl: unknown): string {
+export function getLoginRedirect(role: UserRole, callbackUrl: unknown) {
   const path = getCallbackPath(callbackUrl);
   if (!path) return getRoleHomePage(role);
 
-  const { pathname } = new URL(path, "http://localhost");
-  const isOtherRoleRoute = Object.entries(ROLE_ROOTS).some(
-    ([routeRole, root]) => routeRole !== role && isUnderRoot(pathname, root)
-  );
-  return isOtherRoleRoute ? getRoleHomePage(role) : path;
+  const routeRole = getRouteRole(new URL(path, "http://localhost").pathname);
+  return routeRole && routeRole !== role ? getRoleHomePage(role) : path;
 }
 
 export function mapUserToAuthData(user: {

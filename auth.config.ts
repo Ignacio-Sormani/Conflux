@@ -1,9 +1,9 @@
-import type { NextAuthConfig, Session } from "next-auth";
-import { User as NextUser } from "next-auth";
-import { JWT } from "next-auth/jwt";
+import { CredentialsSignin, type NextAuthConfig, type Session } from "next-auth";
+import type { JWT } from "next-auth/jwt";
 import { IUserAuth } from "@/lib/types";
 import { UserRole } from "@/lib/enums";
-import { getRoleHomePage } from "@/lib/auth-utils";
+import { AUTH_PAGES, getRoleHomePage, getRouteRole } from "@/lib/auth-utils";
+import { isAccountActive } from "@/lib/account-check";
 
 declare module "next-auth" {
   // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- module augmentation must be an interface
@@ -21,16 +21,26 @@ declare module "@auth/core/jwt" {
   }
 }
 
-// Shared by proxy.ts and auth.ts. It has no database access, so the proxy checks
-// routes from the JWT alone; the Credentials provider, which queries the
-// database, is added in auth.ts.
+// Shared by proxy.ts and auth.ts. The Credentials provider is added in auth.ts;
+// `authorized` only runs in the proxy, on every request.
 export const authConfig = {
   pages: {
     signIn: "/login",
   },
+  // Wrong credentials are an expected outcome, not a failure: one line instead
+  // of the stack trace, without the email, which is personal data.
+  logger: {
+    error(error) {
+      if (error instanceof CredentialsSignin) {
+        console.warn("[auth] Failed sign-in attempt");
+        return;
+      }
+      console.error(error);
+    },
+  },
   providers: [],
   callbacks: {
-    async jwt({ token, user }: { token: JWT; user?: NextUser }): Promise<JWT> {
+    async jwt({ token, user }) {
       if (user?.id) {
         token.id = user.id;
         token.email = user.email;
@@ -41,7 +51,8 @@ export const authConfig = {
       }
       return token;
     },
-    async session({ session, token }: { session: Session; token: JWT }): Promise<Session> {
+    // Typed by hand: the inferred session expects the database adapter's user.
+    async session({ session, token }: { session: Session; token: JWT }) {
       if (token) {
         session.user = {
           id: token.id,
@@ -54,42 +65,25 @@ export const authConfig = {
       }
       return session;
     },
-    authorized({ auth, request }): boolean | Response {
+    // Returning false sends a visitor to the login page. A session whose account
+    // is no longer active, on any page, is ended at /logout.
+    async authorized({ auth, request }) {
       const user = auth?.user;
-      const pathname = request.nextUrl?.pathname || "";
-      const isOnAdminPanel = pathname.startsWith("/admin");
-      const isOnSuperadminPanel = pathname.startsWith("/superadmin");
-      const isOnClientPage = pathname.startsWith("/client");
-      const isOnLoginPage = pathname.startsWith("/login");
-      const isOnRegisterPage = pathname.startsWith("/register");
+      const { pathname } = request.nextUrl;
+      const routeRole = getRouteRole(pathname);
 
-      // Redirect to role home page helper
-      const redirectToRoleHome = () => {
-        if (!user?.role) return false;
-        const roleHome = getRoleHomePage(user.role);
-        return Response.redirect(new URL(roleHome, request.nextUrl));
-      };
+      if (!user?.id || !user.role) return !routeRole;
 
-      // ONLY ADMIN CAN REACH THE ADMIN DASHBOARD
-      if (isOnAdminPanel && user?.role !== UserRole.ADMIN) {
-        return user ? redirectToRoleHome() : false;
+      // On a public page the visitor stays there, now without a session.
+      if (pathname !== "/logout" && !(await isAccountActive(user.id, user.role))) {
+        const logoutUrl = new URL("/logout", request.nextUrl);
+        if (!routeRole) logoutUrl.searchParams.set("next", `${pathname}${request.nextUrl.search}`);
+        return Response.redirect(logoutUrl);
       }
 
-      // ONLY SUPERADMIN CAN REACH THE SUPERADMIN DASHBOARD
-      if (isOnSuperadminPanel && user?.role !== UserRole.SUPERADMIN) {
-        return user ? redirectToRoleHome() : false;
+      if ((routeRole && routeRole !== user.role) || AUTH_PAGES.includes(pathname)) {
+        return Response.redirect(new URL(getRoleHomePage(user.role), request.nextUrl));
       }
-
-      // ONLY CLIENT USERS CAN REACH THE CLIENT PAGE
-      if (isOnClientPage && user?.role !== UserRole.CLIENT) {
-        return user ? redirectToRoleHome() : false;
-      }
-
-      // REDIRECT AUTHENTICATED USERS FROM LOGIN/REGISTER TO THEIR ROLE HOME
-      if ((isOnLoginPage || isOnRegisterPage) && user) {
-        return redirectToRoleHome();
-      }
-
       return true;
     },
   },

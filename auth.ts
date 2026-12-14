@@ -1,4 +1,4 @@
-import NextAuth, { User as NextUser } from "next-auth";
+import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { authConfig } from "@/auth.config";
@@ -7,20 +7,15 @@ import { User } from "@/models";
 import { mapUserToAuthData } from "@/lib/auth-utils";
 import { loginSchema } from "@/lib/validations";
 
-const verifyCredentials = async (
-  email: string,
-  password: string
-): Promise<NextUser | null> => {
+async function verifyCredentials(email: string, password: string) {
   await connectToDB();
 
   const user = await User.findOne({ email });
-  if (!user?.isActive) return null;
-
-  const isPasswordCorrect = await bcrypt.compare(password, user.password);
-  if (!isPasswordCorrect) return null;
+  if (!user?.isActive || !user.password) return null;
+  if (!(await bcrypt.compare(password, user.password))) return null;
 
   return mapUserToAuthData(user);
-};
+}
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
@@ -30,7 +25,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         email: {},
         password: {},
       },
-      async authorize(credentials): Promise<NextUser | null> {
+      async authorize(credentials) {
         const parsed = loginSchema.safeParse(credentials);
         if (!parsed.success) return null;
 

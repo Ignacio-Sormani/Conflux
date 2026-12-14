@@ -5,30 +5,21 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AuthShell } from "@/components/auth-shell";
+import { AuthHeader } from "@/components/auth/auth-header";
+import { FieldError } from "@/components/auth/field-error";
+import { PasswordInput } from "@/components/auth/password-input";
 import Link from "next/link";
-import { Mail, KeyRound, AlertCircle, CheckCircle2, Eye, EyeOff } from "lucide-react";
+import { LogIn, Mail } from "lucide-react";
 import { login } from "@/lib/actions";
 import { emailSchema, getFieldError } from "@/lib/validations";
-import { cn } from "@/lib/utils";
 
 interface LoginErrors {
   email?: string;
   password?: string;
 }
 
-function FieldError({ message }: { message?: string }) {
-  if (!message) return null;
-  return (
-    <div className="flex items-center gap-1.5 rounded-md bg-error-50 px-3 py-2 text-xs text-error-700 animate-in slide-in-from-top-1">
-      <AlertCircle className="size-3.5 shrink-0" />
-      <span>{message}</span>
-    </div>
-  );
-}
-
 const LoginForm = ({ callbackUrl }: { callbackUrl?: string }) => {
   const [state, formAction, isPending] = useActionState(login, null);
-  const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<LoginErrors>({});
   const registerHref = callbackUrl
     ? `/register?callbackUrl=${encodeURIComponent(callbackUrl)}`
@@ -49,19 +40,14 @@ const LoginForm = ({ callbackUrl }: { callbackUrl?: string }) => {
     <AuthShell>
       <form action={formAction} onSubmit={handleSubmit} noValidate className="space-y-6">
         {callbackUrl && <input type="hidden" name="callbackUrl" value={callbackUrl} />}
-        <div className="space-y-2 text-center">
-          <h1 className="font-heading text-2xl font-bold text-neutral-900 sm:text-3xl">
-            Iniciar sesión
-          </h1>
-          <p className="text-sm leading-relaxed text-neutral-600">
-            Ingresá tus credenciales para acceder a tu cuenta
-          </p>
-        </div>
+        <AuthHeader icon={LogIn} title="Iniciar Sesión">
+          Ingresá tus credenciales para acceder a tu cuenta
+        </AuthHeader>
 
         <div className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="email" className="text-sm font-semibold text-neutral-700">
-              Email
+              Dirección de email
             </Label>
             <Input
               id="email"
@@ -73,6 +59,7 @@ const LoginForm = ({ callbackUrl }: { callbackUrl?: string }) => {
               required
               leftIcon={<Mail />}
               inputSize="lg"
+              className="shadow-sm"
               variant={errors.email || hasServerError ? "error" : "default"}
               onChange={() => {
                 if (errors.email) setErrors((prev) => ({ ...prev, email: undefined }));
@@ -93,25 +80,12 @@ const LoginForm = ({ callbackUrl }: { callbackUrl?: string }) => {
                 ¿Olvidaste tu contraseña?
               </Link>
             </div>
-            <Input
+            <PasswordInput
               id="password"
               name="password"
-              type={showPassword ? "text" : "password"}
               placeholder="Ingresá tu contraseña"
               maxLength={128}
               required
-              leftIcon={<KeyRound />}
-              rightIcon={
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="-m-2 p-2 text-neutral-500 transition-colors hover:text-neutral-700 focus:outline-none"
-                  aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-                >
-                  {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                </button>
-              }
-              inputSize="lg"
               variant={errors.password || hasServerError ? "error" : "default"}
               onChange={() => {
                 if (errors.password) setErrors((prev) => ({ ...prev, password: undefined }));
@@ -120,21 +94,7 @@ const LoginForm = ({ callbackUrl }: { callbackUrl?: string }) => {
             <FieldError message={errors.password} />
           </div>
 
-          {state?.message && (
-            <div
-              className={cn(
-                "flex items-center gap-1.5 rounded-md px-3 py-2 text-xs animate-in slide-in-from-top-1",
-                state.success ? "bg-success-50 text-success-700" : "bg-error-50 text-error-700"
-              )}
-            >
-              {state.success ? (
-                <CheckCircle2 className="size-3.5 shrink-0" />
-              ) : (
-                <AlertCircle className="size-3.5 shrink-0" />
-              )}
-              <span>{state.message}</span>
-            </div>
-          )}
+          <FieldError message={state?.message} />
         </div>
 
         <div className="space-y-4 pt-2">
@@ -159,6 +119,15 @@ const LoginForm = ({ callbackUrl }: { callbackUrl?: string }) => {
                 className="font-semibold text-primary-600 transition-colors hover:text-primary-700"
               >
                 Registrate aquí
+              </Link>
+            </div>
+            <div className="text-center text-sm text-neutral-600">
+              ¿Tenés que activar tu cuenta?{" "}
+              <Link
+                href="/activate"
+                className="font-semibold text-primary-600 transition-colors hover:text-primary-700"
+              >
+                Activar cuenta
               </Link>
             </div>
             <div className="text-center">

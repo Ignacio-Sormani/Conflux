@@ -5,6 +5,12 @@ import { CommunicationType, UserRole } from "./enums";
 import bcrypt from "bcryptjs";
 
 async function seed() {
+  const seedPassword = process.env.SEED_PASSWORD;
+  if (!seedPassword) {
+    console.error("Set SEED_PASSWORD in .env before seeding");
+    process.exit(1);
+  }
+
   try {
     await connectToDB();
     console.log("Connected to MongoDB");
@@ -23,19 +29,18 @@ async function seed() {
       address: "123 Main St, City",
       phone: "+541112345678",
       linkedPaymentAccount: "TEST-PAYMENT-ACCOUNT",
+      isActive: true,
     });
 
     console.log("Administration created");
 
-    const hashPassword = async (password: string) => {
-      return bcrypt.hash(password, 10);
-    };
+    const password = await bcrypt.hash(seedPassword, 10);
 
     await User.create({
       firstname: "Alice",
       lastname: "Client",
       email: "alice@example.com",
-      password: await hashPassword("conflux2026"),
+      password,
       role: UserRole.CLIENT,
       isActive: true,
     });
@@ -44,7 +49,7 @@ async function seed() {
       firstname: "Bob",
       lastname: "Admin",
       email: "bob@example.com",
-      password: await hashPassword("conflux2026"),
+      password,
       role: UserRole.ADMIN,
       administration: administration1._id,
       isActive: true,
@@ -54,7 +59,7 @@ async function seed() {
       firstname: "Charlie",
       lastname: "Superadmin",
       email: "charlie@example.com",
-      password: await hashPassword("conflux2026"),
+      password,
       role: UserRole.SUPERADMIN,
       isActive: true,
     });

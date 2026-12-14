@@ -1,13 +1,12 @@
 "use client";
 
-import React, { useState, useEffect, useActionState } from "react";
+import React, { useEffect, useActionState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { createAdministration } from "@/lib/actions/administrations";
 import { useRouter } from "next/navigation";
-import { X, Plus, AlertCircle, CheckCircle2 } from "lucide-react";
+import { AlertCircle, CheckCircle2 } from "lucide-react";
 
 const CreateAdministrationForm = () => {
   const router = useRouter();
@@ -19,19 +18,6 @@ const CreateAdministrationForm = () => {
       router.push("/superadmin/administrations");
     }
   }, [state?.success, router]);
-  const [adminEmail, setAdminEmail] = useState("");
-  const [admins, setAdmins] = useState<string[]>([]);
-
-  const handleAddAdmin = () => {
-    if (adminEmail && !admins.includes(adminEmail)) {
-      setAdmins([...admins, adminEmail]);
-      setAdminEmail("");
-    }
-  };
-
-  const handleRemoveAdmin = (email: string) => {
-    setAdmins(admins.filter((e) => e !== email));
-  };
 
   return (
     <form className="mx-auto w-full max-w-xl rounded-2xl bg-white p-5 ring-1 ring-neutral-200 sm:p-8" action={formAction} noValidate>
@@ -77,58 +63,54 @@ const CreateAdministrationForm = () => {
           />
         </div>
 
-        <div className="grid gap-2">
-          <Label htmlFor="admins">Admins (emails)</Label>
-          <div className="flex gap-2">
+        <div className="grid gap-4 border-t border-neutral-200 pt-6">
+          <div>
+            <h2 className="font-heading text-lg font-semibold text-neutral-900">
+              Administrador designado
+            </h2>
+            <p className="text-sm text-neutral-600">
+              Recibe un correo para activar la cuenta y vincular la cuenta de cobro.
+            </p>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-2">
+              <Label htmlFor="adminFirstname">Nombre</Label>
+              <Input
+                id="adminFirstname"
+                name="adminFirstname"
+                type="text"
+                defaultValue={state?.fields?.adminFirstname}
+                maxLength={100}
+                required
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="adminLastname">Apellido</Label>
+              <Input
+                id="adminLastname"
+                name="adminLastname"
+                type="text"
+                defaultValue={state?.fields?.adminLastname}
+                maxLength={100}
+                required
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-2">
+            <Label htmlFor="adminEmail">Email</Label>
             <Input
               id="adminEmail"
+              name="adminEmail"
               type="email"
-              value={adminEmail}
-              onChange={(e) => setAdminEmail(e.target.value)}
+              defaultValue={state?.fields?.adminEmail}
               placeholder="admin@example.com"
               maxLength={254}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  handleAddAdmin();
-                }
-              }}
+              required
             />
-            <Button type="button" onClick={handleAddAdmin} size="default">
-              <Plus className="h-4 w-4" />
-              <span className="hidden sm:inline">Agregar</span>
-            </Button>
           </div>
-          {admins.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-2">
-              {admins.map((email) => (
-                <Badge
-                  key={email}
-                  variant="outline"
-                  className="gap-1.5 pr-1.5"
-                >
-                  <span className="text-xs">{email}</span>
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveAdmin(email)}
-                    className="rounded-full p-0.5 transition-colors hover:bg-error-100 hover:text-error-600"
-                    aria-label={`Eliminar ${email}`}
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                </Badge>
-              ))}
-            </div>
-          )}
         </div>
-        {admins.map((email, index) => (
-          <input
-            key={index}
-            type="hidden"
-            name={`admins[${index}]`}
-            value={email}
-          />
-        ))}
         {state?.message && (
           <div
             className={`flex items-center gap-2 rounded-lg px-4 py-3 text-sm ${

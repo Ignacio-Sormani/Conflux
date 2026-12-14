@@ -1,5 +1,6 @@
 import mongoose, { Schema, model, type Model } from "mongoose";
 import { applySoftDelete } from "@/lib/soft-delete";
+import { EMAIL_MATCH } from "@/lib/email-match";
 
 export interface IAdministrationSchema {
   name: string;
@@ -37,12 +38,9 @@ const AdministrationSchema = new Schema<IAdministrationSchema>(
     phone: { type: String, required: true },
     email: {
       type: String,
-      match: [
-        /^[\w-.]+@([\w-]+\.)+[\w-]{2,4}$/,
-        "Please enter a valid email address",
-      ],
+      match: EMAIL_MATCH,
     },
-    isActive: { type: Boolean, default: true },
+    isActive: { type: Boolean, default: false },
     linkedPaymentAccount: { type: String },
     deletedAt: { type: Date, default: null },
   },

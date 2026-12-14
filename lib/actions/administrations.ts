@@ -1,84 +1,52 @@
 "use server";
 
-import type { Types } from "mongoose";
+import mongoose from "mongoose";
 import { connectToDB } from "@/lib/database";
 import { Administration, User } from "@/models";
-import { createAdministrationSchema, objectIdSchema } from "@/lib/validations";
+import {
+  createAdministrationSchema,
+  objectIdSchema,
+  updateAdministrationSchema,
+} from "@/lib/validations";
+import { sendEmail } from "@/lib/email";
+import { getVerificationCode } from "@/lib/verification-code";
 import { requireRole } from "@/lib/auth-guard";
 import { UserRole } from "@/lib/enums";
 import { getFormFields } from "@/lib/form-fields";
-import { isDuplicateKeyError } from "@/lib/mongo-errors";
+import { duplicateKeyField, isDuplicateKeyError } from "@/lib/mongo-errors";
 import { revalidatePath } from "next/cache";
 
 import { ActionResponse } from "./types";
 
 const ADMINISTRATION_FIELDS = ["name", "address", "phone"] as const;
+const CREATE_FIELDS = [...ADMINISTRATION_FIELDS, "adminFirstname", "adminLastname", "adminEmail"];
 
-type ResolveAdminsResult =
-  | { success: true; adminIds: Types.ObjectId[] }
-  | { success: false; message: string };
-
-// An administrator belongs to a single administration, so one already linked
-// to another administration cannot be added.
-async function resolveAdminIds(
-  adminEmails: string[],
-  administrationId?: string
-): Promise<ResolveAdminsResult> {
-  if (adminEmails.length === 0) {
-    return { success: true, adminIds: [] };
-  }
-
-  const adminUsers = await User.find({
-    email: { $in: adminEmails },
-    role: UserRole.ADMIN,
-    isActive: true,
-  })
+// Returns the ids of the administrators, or the message explaining why they
+// cannot be linked. An administrator belongs to a single administration.
+async function findAdminIds(emails: string[], administrationId: string) {
+  const admins = await User.find({ email: { $in: emails }, role: UserRole.ADMIN })
     .select("email administration")
     .lean();
-  const foundEmails = adminUsers.map((u) => u.email);
-  const notFoundEmails = adminEmails.filter((e) => !foundEmails.includes(e));
 
-  if (notFoundEmails.length > 0) {
-    return {
-      success: false,
-      message: `No hay administradores activos con los emails: ${notFoundEmails.join(", ")}`,
-    };
+  const missing = emails.filter((email) => !admins.some((admin) => admin.email === email));
+  if (missing.length > 0) {
+    return `No hay administradores con los emails: ${missing.join(", ")}`;
   }
 
-  const linkedElsewhere = adminUsers.filter(
-    (u) => u.administration && u.administration.toString() !== administrationId
+  const linkedElsewhere = admins.filter(
+    (admin) => admin.administration && admin.administration.toString() !== administrationId
   );
   if (linkedElsewhere.length > 0) {
-    return {
-      success: false,
-      message: `Estos administradores ya pertenecen a otra administración: ${linkedElsewhere
-        .map((u) => u.email)
-        .join(", ")}`,
-    };
+    const emailsElsewhere = linkedElsewhere.map((admin) => admin.email).join(", ");
+    return `Estos administradores ya pertenecen a otra administración: ${emailsElsewhere}`;
   }
 
-  return { success: true, adminIds: adminUsers.map((u) => u._id) };
+  return admins.map((admin) => admin._id);
 }
 
-function readFormData(formData: FormData) {
-  const admins: string[] = [];
-  for (const [key, value] of formData.entries()) {
-    if (key.startsWith("admins[") && typeof value === "string" && value) {
-      admins.push(value);
-    }
-  }
-
-  return {
-    fields: getFormFields(formData, ADMINISTRATION_FIELDS),
-    validated: createAdministrationSchema.safeParse({
-      name: formData.get("name"),
-      address: formData.get("address"),
-      phone: formData.get("phone"),
-      admins,
-    }),
-  };
-}
-
+// The administration and its designated administrator are both created
+// inactive: the administrator activates the account from /activate, and the
+// administration becomes active once its payment account is linked.
 export async function createAdministration(
   prevState: unknown,
   formData: FormData
@@ -87,41 +55,59 @@ export async function createAdministration(
     return { success: false, message: "No autorizado" };
   }
 
-  const { fields, validated } = readFormData(formData);
+  const fields = getFormFields(formData, CREATE_FIELDS);
+  const validated = createAdministrationSchema.safeParse(Object.fromEntries(formData));
   if (!validated.success) {
     return { success: false, message: validated.error.issues[0].message, fields };
   }
 
+  const { name, address, phone, adminFirstname, adminLastname, adminEmail } = validated.data;
+
   try {
     await connectToDB();
-    const { name, address, phone, admins: adminEmails } = validated.data;
 
-    const existingAdministration = await Administration.findOne({ name });
-    if (existingAdministration) {
-      return {
-        success: false,
-        message: "Ya existe una administración con ese nombre",
-        fields,
-      };
+    // Both are saved or neither is: an administration never exists without
+    // its designated administrator.
+    const session = await mongoose.startSession();
+    try {
+      await session.withTransaction(async () => {
+        const [administration] = await Administration.create([{ name, address, phone }], {
+          session,
+        });
+        await User.create(
+          [
+            {
+              firstname: adminFirstname,
+              lastname: adminLastname,
+              email: adminEmail,
+              role: UserRole.ADMIN,
+              isActive: false,
+              administration: administration._id,
+            },
+          ],
+          { session }
+        );
+      });
+    } finally {
+      await session.endSession();
     }
 
-    const resolvedAdmins = await resolveAdminIds(adminEmails);
-    if (!resolvedAdmins.success) {
-      return { ...resolvedAdmins, fields };
-    }
-
-    const administration = await Administration.create({ name, address, phone });
-    await User.updateMany(
-      { _id: { $in: resolvedAdmins.adminIds } },
-      { administration: administration._id }
-    );
+    await sendEmail({
+      to: adminEmail,
+      subject: "Activá la cuenta de tu administración",
+      text: `Se dio de alta ${name} en Conflux. Activá tu cuenta en /activate con tu email y el código ${getVerificationCode()}.`,
+    });
 
     revalidatePath("/superadmin/administrations");
 
     return { success: true, message: "Administración creada exitosamente" };
-  } catch (error: unknown) {
-    if (isDuplicateKeyError(error)) {
+  } catch (error) {
+    const field = duplicateKeyField(error);
+    if (field === "name") {
       return { success: false, message: "Ya existe una administración con ese nombre", fields };
+    }
+    if (field === "email") {
+      return { success: false, message: "Ya existe un usuario con ese email", fields };
     }
     return { success: false, message: "No se pudo crear la administración", fields };
   }
@@ -141,46 +127,38 @@ export async function updateAdministration(
   }
   const id = parsedId.data;
 
-  const { fields, validated } = readFormData(formData);
+  const fields = getFormFields(formData, ADMINISTRATION_FIELDS);
+  const validated = updateAdministrationSchema.safeParse({
+    name: formData.get("name"),
+    address: formData.get("address"),
+    phone: formData.get("phone"),
+    admins: formData.getAll("admins"),
+  });
   if (!validated.success) {
     return { success: false, message: validated.error.issues[0].message, fields };
   }
 
+  const { name, address, phone, admins } = validated.data;
+
   try {
     await connectToDB();
-    const { name, address, phone, admins: adminEmails } = validated.data;
 
-    const existingAdministration = await Administration.findOne({
-      name,
-      _id: { $ne: id },
-    });
-    if (existingAdministration) {
-      return {
-        success: false,
-        message: "Ya existe otra administración con ese nombre",
-        fields,
-      };
-    }
-
-    const resolvedAdmins = await resolveAdminIds(adminEmails, id);
-    if (!resolvedAdmins.success) {
-      return { ...resolvedAdmins, fields };
+    const adminIds = await findAdminIds(admins, id);
+    if (typeof adminIds === "string") {
+      return { success: false, message: adminIds, fields };
     }
 
     await Administration.findByIdAndUpdate(id, { name, address, phone });
     await User.updateMany(
-      { administration: id, _id: { $nin: resolvedAdmins.adminIds } },
+      { administration: id, _id: { $nin: adminIds } },
       { $unset: { administration: 1 } }
     );
-    await User.updateMany(
-      { _id: { $in: resolvedAdmins.adminIds } },
-      { administration: id }
-    );
+    await User.updateMany({ _id: { $in: adminIds } }, { administration: id });
 
     revalidatePath("/superadmin/administrations");
 
     return { success: true, message: "Administración actualizada exitosamente" };
-  } catch (error: unknown) {
+  } catch (error) {
     if (isDuplicateKeyError(error)) {
       return { success: false, message: "Ya existe otra administración con ese nombre", fields };
     }
@@ -208,14 +186,20 @@ export async function toggleAdministrationStatus(id: string): Promise<ActionResp
       return { success: false, message: "Administración no encontrada" };
     }
 
-    const newStatus = !administration.isActive;
-    await Administration.findByIdAndUpdate(id, { isActive: newStatus });
+    if (!administration.isActive && !administration.linkedPaymentAccount) {
+      return {
+        success: false,
+        message: "La administración no tiene una cuenta de cobro vinculada: la activa su administrador",
+      };
+    }
+    administration.isActive = !administration.isActive;
+    await administration.save();
 
     revalidatePath("/superadmin/administrations");
 
     return {
       success: true,
-      message: newStatus ? "Administración activada" : "Administración desactivada",
+      message: administration.isActive ? "Administración activada" : "Administración desactivada",
     };
   } catch {
     return { success: false, message: "No se pudo cambiar el estado" };

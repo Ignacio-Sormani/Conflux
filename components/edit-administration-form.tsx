@@ -130,13 +130,8 @@ const EditAdministrationForm = ({ administration }: EditAdministrationFormProps)
             </div>
           )}
         </div>
-        {admins.map((email, index) => (
-          <input
-            key={index}
-            type="hidden"
-            name={`admins[${index}]`}
-            value={email}
-          />
+        {admins.map((email) => (
+          <input key={email} type="hidden" name="admins" value={email} />
         ))}
         {state?.message && (
           <div

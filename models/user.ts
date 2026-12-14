@@ -1,12 +1,14 @@
 import mongoose, { Schema, model, Types, type Model } from "mongoose";
 import { UserRole } from "@/lib/enums";
 import { applySoftDelete } from "@/lib/soft-delete";
+import { EMAIL_MATCH } from "@/lib/email-match";
 
 export interface IUserSchema {
   firstname: string;
   lastname: string;
   email: string;
-  password: string;
+  // A designated administrator has no password until the account is activated.
+  password?: string;
   role: UserRole;
   isActive: boolean;
   emailNotifications: boolean;
@@ -43,19 +45,16 @@ const UserSchema = new Schema<IUserSchema>(
       type: String,
       required: true,
       unique: true,
-      match: [
-        /^[\w-.]+@([\w-]+\.)+[\w-]{2,4}$/,
-        "Please enter a valid email address",
-      ],
+      match: EMAIL_MATCH,
     },
-    password: { type: String, required: true },
+    password: { type: String },
     role: {
       type: String,
       enum: Object.values(UserRole),
       default: UserRole.CLIENT,
       required: true,
     },
-    isActive: { type: Boolean, default: true },
+    isActive: { type: Boolean, default: false },
     emailNotifications: { type: Boolean, default: true },
     phone: { type: String },
     favoriteSpaces: [{ type: Schema.Types.ObjectId, ref: "Space" }],

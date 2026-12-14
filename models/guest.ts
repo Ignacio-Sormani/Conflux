@@ -2,6 +2,7 @@ import mongoose, { Schema, model, Types, type Model } from "mongoose";
 import { InvitationStatus } from "@/lib/enums";
 import { applyPublisher, type IPublisherMethods } from "@/lib/notifications/publisher";
 import { applySoftDelete } from "@/lib/soft-delete";
+import { EMAIL_MATCH } from "@/lib/email-match";
 
 // Removing a guest voids the invitation instead of deleting it.
 export interface IGuestSchema {
@@ -31,10 +32,7 @@ const GuestSchema = new Schema<IGuestSchema, GuestModel, IPublisherMethods>(
     lastname: { type: String, required: true },
     email: {
       type: String,
-      match: [
-        /^[\w-.]+@([\w-]+\.)+[\w-]{2,4}$/,
-        "Please enter a valid email address",
-      ],
+      match: EMAIL_MATCH,
     },
     phone: { type: String },
     description: { type: String },

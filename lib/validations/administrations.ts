@@ -1,7 +1,7 @@
 import { z as zod } from "zod";
-import { emailSchema, phoneSchema } from "./fields";
+import { emailSchema, firstnameSchema, lastnameSchema, phoneSchema } from "./fields";
 
-export const createAdministrationSchema = zod.object({
+const administrationFields = {
   name: zod
     .string()
     .min(3, { error: "El nombre debe tener al menos 3 caracteres" }),
@@ -9,5 +9,16 @@ export const createAdministrationSchema = zod.object({
     .string()
     .min(5, { error: "La dirección debe tener al menos 5 caracteres" }),
   phone: phoneSchema,
+};
+
+export const createAdministrationSchema = zod.object({
+  ...administrationFields,
+  adminFirstname: firstnameSchema,
+  adminLastname: lastnameSchema,
+  adminEmail: emailSchema,
+});
+
+export const updateAdministrationSchema = zod.object({
+  ...administrationFields,
   admins: zod.array(emailSchema).optional().default([]),
 });
