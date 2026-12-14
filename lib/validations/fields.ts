@@ -2,8 +2,7 @@ import { z as zod } from "zod";
 
 export const PASSWORD_MIN_LENGTH = 10;
 export const PASSWORD_MAX_LENGTH = 32;
-const NAME_MIN_LENGTH = 2;
-const NAME_MAX_LENGTH = 100;
+export const TEXT_MAX_LENGTH = 100;
 
 // Stored and looked up in lowercase: the unique index on email is case-sensitive.
 export const emailSchema = zod
@@ -23,21 +22,8 @@ export const passwordSchema = zod
     error: `La contraseña no puede tener más de ${PASSWORD_MAX_LENGTH} caracteres`,
   });
 
-function nameSchema(label: string) {
-  return zod
-    .string()
-    .trim()
-    .min(1, { error: `El ${label} es requerido` })
-    .min(NAME_MIN_LENGTH, {
-      error: `El ${label} debe tener al menos ${NAME_MIN_LENGTH} caracteres`,
-    })
-    .max(NAME_MAX_LENGTH, {
-      error: `El ${label} no puede tener más de ${NAME_MAX_LENGTH} caracteres`,
-    });
-}
-
-export const firstnameSchema = nameSchema("nombre");
-export const lastnameSchema = nameSchema("apellido");
+export const firstnameSchema = requiredTextSchema("El nombre");
+export const lastnameSchema = requiredTextSchema("El apellido");
 
 const PHONE_FORMAT_MESSAGE = "Formato inválido. Ej: +54 11 1234-5678 o 11 12345678";
 
@@ -108,4 +94,29 @@ export const paginationSchema = zod.object({
 
 export function getFieldError(schema: zod.ZodType, value: unknown): string | undefined {
   return schema.safeParse(value).error?.issues[0]?.message;
+}
+
+// A required text with the length limit every stored text has.
+export function requiredTextSchema(label: string, max = TEXT_MAX_LENGTH) {
+  return zod
+    .string()
+    .trim()
+    .min(1, { error: `${label} es requerido` })
+    .max(max, { error: `${label} no puede tener más de ${max} caracteres` });
+}
+
+// The first message of each field, to show it under that field.
+export function fieldErrors(error: zod.ZodError): Record<string, string> {
+  const errors: Record<string, string> = {};
+  for (const issue of error.issues) {
+    const field = String(issue.path[0]);
+    errors[field] ??= issue.message;
+  }
+  return errors;
+}
+
+// The form validates itself before calling its action; the action validates again.
+export function formErrors(schema: zod.ZodType, form: HTMLFormElement): Record<string, string> {
+  const result = schema.safeParse(Object.fromEntries(new FormData(form)));
+  return result.success ? {} : fieldErrors(result.error);
 }

@@ -20,6 +20,11 @@ export interface ISpaceSchema {
   updatedAt: Date;
 }
 
+export type LeanSpace = ISpaceSchema & { _id: Types.ObjectId };
+
+// Names compare without case or accents: "Salón" and "salon" are the same name.
+export const SPACE_NAME_COLLATION = { locale: "es", strength: 1 };
+
 const SpaceSchema = new Schema<ISpaceSchema>(
   {
     administration: {
@@ -47,7 +52,7 @@ const SpaceSchema = new Schema<ISpaceSchema>(
   { timestamps: true }
 );
 
-SpaceSchema.index({ administration: 1 });
+SpaceSchema.index({ administration: 1, name: 1 }, { unique: true, collation: SPACE_NAME_COLLATION });
 SpaceSchema.index({ category: 1 });
 SpaceSchema.index({ city: 1 });
 SpaceSchema.index({ isActive: 1 });
@@ -56,5 +61,4 @@ SpaceSchema.index({ deletedAt: 1 });
 applySoftDelete(SpaceSchema);
 
 export const Space =
-  (mongoose.models.Space as Model<ISpaceSchema> | undefined) ??
-  model<ISpaceSchema>("Space", SpaceSchema);
+  (mongoose.models.Space as Model<ISpaceSchema> | undefined) ?? model<ISpaceSchema>("Space", SpaceSchema);

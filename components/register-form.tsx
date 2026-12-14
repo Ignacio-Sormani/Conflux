@@ -15,6 +15,7 @@ import {
   optionalPhoneSchema,
   PASSWORD_MAX_LENGTH,
   passwordSchema,
+  TEXT_MAX_LENGTH,
 } from "@/lib/validations";
 import { AuthHeader } from "@/components/auth/auth-header";
 import { FieldError } from "@/components/auth/field-error";
@@ -94,7 +95,7 @@ const RegisterForm = ({ callbackUrl }: { callbackUrl?: string }) => {
                 type="text"
                 placeholder="Tu nombre"
                 defaultValue={state?.fields?.firstname}
-                maxLength={100}
+                maxLength={TEXT_MAX_LENGTH}
                 required
                 leftIcon={<User />}
                 onChange={() => clearError("firstname")}
@@ -111,7 +112,7 @@ const RegisterForm = ({ callbackUrl }: { callbackUrl?: string }) => {
                 type="text"
                 placeholder="Tu apellido"
                 defaultValue={state?.fields?.lastname}
-                maxLength={100}
+                maxLength={TEXT_MAX_LENGTH}
                 required
                 leftIcon={<User />}
                 onChange={() => clearError("lastname")}

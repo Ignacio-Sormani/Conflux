@@ -74,6 +74,10 @@ export const authConfig = {
     // Returning false sends a visitor to the login page. A session whose account
     // is no longer active, on any page, is ended at /logout.
     async authorized({ auth, request }) {
+      // A Server Action expects its own response, not a redirect. Each action
+      // checks the session, the account and the role itself.
+      if (request.headers.has("next-action")) return true;
+
       const user = auth?.user;
       const { pathname } = request.nextUrl;
       const routeRole = getRouteRole(pathname);

@@ -213,17 +213,9 @@ export function NotificationsView({ notifications: savedNotifications }: { notif
           {visible.length === 0 ? (
             <div className="p-4">
               {tab === "unread" && notifications.length > 0 ? (
-                <ListEmptyState
-                  icon={CheckCheck}
-                  title="Estás al día"
-                  description="No tenés notificaciones sin leer."
-                />
+                <ListEmptyState icon={CheckCheck} title="No hay notificaciones sin leer." />
               ) : (
-                <ListEmptyState
-                  icon={BellOff}
-                  title="Todavía no tenés notificaciones"
-                  description="Acá vas a ver los avisos sobre la actividad de tu cuenta."
-                />
+                <ListEmptyState icon={BellOff} title="No hay notificaciones." />
               )}
             </div>
           ) : (

@@ -1,7 +1,16 @@
 import { connectToDB } from "@/lib/database";
 import mongoose from "mongoose";
-import { User, Administration, MessageTemplate, Notification } from "@/models";
-import { CommunicationType, NotificationType, UserRole } from "./enums";
+import {
+  User,
+  Administration,
+  AvailabilitySlot,
+  MessageTemplate,
+  Notification,
+  Pack,
+  Service,
+  Space,
+} from "@/models";
+import { CommunicationType, NotificationType, SpaceCategory, UserRole } from "./enums";
 import bcrypt from "bcryptjs";
 
 async function seed() {
@@ -32,7 +41,16 @@ async function seed() {
       isActive: true,
     });
 
-    console.log("Administration created");
+    // Without a linked payment account, so it stays inactive until one of its
+    // administrators links it.
+    const administration2 = await Administration.create({
+      name: "Quintas del Sur",
+      address: "Ruta 34 km 12, Funes",
+      phone: "+543414567890",
+      isActive: false,
+    });
+
+    console.log("Administrations created");
 
     const password = await bcrypt.hash(seedPassword, 10);
 
@@ -55,6 +73,26 @@ async function seed() {
       isActive: true,
     });
 
+    await User.create({
+      firstname: "Ana",
+      lastname: "Admin",
+      email: "ana@example.com",
+      password,
+      role: UserRole.ADMIN,
+      administration: administration1._id,
+      isActive: true,
+    });
+
+    await User.create({
+      firstname: "Dana",
+      lastname: "Admin",
+      email: "dana@example.com",
+      password,
+      role: UserRole.ADMIN,
+      administration: administration2._id,
+      isActive: true,
+    });
+
     const superadmin = await User.create({
       firstname: "Charlie",
       lastname: "Superadmin",
@@ -65,6 +103,37 @@ async function seed() {
     });
 
     console.log("Users created");
+
+    const rosario = { city: "Rosario", province: "Santa Fe" };
+    const [salonImperial] = await Space.create([
+      { administration: administration1._id, name: "Salón Imperial", category: SpaceCategory.SOCIAL, capacity: 200, street: "Av. Pellegrini", number: "1234", ...rosario, description: "Salón de eventos con vista panorámica y terraza privada." },
+      { administration: administration1._id, name: "Terraza del Río", category: SpaceCategory.SOCIAL, capacity: 120, street: "Av. de la Costa", number: "450", ...rosario },
+      { administration: administration1._id, name: "Sala Ejecutiva", category: SpaceCategory.CORPORATE, capacity: 30, street: "Córdoba", number: "1650", ...rosario },
+      { administration: administration1._id, name: "Auditorio Central", category: SpaceCategory.CONFERENCE, capacity: 500, street: "Mitre", number: "830", ...rosario },
+      { administration: administration1._id, name: "Quincho del Parque", category: SpaceCategory.RECREATIONAL, capacity: 60, street: "Av. Belgrano", number: "2100", ...rosario, isActive: false },
+      { administration: administration2._id, name: "Quinta Los Aromos", category: SpaceCategory.RECREATIONAL, capacity: 150, street: "Los Aromos", number: "s/n", city: "Funes", province: "Santa Fe" },
+    ]);
+
+    const daysFromNow = (days: number, hour: number) => {
+      const date = new Date();
+      date.setDate(date.getDate() + days);
+      date.setHours(hour, 0, 0, 0);
+      return date;
+    };
+    await AvailabilitySlot.create([
+      { space: salonImperial._id, startsAt: daysFromNow(10, 12), endsAt: daysFromNow(10, 17), basePrice: 450000 },
+      { space: salonImperial._id, startsAt: daysFromNow(10, 20), endsAt: daysFromNow(11, 2), basePrice: 780000 },
+      { space: salonImperial._id, startsAt: daysFromNow(17, 20), endsAt: daysFromNow(18, 2), basePrice: 820000 },
+    ]);
+
+    const [catering, dj] = await Service.create([
+      { space: salonImperial._id, name: "Catering básico", price: 250000 },
+      { space: salonImperial._id, name: "DJ y sonido", price: 150000 },
+      { space: salonImperial._id, name: "Iluminación", price: 100000 },
+    ]);
+    await Pack.create({ space: salonImperial._id, name: "Pack Fiesta", discount: 10, components: [catering._id, dj._id] });
+
+    console.log("Spaces created");
 
     // Until bookings, support and guests publish real changes, these show the
     // notifications page. The dates are set so the list has an order.

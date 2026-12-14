@@ -18,31 +18,24 @@ export interface Profile {
 
 // The profile of the signed-in user, read from the database rather than from
 // the session, which only carries the name.
-export async function getOwnProfile() {
+export async function getOwnProfile(): Promise<Profile | null> {
   const id = (await auth())?.user?.id;
-  if (!id) return { success: false, message: "No hay una sesión iniciada", data: null };
+  if (!id) return null;
 
-  try {
-    await connectToDB();
-    const user = await User.findOne({ _id: id })
-      .select("firstname lastname email phone emailNotifications role")
-      .lean();
-    if (!user) return { success: false, message: "No se encontró tu cuenta", data: null };
+  await connectToDB();
+  const user = await User.findOne({ _id: id }).select("firstname lastname email phone emailNotifications role").lean();
+  if (!user) return null;
 
-    const subscription = user.role === UserRole.CLIENT ? await findCurrentSubscription(id) : null;
+  const subscription = user.role === UserRole.CLIENT ? await findCurrentSubscription(id) : null;
 
-    const profile: Profile = {
-      id,
-      firstname: user.firstname,
-      lastname: user.lastname,
-      email: user.email,
-      phone: user.phone,
-      emailNotifications: user.emailNotifications,
-      role: user.role,
-      plan: subscription?.plan,
-    };
-    return { success: true, data: profile };
-  } catch {
-    return { success: false, message: "No se pudo cargar tu perfil", data: null };
-  }
+  return {
+    id,
+    firstname: user.firstname,
+    lastname: user.lastname,
+    email: user.email,
+    phone: user.phone,
+    emailNotifications: user.emailNotifications,
+    role: user.role,
+    plan: subscription?.plan,
+  };
 }

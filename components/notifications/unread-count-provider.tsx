@@ -35,7 +35,11 @@ export function UnreadCountProvider({ initialCount, notificationsHref, children 
 
   const refresh = useCallback(async () => {
     const next = await getUnreadNotificationCount();
-    if (next === null) return;
+    // The session is no longer valid: reloading lets the proxy end it.
+    if (next === null) {
+      router.refresh();
+      return;
+    }
 
     const arrived = next > countRef.current;
     countRef.current = next;

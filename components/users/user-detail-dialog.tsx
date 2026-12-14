@@ -12,7 +12,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { UserInitials } from "@/components/user-initials";
-import { PlanBadge, RoleBadge, StatusBadge } from "@/components/users/user-badges";
+import { PlanBadge, RoleBadge } from "@/components/users/user-badges";
+import { StatusBadge } from "@/components/work-screen/status-badge";
 import type { ManagedUser } from "@/lib/data/users";
 import { formatLongDate } from "@/lib/date-format";
 import { SubscriptionStatus, UserRole } from "@/lib/enums";

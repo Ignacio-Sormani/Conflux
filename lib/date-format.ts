@@ -59,6 +59,17 @@ export function formatTime(iso: string): string {
   return timeFormatter.format(new Date(iso));
 }
 
+const dayMonthFormatter = new Intl.DateTimeFormat("es-AR", {
+  day: "2-digit",
+  month: "2-digit",
+  timeZone: TIME_ZONE,
+});
+
+// "12/07 09:00": the start or end of a slot in a table.
+export function formatSlotDateTime(iso: string): string {
+  return `${dayMonthFormatter.format(new Date(iso))} ${formatTime(iso)}`;
+}
+
 export function formatTimeRange(startIso: string, endIso: string): string {
   return `${formatTime(startIso)} a ${formatTime(endIso)}`;
 }

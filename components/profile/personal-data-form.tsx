@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { Mail, Phone, User } from "lucide-react";
+import { FieldError } from "@/components/auth/field-error";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,13 +10,21 @@ import { FormMessage } from "@/components/profile/form-message";
 import { updateProfile } from "@/lib/actions/profile";
 import type { Profile } from "@/lib/data/profile";
 import { UserRole } from "@/lib/enums";
+import { formErrors, profileSchema, TEXT_MAX_LENGTH } from "@/lib/validations";
 
 export function PersonalDataForm({ profile }: { profile: Profile }) {
   const [state, formAction, isPending] = useActionState(updateProfile, null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const isClient = profile.role === UserRole.CLIENT;
 
+  function validateFields(event: React.FormEvent<HTMLFormElement>) {
+    const found = formErrors(profileSchema, event.currentTarget);
+    setErrors(found);
+    if (Object.keys(found).length > 0) event.preventDefault();
+  }
+
   return (
-    <form action={formAction} className="space-y-4">
+    <form action={formAction} onSubmit={validateFields} noValidate className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="firstname" className="text-sm font-semibold text-neutral-700">
@@ -25,11 +34,12 @@ export function PersonalDataForm({ profile }: { profile: Profile }) {
             id="firstname"
             name="firstname"
             defaultValue={state?.fields?.firstname ?? profile.firstname}
-            maxLength={100}
-            required
+            maxLength={TEXT_MAX_LENGTH}
+            variant={errors.firstname ? "error" : "default"}
             leftIcon={<User />}
             inputSize="lg"
           />
+          <FieldError message={errors.firstname} />
         </div>
         <div className="space-y-2">
           <Label htmlFor="lastname" className="text-sm font-semibold text-neutral-700">
@@ -39,11 +49,12 @@ export function PersonalDataForm({ profile }: { profile: Profile }) {
             id="lastname"
             name="lastname"
             defaultValue={state?.fields?.lastname ?? profile.lastname}
-            maxLength={100}
-            required
+            maxLength={TEXT_MAX_LENGTH}
+            variant={errors.lastname ? "error" : "default"}
             leftIcon={<User />}
             inputSize="lg"
           />
+          <FieldError message={errors.lastname} />
         </div>
       </div>
 
@@ -67,9 +78,11 @@ export function PersonalDataForm({ profile }: { profile: Profile }) {
             placeholder="+54 11 1234-5678"
             defaultValue={state?.fields?.phone ?? profile.phone ?? ""}
             maxLength={20}
+            variant={errors.phone ? "error" : "default"}
             leftIcon={<Phone />}
             inputSize="lg"
           />
+          <FieldError message={errors.phone} />
         </div>
       )}
 

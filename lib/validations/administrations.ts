@@ -1,13 +1,9 @@
 import { z as zod } from "zod";
-import { emailSchema, firstnameSchema, lastnameSchema, phoneSchema } from "./fields";
+import { emailSchema, firstnameSchema, lastnameSchema, phoneSchema, requiredTextSchema } from "./fields";
 
 const administrationFields = {
-  name: zod
-    .string()
-    .min(3, { error: "El nombre debe tener al menos 3 caracteres" }),
-  address: zod
-    .string()
-    .min(5, { error: "La dirección debe tener al menos 5 caracteres" }),
+  name: requiredTextSchema("El nombre"),
+  address: requiredTextSchema("La dirección"),
   phone: phoneSchema,
 };
 

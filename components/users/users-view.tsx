@@ -2,26 +2,16 @@
 
 import { useOptimistic, useState, useTransition } from "react";
 import { toast } from "sonner";
-import {
-  ChevronLeft,
-  ChevronRight,
-  Eye,
-  Loader2,
-  Search,
-  Shield,
-  ShieldAlert,
-  UserCheck,
-  UserRound,
-  Users,
-  UserX,
-} from "lucide-react";
-import { ListEmptyState } from "@/components/list-empty-state";
+import { Eye, Search, Shield, ShieldAlert, UserCheck, UserRound, UserX } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { UserInitials } from "@/components/user-initials";
-import { DeactivateUserDialog } from "@/components/users/deactivate-user-dialog";
+import { ActionButton } from "@/components/work-screen/action-button";
+import { ListFooter } from "@/components/work-screen/list-footer";
+import { StatCard } from "@/components/work-screen/stat-card";
+import { StatusBadge } from "@/components/work-screen/status-badge";
 import { PlanBadge, RoleBadge } from "@/components/users/user-badges";
 import { UserDetailDialog } from "@/components/users/user-detail-dialog";
+import { UserStatusDialog } from "@/components/users/user-status-dialog";
 import { toggleUserStatus } from "@/lib/actions/users";
 import type { ManagedUser } from "@/lib/data/users";
 import { formatShortDate } from "@/lib/date-format";
@@ -31,9 +21,10 @@ import { cn } from "@/lib/utils";
 const PAGE_SIZE = 10;
 const ALL = "all";
 
-const ROLE_TABS = [ALL, UserRole.CLIENT, UserRole.ADMIN, UserRole.SUPERADMIN] as const;
-const TAB_LABELS: Record<(typeof ROLE_TABS)[number], string> = {
-  [ALL]: "Todos",
+const ROLE_FILTERS = [ALL, UserRole.CLIENT, UserRole.ADMIN, UserRole.SUPERADMIN] as const;
+type RoleFilter = (typeof ROLE_FILTERS)[number];
+const ROLE_FILTER_LABELS: Record<RoleFilter, string> = {
+  [ALL]: "Todos los roles",
   [UserRole.CLIENT]: "Clientes",
   [UserRole.ADMIN]: "Administradores",
   [UserRole.SUPERADMIN]: "Super Admin",
@@ -46,35 +37,6 @@ function fullName(user: ManagedUser) {
 function matchesSearch(user: ManagedUser, search: string) {
   const needle = search.trim().toLowerCase();
   return fullName(user).toLowerCase().includes(needle) || user.email.includes(needle);
-}
-
-function StatCard({
-  icon: Icon,
-  iconClass,
-  label,
-  value,
-  caption,
-}: {
-  icon: React.ElementType;
-  iconClass: string;
-  label: string;
-  value: number;
-  caption?: string;
-}) {
-  return (
-    <div className="flex items-center gap-3 rounded-2xl bg-white p-4 ring-1 ring-neutral-200">
-      <span className={cn("flex size-11 shrink-0 items-center justify-center rounded-xl", iconClass)}>
-        <Icon className="size-5" />
-      </span>
-      <div className="min-w-0">
-        <p className="text-xs font-medium text-neutral-500">{label}</p>
-        <p className="font-heading text-2xl font-bold tabular-nums text-neutral-900">
-          {value}
-          {caption && <span className="text-sm font-semibold text-neutral-400"> {caption}</span>}
-        </p>
-      </div>
-    </div>
-  );
 }
 
 function UserAvatar({ user }: { user: ManagedUser }) {
@@ -125,69 +87,6 @@ interface RowActionsProps {
   align?: "center" | "end";
 }
 
-type ActionTone = "primary" | "error" | "success";
-
-const ACTION_TONES: Record<ActionTone, { button: string; tooltip: string; dot: string }> = {
-  primary: {
-    button: "hover:bg-primary-50 hover:text-primary-600 hover:ring-primary-200 hover:shadow-primary-500/20",
-    tooltip: "shadow-primary-500/25",
-    dot: "bg-primary-400 shadow-[0_0_6px] shadow-primary-400",
-  },
-  error: {
-    button: "hover:bg-error-50 hover:text-error-600 hover:ring-error-200 hover:shadow-error-500/20",
-    tooltip: "shadow-error-500/25",
-    dot: "bg-error-400 shadow-[0_0_6px] shadow-error-400",
-  },
-  success: {
-    button: "hover:bg-success-50 hover:text-success-600 hover:ring-success-200 hover:shadow-success-500/20",
-    tooltip: "shadow-success-500/25",
-    dot: "bg-success-400 shadow-[0_0_6px] shadow-success-400",
-  },
-};
-
-interface ActionButtonProps {
-  label: string;
-  ariaLabel: string;
-  icon: React.ElementType;
-  tone: ActionTone;
-  pending?: boolean;
-  onClick: () => void;
-}
-
-function ActionButton({ label, ariaLabel, icon: Icon, tone, pending = false, onClick }: ActionButtonProps) {
-  const styles = ACTION_TONES[tone];
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          type="button"
-          aria-label={ariaLabel}
-          aria-busy={pending}
-          disabled={pending}
-          onClick={onClick}
-          className={cn(
-            "group/action flex size-12 items-center justify-center rounded-xl text-neutral-500 ring-1 ring-transparent transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:pointer-events-none md:size-9",
-            styles.button
-          )}
-        >
-          {pending ? (
-            <Loader2 className="size-4 animate-spin text-primary-500" />
-          ) : (
-            <Icon className="size-4 transition-transform duration-200 group-hover/action:scale-110" />
-          )}
-        </button>
-      </TooltipTrigger>
-      <TooltipContent
-        sideOffset={6}
-        className={cn("flex items-center gap-2 py-1.5 pr-3 pl-2.5 ring-1 ring-white/10", styles.tooltip)}
-      >
-        <span className={cn("size-1.5 rounded-full", styles.dot)} />
-        {label}
-      </TooltipContent>
-    </Tooltip>
-  );
-}
-
 function RowActions({ user, onView, onToggle, align = "end" }: RowActionsProps) {
   const name = fullName(user);
   const pending = user.pending ?? false;
@@ -226,12 +125,12 @@ function RowActions({ user, onView, onToggle, align = "end" }: RowActionsProps) 
 }
 
 export function UsersView({ users: savedUsers }: { users: ManagedUser[] }) {
-  const [roleTab, setRoleTab] = useState<(typeof ROLE_TABS)[number]>(ALL);
+  const [roleFilter, setRoleFilter] = useState<RoleFilter>(ALL);
   const [statusFilter, setStatusFilter] = useState(ALL);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const [detailId, setDetailId] = useState<string | null>(null);
-  const [userToDeactivate, setUserToDeactivate] = useState<ManagedUser | null>(null);
+  const [userToConfirm, setUserToConfirm] = useState<ManagedUser | null>(null);
   const [isPending, startTransition] = useTransition();
 
   // The row shows the new status at once; if the server rejects it, it goes back
@@ -245,10 +144,8 @@ export function UsersView({ users: savedUsers }: { users: ManagedUser[] }) {
     if (user.isActive) counts.active++;
     counts[user.role]++;
   }
-  const tabCount = (tab: (typeof ROLE_TABS)[number]) => (tab === ALL ? users.length : counts[tab]);
-
   const filtered = users.filter((user) => {
-    if (roleTab !== ALL && user.role !== roleTab) return false;
+    if (roleFilter !== ALL && user.role !== roleFilter) return false;
     if (statusFilter === "active" && !user.isActive) return false;
     if (statusFilter === "inactive" && user.isActive) return false;
     if (search && !matchesSearch(user, search)) return false;
@@ -262,15 +159,8 @@ export function UsersView({ users: savedUsers }: { users: ManagedUser[] }) {
   // The detail reads the user from the list, so it shows the new status after a change.
   const detailUser = users.find((user) => user.id === detailId) ?? null;
 
-  function clearFilters() {
-    setRoleTab(ALL);
-    setStatusFilter(ALL);
-    setSearch("");
-    setPage(0);
-  }
-
   function changeStatus(user: ManagedUser) {
-    setUserToDeactivate(null);
+    setUserToConfirm(null);
     startTransition(async () => {
       showStatusChange(user.id);
       const result = await toggleUserStatus(user.id);
@@ -282,13 +172,7 @@ export function UsersView({ users: savedUsers }: { users: ManagedUser[] }) {
     });
   }
 
-  function handleToggle(user: ManagedUser) {
-    if (user.isActive) {
-      setUserToDeactivate(user);
-    } else {
-      changeStatus(user);
-    }
-  }
+  const handleToggle = (user: ManagedUser) => setUserToConfirm(user);
 
   const openDetail = (user: ManagedUser) => setDetailId(user.id);
 
@@ -324,44 +208,40 @@ export function UsersView({ users: savedUsers }: { users: ManagedUser[] }) {
         />
       </div>
 
-      <nav aria-label="Filtrar por rol" className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-        <ul className="flex min-w-max gap-1 border-b border-neutral-200">
-          {ROLE_TABS.map((tab) => {
-            const isActive = tab === roleTab;
-            return (
-              <li key={tab}>
-                <button
-                  type="button"
-                  aria-pressed={isActive}
-                  onClick={() => {
-                    setRoleTab(tab);
-                    setPage(0);
-                  }}
-                  className={cn(
-                    "-mb-px flex min-h-12 items-center gap-2 border-b-2 px-3 text-sm font-medium transition-colors md:min-h-10",
-                    isActive
-                      ? "border-primary-500 text-primary-700"
-                      : "border-transparent text-neutral-500 hover:text-neutral-800"
-                  )}
-                >
-                  {TAB_LABELS[tab]}
-                  <span
-                    className={cn(
-                      "rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums",
-                      isActive ? "bg-primary-100 text-primary-700" : "bg-neutral-100 text-neutral-500"
-                    )}
-                  >
-                    {tabCount(tab)}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
-
       <section className="flex flex-1 flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-neutral-200">
-        <div className="grid gap-2 border-b border-neutral-100 p-4 sm:grid-cols-[minmax(0,13rem)_1fr]">
+        <div className="grid gap-2 border-b border-neutral-100 p-4 sm:grid-cols-2 lg:grid-cols-[1fr_minmax(0,13rem)_minmax(0,13rem)]">
+          <label className="relative sm:col-span-2 lg:col-span-1">
+            <span className="sr-only">Buscar por nombre o email</span>
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-neutral-400" />
+            <input
+              type="search"
+              placeholder="Buscar por nombre o email..."
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setPage(0);
+              }}
+              className="h-12 w-full rounded-lg border border-neutral-300 bg-white pr-3 pl-9 text-sm text-neutral-900 outline-none transition-all hover:border-primary-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 md:h-10"
+            />
+          </label>
+          <Select
+            value={roleFilter}
+            onValueChange={(value) => {
+              setRoleFilter(value as RoleFilter);
+              setPage(0);
+            }}
+          >
+            <SelectTrigger aria-label="Filtrar por rol" className="h-12 rounded-lg md:h-10">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {ROLE_FILTERS.map((role) => (
+                <SelectItem key={role} value={role} className="min-h-10">
+                  {ROLE_FILTER_LABELS[role]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <Select
             value={statusFilter}
             onValueChange={(value) => {
@@ -378,40 +258,16 @@ export function UsersView({ users: savedUsers }: { users: ManagedUser[] }) {
               <SelectItem value="inactive" className="min-h-10">Inactivos</SelectItem>
             </SelectContent>
           </Select>
-          <label className="relative">
-            <span className="sr-only">Buscar por nombre o email</span>
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-neutral-400" />
-            <input
-              type="search"
-              placeholder="Buscar por nombre o email"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(0);
-              }}
-              className="h-12 w-full rounded-lg border border-neutral-300 bg-white pr-3 pl-9 text-sm text-neutral-900 outline-none transition-all hover:border-primary-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 md:h-10"
-            />
-          </label>
         </div>
 
         <div className="flex-1">
-        {visible.length === 0 ? (
-          <div className="p-4">
-            <ListEmptyState
-              icon={Users}
-              title="No hay usuarios con esos filtros"
-              description="Probá con otro rol, otro estado u otra búsqueda."
-              onClearFilters={clearFilters}
-            />
-          </div>
-        ) : (
-          <>
             <table className="hidden w-full table-fixed text-sm lg:table">
               <thead className="bg-neutral-50">
                 <tr className="border-b border-neutral-200 text-center text-xs text-neutral-500 [&>th]:px-3 [&>th]:py-3 [&>th]:font-medium [&>th:not(:last-child)]:border-r [&>th:not(:last-child)]:border-neutral-200 [&>th:first-child]:pl-4 [&>th:first-child]:text-left">
                   <th>Usuario</th>
-                  <th className="w-[26%]">Email</th>
+                  <th className="w-[24%]">Email</th>
                   <th className="w-36">Rol</th>
+                  <th className="w-32">Estado</th>
                   <th className="hidden w-56 xl:table-cell">Administración / Plan</th>
                   <th className="hidden w-32 2xl:table-cell">Alta</th>
                   <th className="w-32">Acciones</th>
@@ -437,6 +293,9 @@ export function UsersView({ users: savedUsers }: { users: ManagedUser[] }) {
                     <td className={cn("truncate", user.isActive && "text-neutral-700")}>{user.email}</td>
                     <td>
                       <RoleBadge role={user.role} muted={!user.isActive} />
+                    </td>
+                    <td>
+                      <StatusBadge isActive={user.isActive} />
                     </td>
                     <td className="hidden xl:table-cell">
                       <AffiliationCell user={user} />
@@ -480,6 +339,7 @@ export function UsersView({ users: savedUsers }: { users: ManagedUser[] }) {
                     </div>
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-neutral-500">
                       <RoleBadge role={user.role} muted={!user.isActive} />
+                      <StatusBadge isActive={user.isActive} />
                       {user.subscription && <PlanBadge plan={user.subscription.plan} muted={!user.isActive} />}
                       {user.administration && (
                         <span className="max-w-full truncate">{user.administration.name}</span>
@@ -491,40 +351,16 @@ export function UsersView({ users: savedUsers }: { users: ManagedUser[] }) {
                 </li>
               ))}
             </ul>
-          </>
-        )}
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-neutral-100 px-4 py-3 text-sm text-neutral-600 sm:flex-row sm:items-center sm:justify-between">
-          <p>
-            Mostrando <span className="font-semibold text-neutral-900">{visible.length}</span> de{" "}
-            <span className="font-semibold text-neutral-900">{filtered.length}</span>{" "}
-            {roleTab === ALL ? "usuarios" : TAB_LABELS[roleTab].toLowerCase()}
-          </p>
-          <div className="flex items-center gap-1 self-end sm:self-auto">
-            <button
-              type="button"
-              onClick={() => setPage(currentPage - 1)}
-              disabled={currentPage === 0}
-              aria-label="Página anterior"
-              className="flex size-12 items-center justify-center rounded-lg text-neutral-600 hover:bg-primary-50 hover:text-primary-600 disabled:opacity-30 md:size-9"
-            >
-              <ChevronLeft className="size-4" />
-            </button>
-            <span className="tabular-nums">
-              {currentPage + 1} / {pageCount}
-            </span>
-            <button
-              type="button"
-              onClick={() => setPage(currentPage + 1)}
-              disabled={currentPage >= pageCount - 1}
-              aria-label="Página siguiente"
-              className="flex size-12 items-center justify-center rounded-lg text-neutral-600 hover:bg-primary-50 hover:text-primary-600 disabled:opacity-30 md:size-9"
-            >
-              <ChevronRight className="size-4" />
-            </button>
-          </div>
-        </div>
+        <ListFooter
+          shown={visible.length}
+          total={filtered.length}
+          noun={roleFilter === ALL ? "usuarios" : ROLE_FILTER_LABELS[roleFilter].toLowerCase()}
+          page={currentPage}
+          pageCount={pageCount}
+          onPageChange={setPage}
+        />
       </section>
 
       <UserDetailDialog
@@ -533,11 +369,11 @@ export function UsersView({ users: savedUsers }: { users: ManagedUser[] }) {
         onToggle={handleToggle}
         onClose={() => setDetailId(null)}
       />
-      <DeactivateUserDialog
-        user={userToDeactivate}
+      <UserStatusDialog
+        user={userToConfirm}
         isPending={isPending}
         onConfirm={changeStatus}
-        onClose={() => setUserToDeactivate(null)}
+        onClose={() => setUserToConfirm(null)}
       />
     </div>
   );

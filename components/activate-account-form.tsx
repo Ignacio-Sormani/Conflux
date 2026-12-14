@@ -14,7 +14,7 @@ import { FieldError } from "@/components/auth/field-error";
 import { PasswordInput } from "@/components/auth/password-input";
 import { PasswordRequirements } from "@/components/password-requirements";
 import { activateAccount } from "@/lib/actions";
-import { PASSWORD_MAX_LENGTH } from "@/lib/validations";
+import { activateAccountSchema, formErrors, newPasswordSchema, PASSWORD_MAX_LENGTH } from "@/lib/validations";
 
 interface ActivateAccountFormProps {
   email?: string;
@@ -28,6 +28,14 @@ const ActivateAccountForm = ({ email, justCreated, loginHref }: ActivateAccountF
   const [password, setPassword] = useState("");
   const [passwordRepeat, setPasswordRepeat] = useState("");
   const needsPassword = state?.needsPassword ?? false;
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  function validateFields(event: React.FormEvent<HTMLFormElement>) {
+    const schema = needsPassword ? activateAccountSchema.and(newPasswordSchema) : activateAccountSchema;
+    const found = formErrors(schema, event.currentTarget);
+    setErrors(found);
+    if (Object.keys(found).length > 0) event.preventDefault();
+  }
 
   if (state?.success) {
     return (
@@ -43,7 +51,7 @@ const ActivateAccountForm = ({ email, justCreated, loginHref }: ActivateAccountF
 
   return (
     <AuthShell>
-      <form action={formAction} noValidate className="space-y-6">
+      <form action={formAction} onSubmit={validateFields} noValidate className="space-y-6">
         {needsPassword ? (
           <AuthHeader icon={KeyRound} title="Definí tu Contraseña">
             Es la contraseña con la que vas a ingresar a Conflux
@@ -76,8 +84,8 @@ const ActivateAccountForm = ({ email, justCreated, loginHref }: ActivateAccountF
               leftIcon={<Mail />}
               inputSize="lg"
               className="shadow-sm"
-              required
             />
+            <FieldError message={errors.email} />
           </div>
 
           <div className="space-y-2">
@@ -86,6 +94,7 @@ const ActivateAccountForm = ({ email, justCreated, loginHref }: ActivateAccountF
             </Label>
             <CodeInput value={code} onChange={setCode} disabled={needsPassword || isPending} />
             <input type="hidden" name="code" value={code.join("")} />
+            <FieldError message={errors.code} center />
           </div>
 
           {needsPassword && (
@@ -101,8 +110,8 @@ const ActivateAccountForm = ({ email, justCreated, loginHref }: ActivateAccountF
                   maxLength={PASSWORD_MAX_LENGTH}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  required
                 />
+                <FieldError message={errors.password} />
               </div>
 
               <div className="space-y-2">
@@ -116,8 +125,8 @@ const ActivateAccountForm = ({ email, justCreated, loginHref }: ActivateAccountF
                   maxLength={PASSWORD_MAX_LENGTH}
                   value={passwordRepeat}
                   onChange={(e) => setPasswordRepeat(e.target.value)}
-                  required
                 />
+                <FieldError message={errors.passwordrepeat} />
                 {passwordRepeat && password === passwordRepeat && (
                   <div className="flex items-center gap-1.5 rounded-md bg-success-50 px-3 py-2 text-xs text-success-700 animate-in slide-in-from-top-1">
                     <CheckCircle2 className="size-3.5 shrink-0" />
