@@ -14,8 +14,10 @@ import {
 } from "@/components/ui/sheet";
 import { COMPANY_NAME } from "@/lib/constants";
 import type { UserRole } from "@/lib/enums";
+import { UnreadCountProvider, useUnreadCount } from "@/components/notifications/unread-count-provider";
 import {
   getNavMenu,
+  getNotificationsHref,
   getProfileHref,
   isNavItemActive,
   ROLE_LABELS,
@@ -68,8 +70,11 @@ function NavList({
               <Icon className={cn("size-4", active ? "text-primary-400" : "text-neutral-400")} />
               <span className="flex-1">{item.title}</span>
               {showBadge && (
-                <span className="rounded-full bg-secondary-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                  {unreadCount}
+                <span
+                  aria-label={`${unreadCount} sin leer`}
+                  className="rounded-full bg-secondary-500 px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums"
+                >
+                  {unreadCount > 99 ? "99+" : unreadCount}
                 </span>
               )}
               {active && <span className="h-5 w-1 rounded-full bg-primary-400" />}
@@ -123,14 +128,27 @@ function SidebarContent({ roleLabel, menu, user, unreadCount, withAccountMenu, i
 export function RoleAppShell({
   role,
   user,
+  unreadCount,
   children,
 }: {
   role: UserRole;
   user: AppShellUser;
+  unreadCount: number;
   children: React.ReactNode;
 }) {
   return (
-    <AppShell roleLabel={ROLE_LABELS[role]} menu={getNavMenu(role)} user={user} withAccountMenu>
+    <UnreadCountProvider initialCount={unreadCount} notificationsHref={getNotificationsHref(role)}>
+      <RoleAppShellContent role={role} user={user}>
+        {children}
+      </RoleAppShellContent>
+    </UnreadCountProvider>
+  );
+}
+
+function RoleAppShellContent({ role, user, children }: { role: UserRole; user: AppShellUser; children: React.ReactNode }) {
+  const { count } = useUnreadCount();
+  return (
+    <AppShell roleLabel={ROLE_LABELS[role]} menu={getNavMenu(role)} user={user} unreadCount={count} withAccountMenu>
       {children}
     </AppShell>
   );

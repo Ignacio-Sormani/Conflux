@@ -86,6 +86,11 @@ export function getProfileHref(menu: NavMenu): string | undefined {
   return [...menu.main, ...menu.secondary].find((item) => item.key === "profile")?.href;
 }
 
+export function getNotificationsHref(role: UserRole): string | undefined {
+  const menu = MENUS[role];
+  return [...menu.main, ...menu.secondary].find((item) => item.key === "notifications")?.href;
+}
+
 // Section roots like "/admin" only match exactly, or they would stay active on
 // every page of the role.
 export function isNavItemActive(pathname: string, href: string): boolean {
