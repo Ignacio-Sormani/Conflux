@@ -20,8 +20,8 @@ export function ProfileSection({ icon: Icon, title, description, danger, childre
       <div className="mb-5 flex items-start gap-3">
         <div
           className={cn(
-            "flex size-10 shrink-0 items-center justify-center rounded-full",
-            danger ? "bg-error-50 text-error-600" : "bg-primary-50 text-primary-600"
+            "flex size-11 shrink-0 items-center justify-center rounded-xl",
+            danger ? "bg-error-100 text-error-600" : "bg-primary-100 text-primary-600"
           )}
         >
           <Icon className="size-5" />

@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import { connectToDB } from "@/lib/database";
-import type { UserRole } from "@/lib/enums";
+import { UserRole, type SubscriptionPlan } from "@/lib/enums";
+import { findCurrentSubscription } from "@/lib/plan-access";
 import { User } from "@/models";
 
 export interface Profile {
@@ -11,6 +12,8 @@ export interface Profile {
   phone?: string;
   emailNotifications: boolean;
   role: UserRole;
+  // The plan in force of a client, if any.
+  plan?: SubscriptionPlan;
 }
 
 // The profile of the signed-in user, read from the database rather than from
@@ -26,6 +29,8 @@ export async function getOwnProfile() {
       .lean();
     if (!user) return { success: false, message: "No se encontró tu cuenta", data: null };
 
+    const subscription = user.role === UserRole.CLIENT ? await findCurrentSubscription(id) : null;
+
     const profile: Profile = {
       id,
       firstname: user.firstname,
@@ -34,6 +39,7 @@ export async function getOwnProfile() {
       phone: user.phone,
       emailNotifications: user.emailNotifications,
       role: user.role,
+      plan: subscription?.plan,
     };
     return { success: true, data: profile };
   } catch {

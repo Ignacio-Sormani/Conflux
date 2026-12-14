@@ -50,7 +50,14 @@ export function ChangePasswordForm() {
       <FormMessage state={state} />
 
       <div className="flex justify-end">
-        <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={isPending} loading={isPending}>
+        <Button
+          type="submit"
+          variant="gradient"
+          size="lg"
+          className="w-full sm:w-auto"
+          disabled={isPending}
+          loading={isPending}
+        >
           Cambiar contraseña
         </Button>
       </div>

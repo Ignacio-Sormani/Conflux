@@ -25,21 +25,19 @@ export async function toggleUserStatus(userId: string): Promise<ActionResponse> 
     if (!user) {
       return { success: false, message: "Usuario no encontrado" };
     }
-
-    const newStatus = !user.isActive;
-    if (!newStatus && (await isLastActiveAdmin(userId))) {
+    if (user.role === UserRole.SUPERADMIN) {
+      return { success: false, message: "Las cuentas de Super Admin no se desactivan" };
+    }
+    if (user.isActive && (await isLastActiveAdmin(userId))) {
       return { success: false, message: LAST_ACTIVE_ADMIN_MESSAGE };
     }
 
-    await User.findByIdAndUpdate(userId, { isActive: newStatus });
+    user.isActive = !user.isActive;
+    await user.save();
 
     revalidatePath("/superadmin/users");
-
-    return {
-      success: true,
-      message: newStatus ? "Usuario activado" : "Usuario desactivado",
-    };
+    return { success: true, message: user.isActive ? "Usuario activado" : "Usuario desactivado" };
   } catch {
-    return { success: false, message: "Error al cambiar estado del usuario" };
+    return { success: false, message: "No se pudo cambiar el estado del usuario" };
   }
 }

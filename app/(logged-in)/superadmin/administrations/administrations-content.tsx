@@ -24,6 +24,7 @@ import { MiniStatCard } from "@/components/mini-stat-card";
 import { SearchInput } from "@/components/search-input";
 import { FilterChips, FilterGroup } from "@/components/filter-chips";
 import { ListEmptyState } from "@/components/list-empty-state";
+import { formatShortDate } from "@/lib/date-format";
 import { Pagination } from "@/components/ui/pagination";
 import {
   ListItem,
@@ -239,14 +240,7 @@ export default function AdministrationsContent({
                         icon={Calendar}
                         className="hidden lg:flex"
                       >
-                        {new Date(administration.createdAt).toLocaleDateString(
-                          "es-AR",
-                          {
-                            day: "numeric",
-                            month: "short",
-                            year: "numeric",
-                          }
-                        )}
+                        {formatShortDate(new Date(administration.createdAt).toISOString())}
                       </ListItemDetail>
                     </ListItemDetails>
                   </ListItemInfo>

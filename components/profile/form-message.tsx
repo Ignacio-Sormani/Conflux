@@ -1,15 +1,17 @@
-import { CheckCircle2 } from "lucide-react";
+"use client";
+
+import { useEffect } from "react";
+import { toast } from "sonner";
 import { FieldError } from "@/components/auth/field-error";
 
-// The result of a profile form: green when it worked, red with the reason when not.
-export function FormMessage({ state }: { state: { success: boolean; message?: string } | null }) {
-  if (!state?.message) return null;
-  if (!state.success) return <FieldError message={state.message} />;
+type FormState = { success: boolean; message?: string } | null;
 
-  return (
-    <div className="flex items-center gap-1.5 rounded-md bg-success-50 px-3 py-2 text-xs text-success-700 animate-in slide-in-from-top-1">
-      <CheckCircle2 className="size-3.5 shrink-0" />
-      <span>{state.message}</span>
-    </div>
-  );
+// A failure stays next to the form with its reason; a success is announced in a toast.
+export function FormMessage({ state }: { state: FormState }) {
+  useEffect(() => {
+    if (state?.success && state.message) toast.success(state.message);
+  }, [state]);
+
+  if (!state?.message || state.success) return null;
+  return <FieldError message={state.message} />;
 }

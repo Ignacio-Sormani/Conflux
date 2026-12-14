@@ -1,8 +1,13 @@
+import { AlertCircle } from "lucide-react";
+import { ListEmptyState } from "@/components/list-empty-state";
+import { UsersView } from "@/components/users/users-view";
 import { getUsers } from "@/lib/data/users";
-import UsersContent from "./users-content";
 
 export default async function UsersPage() {
-  const { data } = await getUsers();
+  const { success, data, message } = await getUsers();
+  if (!success) {
+    return <ListEmptyState icon={AlertCircle} title="No pudimos mostrar los usuarios" description={message} />;
+  }
 
-  return <UsersContent data={data || []} />;
+  return <UsersView users={data} />;
 }

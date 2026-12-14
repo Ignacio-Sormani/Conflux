@@ -36,6 +36,13 @@ const longDateFormatter = new Intl.DateTimeFormat("es-AR", {
   timeZone: TIME_ZONE,
 });
 
+const shortDateFormatter = new Intl.DateTimeFormat("es-AR", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: TIME_ZONE,
+});
+
 function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
@@ -58,6 +65,14 @@ export function formatTimeRange(startIso: string, endIso: string): string {
 
 export function formatLongDate(iso: string): string {
   return longDateFormatter.format(new Date(iso));
+}
+
+// Built from parts because each browser writes the short Spanish date its own
+// way ("12 dic 2026", "12 dic. 2026" or "12 de dic. de 2026").
+export function formatShortDate(iso: string): string {
+  const parts = shortDateFormatter.formatToParts(new Date(iso));
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${part("day")} ${part("month").replace(".", "")} ${part("year")}`;
 }
 
 export function formatMonth(monthKey: string): string {

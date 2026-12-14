@@ -76,7 +76,14 @@ export function PersonalDataForm({ profile }: { profile: Profile }) {
       <FormMessage state={state} />
 
       <div className="flex justify-end">
-        <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={isPending} loading={isPending}>
+        <Button
+          type="submit"
+          variant="gradient"
+          size="lg"
+          className="w-full sm:w-auto"
+          disabled={isPending}
+          loading={isPending}
+        >
           Guardar cambios
         </Button>
       </div>

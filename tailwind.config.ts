@@ -240,7 +240,6 @@ const config: Config = {
       transitionTimingFunction: {
         DEFAULT: "cubic-bezier(0.4, 0, 0.2, 1)",
       },
-    },
     keyframes: {
       shimmer: {
         "100%": {
@@ -296,6 +295,7 @@ const config: Config = {
       "slide-in-from-bottom": "slide-in-from-bottom 200ms ease-out",
       "accordion-down": "accordion-down 0.2s ease-out",
       "accordion-up": "accordion-up 0.2s ease-out",
+    },
     },
   },
   plugins: [forms],
