@@ -40,7 +40,7 @@ export const authConfig = {
   },
   providers: [],
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger, session }) {
       if (user?.id) {
         token.id = user.id;
         token.email = user.email;
@@ -48,6 +48,12 @@ export const authConfig = {
         token.lastname = user.lastname;
         token.role = user.role;
         token.isActive = user.isActive;
+      }
+      // After editing the profile the header shows the new name. Only the name
+      // can change this way: role and account status come from the database.
+      if (trigger === "update" && session?.user) {
+        token.firstname = session.user.firstname ?? token.firstname;
+        token.lastname = session.user.lastname ?? token.lastname;
       }
       return token;
     },

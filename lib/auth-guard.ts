@@ -6,8 +6,9 @@ import type { UserRole } from "@/lib/enums";
 // session, the account and the role itself.
 export async function requireRole(...roles: UserRole[]) {
   const sessionUser = (await auth())?.user;
-  if (!sessionUser?.id || !roles.includes(sessionUser.role)) return null;
-  if (!(await isAccountActive(sessionUser.id, sessionUser.role))) return null;
+  const id = sessionUser?.id;
+  if (!sessionUser || !id || !roles.includes(sessionUser.role)) return null;
+  if (!(await isAccountActive(id, sessionUser.role))) return null;
 
-  return sessionUser;
+  return { ...sessionUser, id };
 }

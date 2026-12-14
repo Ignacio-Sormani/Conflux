@@ -17,7 +17,7 @@ async function verifyCredentials(email: string, password: string) {
   return mapUserToAuthData(user);
 }
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
+export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
   ...authConfig,
   providers: [
     Credentials({
