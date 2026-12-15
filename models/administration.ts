@@ -1,12 +1,10 @@
 import mongoose, { Schema, model, type Model } from "mongoose";
 import { applySoftDelete } from "@/lib/soft-delete";
-import { EMAIL_MATCH } from "@/lib/email-match";
 
 export interface IAdministrationSchema {
   name: string;
   address: string;
   phone: string;
-  email?: string;
   isActive: boolean;
   linkedPaymentAccount?: string;
   deletedAt: Date | null;
@@ -19,7 +17,6 @@ export interface IAdministration {
   name: string;
   address: string;
   phone: string;
-  email?: string;
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -36,10 +33,6 @@ const AdministrationSchema = new Schema<IAdministrationSchema>(
     name: { type: String, required: true, unique: true },
     address: { type: String, required: true },
     phone: { type: String, required: true },
-    email: {
-      type: String,
-      match: EMAIL_MATCH,
-    },
     isActive: { type: Boolean, default: false },
     linkedPaymentAccount: { type: String },
     deletedAt: { type: Date, default: null },

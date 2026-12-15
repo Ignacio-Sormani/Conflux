@@ -1,10 +1,15 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import mongoose from "mongoose";
+import { isLastActiveAdmin, LAST_ACTIVE_ADMIN_MESSAGE } from "@/lib/administration-admins";
 import { connectToDB } from "@/lib/database";
 import { Administration, User } from "@/models";
 import {
+  administrationSchema,
   createAdministrationSchema,
+  fieldErrors,
+  newAdministratorSchema,
   objectIdSchema,
   updateAdministrationSchema,
 } from "@/lib/validations";
@@ -204,4 +209,149 @@ export async function toggleAdministrationStatus(id: string): Promise<ActionResp
   } catch {
     return { success: false, message: "No se pudo cambiar el estado" };
   }
+}
+
+const OWN_ADMINISTRATION_PATH = "/admin/administration";
+const DUPLICATE_ADMINISTRATION_NAME = "Ya existe otra administración con ese nombre";
+
+// Mi Administración: the administrator edits the data of their own administration.
+export async function modifyOwnAdministration(prevState: unknown, formData: FormData): Promise<ActionResponse> {
+  const admin = await requireRole(UserRole.ADMIN);
+  if (!admin?.administration) return { success: false, message: "No autorizado" };
+
+  const fields = getFormFields(formData, ADMINISTRATION_FIELDS);
+  const validated = administrationSchema.safeParse(fields);
+  if (!validated.success) {
+    return { success: false, message: "Revisá los campos marcados", errors: fieldErrors(validated.error), fields };
+  }
+
+  try {
+    await connectToDB();
+    const administration = await Administration.findById(admin.administration);
+    if (!administration) return { success: false, message: "No autorizado", fields };
+
+    const nameTaken = await Administration.exists({ name: validated.data.name, _id: { $ne: administration._id } });
+    if (nameTaken) return { success: false, errors: { name: DUPLICATE_ADMINISTRATION_NAME }, fields };
+
+    administration.set(validated.data);
+    await administration.save();
+  } catch (error) {
+    if (isDuplicateKeyError(error)) return { success: false, errors: { name: DUPLICATE_ADMINISTRATION_NAME }, fields };
+    return { success: false, message: "No se pudieron guardar los cambios", fields };
+  }
+
+  revalidatePath(OWN_ADMINISTRATION_PATH);
+  revalidatePath("/superadmin/administrations");
+  return { success: true, message: "Cambios guardados", fields };
+}
+
+// The administration becomes active once its payment account is linked.
+export async function linkPaymentAccount(): Promise<ActionResponse> {
+  const admin = await requireRole(UserRole.ADMIN);
+  if (!admin?.administration) return { success: false, message: "No autorizado" };
+
+  try {
+    await connectToDB();
+    const administration = await Administration.findById(admin.administration);
+    if (!administration) return { success: false, message: "No autorizado" };
+
+    //! Link the account with the Mercado Pago authorization flow and store its token; this mock stores a test authorization
+    administration.linkedPaymentAccount = `MOCK-${randomUUID()}`;
+    administration.isActive = true;
+    await administration.save();
+  } catch {
+    return { success: false, message: "No se pudo vincular la cuenta de cobro" };
+  }
+
+  revalidatePath(OWN_ADMINISTRATION_PATH);
+  revalidatePath("/superadmin/administrations");
+  return { success: true, message: "Cuenta de cobro vinculada" };
+}
+
+const ADMINISTRATOR_FIELDS = ["firstname", "lastname", "email"];
+
+// The new administrator is created inactive and activates the account with the emailed code.
+export async function addAdministrator(prevState: unknown, formData: FormData): Promise<ActionResponse> {
+  const admin = await requireRole(UserRole.ADMIN);
+  if (!admin?.administration) return { success: false, message: "No autorizado" };
+
+  const fields = getFormFields(formData, ADMINISTRATOR_FIELDS);
+  const validated = newAdministratorSchema.safeParse(fields);
+  if (!validated.success) {
+    return { success: false, message: "Revisá los campos marcados", errors: fieldErrors(validated.error), fields };
+  }
+  const { firstname, lastname, email } = validated.data;
+
+  let administrationName: string;
+  try {
+    await connectToDB();
+    const administration = await Administration.findById(admin.administration).select("name").lean();
+    if (!administration) return { success: false, message: "No autorizado", fields };
+    administrationName = administration.name;
+
+    if (await User.exists({ email })) {
+      return { success: false, errors: { email: "Ya existe un usuario con ese email" }, fields };
+    }
+
+    await User.create({
+      firstname,
+      lastname,
+      email,
+      role: UserRole.ADMIN,
+      isActive: false,
+      administration: administration._id,
+    });
+  } catch (error) {
+    if (isDuplicateKeyError(error)) return { success: false, errors: { email: "Ya existe un usuario con ese email" }, fields };
+    return { success: false, message: "No se pudo agregar el administrador", fields };
+  }
+
+  await sendEmail({
+    to: email,
+    subject: "Activá tu cuenta de administrador",
+    text: `Te sumaron como administrador de ${administrationName} en Conflux. Activá tu cuenta en /activate con tu email y el código ${getVerificationCode()}.`,
+  });
+
+  revalidatePath(OWN_ADMINISTRATION_PATH);
+  revalidatePath("/superadmin/users");
+  return { success: true, message: "Administrador agregado" };
+}
+
+// Only the other administrators of the same administration; each one edits their own data in their profile.
+async function changeAdministratorStatus(userId: string, active: boolean): Promise<ActionResponse> {
+  const admin = await requireRole(UserRole.ADMIN);
+  if (!admin?.administration) return { success: false, message: "No autorizado" };
+  if (!objectIdSchema.safeParse(userId).success || userId === admin.id) {
+    return { success: false, message: "Administrador no encontrado" };
+  }
+
+  try {
+    await connectToDB();
+    const user = await User.findOne({ _id: userId, role: UserRole.ADMIN, administration: admin.administration });
+    if (!user) return { success: false, message: "Administrador no encontrado" };
+
+    if (active && !user.password) {
+      return { success: false, message: "Todavía no activó su cuenta con el código que recibió por correo" };
+    }
+    if (!active && (await isLastActiveAdmin(userId))) {
+      return { success: false, message: LAST_ACTIVE_ADMIN_MESSAGE };
+    }
+
+    user.isActive = active;
+    await user.save();
+  } catch {
+    return { success: false, message: "No se pudo cambiar el estado del administrador" };
+  }
+
+  revalidatePath(OWN_ADMINISTRATION_PATH);
+  revalidatePath("/superadmin/users");
+  return { success: true, message: active ? "Administrador activado" : "Administrador desactivado" };
+}
+
+export async function activateAdministrator(userId: string) {
+  return changeAdministratorStatus(userId, true);
+}
+
+export async function deactivateAdministrator(userId: string) {
+  return changeAdministratorStatus(userId, false);
 }

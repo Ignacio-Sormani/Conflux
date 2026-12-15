@@ -35,7 +35,6 @@ export function sanitizeAdministration(doc: LeanAdministration): IAdministration
     name: doc.name,
     address: doc.address,
     phone: doc.phone,
-    email: doc.email,
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
     isActive: doc.isActive,
