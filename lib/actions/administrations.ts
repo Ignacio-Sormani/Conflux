@@ -2,84 +2,83 @@
 
 import { randomUUID } from "node:crypto";
 import mongoose from "mongoose";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { PENDING_ACTIVATION_MESSAGE } from "@/lib/account-check";
+import { ACTIVATION_REQUIREMENTS } from "@/lib/administration-activation";
 import { isLastActiveAdmin, LAST_ACTIVE_ADMIN_MESSAGE } from "@/lib/administration-admins";
+import { requireRole } from "@/lib/auth-guard";
 import { connectToDB } from "@/lib/database";
-import { Administration, User } from "@/models";
+import { sendEmail } from "@/lib/email";
+import { UserRole } from "@/lib/enums";
+import { getFormFields } from "@/lib/form-fields";
+import { duplicateKeyField, isDuplicateKeyError } from "@/lib/mongo-errors";
 import {
   administrationSchema,
   createAdministrationSchema,
   fieldErrors,
   newAdministratorSchema,
   objectIdSchema,
-  updateAdministrationSchema,
 } from "@/lib/validations";
-import { sendEmail } from "@/lib/email";
 import { getVerificationCode } from "@/lib/verification-code";
-import { requireRole } from "@/lib/auth-guard";
-import { UserRole } from "@/lib/enums";
-import { getFormFields } from "@/lib/form-fields";
-import { duplicateKeyField, isDuplicateKeyError } from "@/lib/mongo-errors";
-import { revalidatePath } from "next/cache";
+import { Administration, User } from "@/models";
+import type { ActionResponse } from "./types";
 
-import { ActionResponse } from "./types";
-
-const ADMINISTRATION_FIELDS = ["name", "address", "phone"] as const;
+const UNAUTHORIZED: ActionResponse = { success: false, message: "No autorizado" };
+const ADMINISTRATION_FIELDS = ["name", "address", "phone"];
 const CREATE_FIELDS = [...ADMINISTRATION_FIELDS, "adminFirstname", "adminLastname", "adminEmail"];
+const ADMINISTRATOR_FIELDS = ["firstname", "lastname", "email"];
+const DUPLICATE_ADMINISTRATION_NAME = "Ya existe otra administración con ese nombre";
+const DUPLICATE_EMAIL = "Ya existe un usuario con ese email";
 
-// Returns the ids of the administrators, or the message explaining why they
-// cannot be linked. An administrator belongs to a single administration.
-async function findAdminIds(emails: string[], administrationId: string) {
-  const admins = await User.find({ email: { $in: emails }, role: UserRole.ADMIN })
-    .select("email administration")
-    .lean();
+function revalidateAdministration(administrationId: string) {
+  revalidatePath("/admin/administration");
+  revalidatePath("/superadmin/administrations", "layout");
+  revalidatePath("/superadmin/users");
+  revalidatePath(`/superadmin/administrations/${administrationId}`);
+}
 
-  const missing = emails.filter((email) => !admins.some((admin) => admin.email === email));
-  if (missing.length > 0) {
-    return `No hay administradores con los emails: ${missing.join(", ")}`;
+// The administration a user manages: an administrator, their own; the Super
+// Admin, the one requested.
+async function managedAdministration(requestedId: FormDataEntryValue | null) {
+  const user = await requireRole(UserRole.ADMIN, UserRole.SUPERADMIN);
+  if (!user) return null;
+  if (user.role === UserRole.SUPERADMIN) {
+    const parsed = objectIdSchema.safeParse(requestedId);
+    return parsed.success ? { user, administrationId: parsed.data } : null;
   }
-
-  const linkedElsewhere = admins.filter(
-    (admin) => admin.administration && admin.administration.toString() !== administrationId
-  );
-  if (linkedElsewhere.length > 0) {
-    const emailsElsewhere = linkedElsewhere.map((admin) => admin.email).join(", ");
-    return `Estos administradores ya pertenecen a otra administración: ${emailsElsewhere}`;
-  }
-
-  return admins.map((admin) => admin._id);
+  return user.administration ? { user, administrationId: user.administration } : null;
 }
 
 // The administration and its designated administrator are both created
-// inactive: the administrator activates the account from /activate, and the
-// administration becomes active once its payment account is linked.
-export async function createAdministration(
-  prevState: unknown,
-  formData: FormData
-): Promise<ActionResponse> {
-  if (!(await requireRole(UserRole.SUPERADMIN))) {
-    return { success: false, message: "No autorizado" };
-  }
+// inactive: the administrator activates the account with the emailed code, and
+// the administration becomes active once its payment account is linked.
+export async function createAdministration(prevState: unknown, formData: FormData): Promise<ActionResponse> {
+  if (!(await requireRole(UserRole.SUPERADMIN))) return UNAUTHORIZED;
 
   const fields = getFormFields(formData, CREATE_FIELDS);
-  const validated = createAdministrationSchema.safeParse(Object.fromEntries(formData));
+  const validated = createAdministrationSchema.safeParse(fields);
   if (!validated.success) {
-    return { success: false, message: validated.error.issues[0].message, fields };
+    return { success: false, message: "Revisá los campos marcados", errors: fieldErrors(validated.error), fields };
   }
-
   const { name, address, phone, adminFirstname, adminLastname, adminEmail } = validated.data;
 
+  let administrationId: string;
   try {
     await connectToDB();
+    if (await Administration.exists({ name })) {
+      return { success: false, errors: { name: DUPLICATE_ADMINISTRATION_NAME }, fields };
+    }
+    if (await User.exists({ email: adminEmail })) {
+      return { success: false, errors: { adminEmail: DUPLICATE_EMAIL }, fields };
+    }
 
     // Both are saved or neither is: an administration never exists without
     // its designated administrator.
     const session = await mongoose.startSession();
     try {
-      await session.withTransaction(async () => {
-        const [administration] = await Administration.create([{ name, address, phone }], {
-          session,
-        });
+      administrationId = await session.withTransaction(async () => {
+        const [administration] = await Administration.create([{ name, address, phone }], { session });
         await User.create(
           [
             {
@@ -93,132 +92,32 @@ export async function createAdministration(
           ],
           { session }
         );
+        return administration._id.toString();
       });
     } finally {
       await session.endSession();
     }
-
-    await sendEmail({
-      to: adminEmail,
-      subject: "Activá la cuenta de tu administración",
-      text: `Se dio de alta ${name} en Conflux. Activá tu cuenta en /activate con tu email y el código ${getVerificationCode()}.`,
-    });
-
-    revalidatePath("/superadmin/administrations");
-
-    return { success: true, message: "Administración creada exitosamente" };
   } catch (error) {
     const field = duplicateKeyField(error);
-    if (field === "name") {
-      return { success: false, message: "Ya existe una administración con ese nombre", fields };
-    }
-    if (field === "email") {
-      return { success: false, message: "Ya existe un usuario con ese email", fields };
-    }
+    if (field === "name") return { success: false, errors: { name: DUPLICATE_ADMINISTRATION_NAME }, fields };
+    if (field === "email") return { success: false, errors: { adminEmail: DUPLICATE_EMAIL }, fields };
     return { success: false, message: "No se pudo crear la administración", fields };
   }
-}
 
-export async function updateAdministration(
-  prevState: unknown,
-  formData: FormData
-): Promise<ActionResponse> {
-  if (!(await requireRole(UserRole.SUPERADMIN))) {
-    return { success: false, message: "No autorizado" };
-  }
-
-  const parsedId = objectIdSchema.safeParse(formData.get("id"));
-  if (!parsedId.success) {
-    return { success: false, message: "Administración no encontrada" };
-  }
-  const id = parsedId.data;
-
-  const fields = getFormFields(formData, ADMINISTRATION_FIELDS);
-  const validated = updateAdministrationSchema.safeParse({
-    name: formData.get("name"),
-    address: formData.get("address"),
-    phone: formData.get("phone"),
-    admins: formData.getAll("admins"),
+  await sendEmail({
+    to: adminEmail,
+    subject: "Activá la cuenta de tu administración",
+    text: `Se dio de alta ${name} en Conflux. Activá tu cuenta en /activate con tu email y el código ${getVerificationCode()}.`,
   });
-  if (!validated.success) {
-    return { success: false, message: validated.error.issues[0].message, fields };
-  }
 
-  const { name, address, phone, admins } = validated.data;
-
-  try {
-    await connectToDB();
-
-    const adminIds = await findAdminIds(admins, id);
-    if (typeof adminIds === "string") {
-      return { success: false, message: adminIds, fields };
-    }
-
-    await Administration.findByIdAndUpdate(id, { name, address, phone });
-    await User.updateMany(
-      { administration: id, _id: { $nin: adminIds } },
-      { $unset: { administration: 1 } }
-    );
-    await User.updateMany({ _id: { $in: adminIds } }, { administration: id });
-
-    revalidatePath("/superadmin/administrations");
-
-    return { success: true, message: "Administración actualizada exitosamente" };
-  } catch (error) {
-    if (isDuplicateKeyError(error)) {
-      return { success: false, message: "Ya existe otra administración con ese nombre", fields };
-    }
-    return {
-      success: false,
-      message: "No se pudo actualizar la administración",
-      fields,
-    };
-  }
+  revalidateAdministration(administrationId);
+  redirect(`/superadmin/administrations/${administrationId}?saved=created`);
 }
 
-export async function toggleAdministrationStatus(id: string): Promise<ActionResponse> {
-  if (!(await requireRole(UserRole.SUPERADMIN))) {
-    return { success: false, message: "No autorizado" };
-  }
-  if (!objectIdSchema.safeParse(id).success) {
-    return { success: false, message: "Administración no encontrada" };
-  }
-
-  try {
-    await connectToDB();
-
-    const administration = await Administration.findOne({ _id: id });
-    if (!administration) {
-      return { success: false, message: "Administración no encontrada" };
-    }
-
-    if (!administration.isActive && !administration.linkedPaymentAccount) {
-      return {
-        success: false,
-        message: "La administración no tiene una cuenta de cobro vinculada: la activa su administrador",
-      };
-    }
-    administration.isActive = !administration.isActive;
-    await administration.save();
-
-    revalidatePath("/superadmin/administrations");
-
-    return {
-      success: true,
-      message: administration.isActive ? "Administración activada" : "Administración desactivada",
-    };
-  } catch {
-    return { success: false, message: "No se pudo cambiar el estado" };
-  }
-}
-
-const OWN_ADMINISTRATION_PATH = "/admin/administration";
-const DUPLICATE_ADMINISTRATION_NAME = "Ya existe otra administración con ese nombre";
-
-// Mi Administración: the administrator edits the data of their own administration.
-export async function modifyOwnAdministration(prevState: unknown, formData: FormData): Promise<ActionResponse> {
-  const admin = await requireRole(UserRole.ADMIN);
-  if (!admin?.administration) return { success: false, message: "No autorizado" };
+// The data of the administration: by its administrators (Mi Administración) or by the Super Admin.
+export async function modifyAdministration(prevState: unknown, formData: FormData): Promise<ActionResponse> {
+  const managed = await managedAdministration(formData.get("administrationId"));
+  if (!managed) return UNAUTHORIZED;
 
   const fields = getFormFields(formData, ADMINISTRATION_FIELDS);
   const validated = administrationSchema.safeParse(fields);
@@ -228,8 +127,8 @@ export async function modifyOwnAdministration(prevState: unknown, formData: Form
 
   try {
     await connectToDB();
-    const administration = await Administration.findById(admin.administration);
-    if (!administration) return { success: false, message: "No autorizado", fields };
+    const administration = await Administration.findById(managed.administrationId);
+    if (!administration) return { success: false, message: "Administración no encontrada", fields };
 
     const nameTaken = await Administration.exists({ name: validated.data.name, _id: { $ne: administration._id } });
     if (nameTaken) return { success: false, errors: { name: DUPLICATE_ADMINISTRATION_NAME }, fields };
@@ -241,20 +140,19 @@ export async function modifyOwnAdministration(prevState: unknown, formData: Form
     return { success: false, message: "No se pudieron guardar los cambios", fields };
   }
 
-  revalidatePath(OWN_ADMINISTRATION_PATH);
-  revalidatePath("/superadmin/administrations");
+  revalidateAdministration(managed.administrationId);
   return { success: true, message: "Cambios guardados", fields };
 }
 
 // The administration becomes active once its payment account is linked.
 export async function linkPaymentAccount(): Promise<ActionResponse> {
   const admin = await requireRole(UserRole.ADMIN);
-  if (!admin?.administration) return { success: false, message: "No autorizado" };
+  if (!admin?.administration) return UNAUTHORIZED;
 
   try {
     await connectToDB();
     const administration = await Administration.findById(admin.administration);
-    if (!administration) return { success: false, message: "No autorizado" };
+    if (!administration) return UNAUTHORIZED;
 
     //! Link the account with the Mercado Pago authorization flow and store its token; this mock stores a test authorization
     administration.linkedPaymentAccount = `MOCK-${randomUUID()}`;
@@ -264,17 +162,58 @@ export async function linkPaymentAccount(): Promise<ActionResponse> {
     return { success: false, message: "No se pudo vincular la cuenta de cobro" };
   }
 
-  revalidatePath(OWN_ADMINISTRATION_PATH);
-  revalidatePath("/superadmin/administrations");
+  revalidateAdministration(admin.administration);
   return { success: true, message: "Cuenta de cobro vinculada" };
 }
 
-const ADMINISTRATOR_FIELDS = ["firstname", "lastname", "email"];
+// The Super Admin activates an administration only with an active administrator
+// and its payment account linked; deactivating it hides its spaces.
+async function changeAdministrationStatus(administrationId: string, active: boolean): Promise<ActionResponse> {
+  if (!(await requireRole(UserRole.SUPERADMIN))) return UNAUTHORIZED;
+  if (!objectIdSchema.safeParse(administrationId).success) {
+    return { success: false, message: "Administración no encontrada" };
+  }
+
+  try {
+    await connectToDB();
+    const administration = await Administration.findById(administrationId);
+    if (!administration) return { success: false, message: "Administración no encontrada" };
+
+    if (active) {
+      const hasActiveAdmin = await User.exists({
+        administration: administration._id,
+        role: UserRole.ADMIN,
+        isActive: true,
+        activatedAt: { $ne: null },
+      });
+      if (!administration.linkedPaymentAccount || !hasActiveAdmin) {
+        return { success: false, message: ACTIVATION_REQUIREMENTS };
+      }
+    }
+
+    administration.isActive = active;
+    await administration.save();
+  } catch {
+    return { success: false, message: "No se pudo cambiar el estado de la administración" };
+  }
+
+  revalidateAdministration(administrationId);
+  revalidatePath("/superadmin/spaces", "layout");
+  return { success: true, message: active ? "Administración activada" : "Administración desactivada" };
+}
+
+export async function activateAdministration(administrationId: string) {
+  return changeAdministrationStatus(administrationId, true);
+}
+
+export async function deactivateAdministration(administrationId: string) {
+  return changeAdministrationStatus(administrationId, false);
+}
 
 // The new administrator is created inactive and activates the account with the emailed code.
 export async function addAdministrator(prevState: unknown, formData: FormData): Promise<ActionResponse> {
-  const admin = await requireRole(UserRole.ADMIN);
-  if (!admin?.administration) return { success: false, message: "No autorizado" };
+  const managed = await managedAdministration(formData.get("administrationId"));
+  if (!managed) return UNAUTHORIZED;
 
   const fields = getFormFields(formData, ADMINISTRATOR_FIELDS);
   const validated = newAdministratorSchema.safeParse(fields);
@@ -286,13 +225,11 @@ export async function addAdministrator(prevState: unknown, formData: FormData): 
   let administrationName: string;
   try {
     await connectToDB();
-    const administration = await Administration.findById(admin.administration).select("name").lean();
-    if (!administration) return { success: false, message: "No autorizado", fields };
+    const administration = await Administration.findById(managed.administrationId).select("name").lean();
+    if (!administration) return { success: false, message: "Administración no encontrada", fields };
     administrationName = administration.name;
 
-    if (await User.exists({ email })) {
-      return { success: false, errors: { email: "Ya existe un usuario con ese email" }, fields };
-    }
+    if (await User.exists({ email })) return { success: false, errors: { email: DUPLICATE_EMAIL }, fields };
 
     await User.create({
       firstname,
@@ -303,7 +240,7 @@ export async function addAdministrator(prevState: unknown, formData: FormData): 
       administration: administration._id,
     });
   } catch (error) {
-    if (isDuplicateKeyError(error)) return { success: false, errors: { email: "Ya existe un usuario con ese email" }, fields };
+    if (isDuplicateKeyError(error)) return { success: false, errors: { email: DUPLICATE_EMAIL }, fields };
     return { success: false, message: "No se pudo agregar el administrador", fields };
   }
 
@@ -313,39 +250,42 @@ export async function addAdministrator(prevState: unknown, formData: FormData): 
     text: `Te sumaron como administrador de ${administrationName} en Conflux. Activá tu cuenta en /activate con tu email y el código ${getVerificationCode()}.`,
   });
 
-  revalidatePath(OWN_ADMINISTRATION_PATH);
-  revalidatePath("/superadmin/users");
+  revalidateAdministration(managed.administrationId);
   return { success: true, message: "Administrador agregado" };
 }
 
-// Only the other administrators of the same administration; each one edits their own data in their profile.
+// An administrator changes the other administrators of their administration;
+// the Super Admin, those of any. Nobody changes their data: each one edits
+// them in their own profile.
 async function changeAdministratorStatus(userId: string, active: boolean): Promise<ActionResponse> {
-  const admin = await requireRole(UserRole.ADMIN);
-  if (!admin?.administration) return { success: false, message: "No autorizado" };
-  if (!objectIdSchema.safeParse(userId).success || userId === admin.id) {
+  const user = await requireRole(UserRole.ADMIN, UserRole.SUPERADMIN);
+  const isSuperadmin = user?.role === UserRole.SUPERADMIN;
+  if (!user || (!isSuperadmin && !user.administration)) return UNAUTHORIZED;
+  if (!objectIdSchema.safeParse(userId).success || userId === user.id) {
     return { success: false, message: "Administrador no encontrado" };
   }
 
+  let administrationId: string;
   try {
     await connectToDB();
-    const user = await User.findOne({ _id: userId, role: UserRole.ADMIN, administration: admin.administration });
-    if (!user) return { success: false, message: "Administrador no encontrado" };
+    const admin = await User.findOne({
+      _id: userId,
+      role: UserRole.ADMIN,
+      ...(!isSuperadmin && { administration: user.administration }),
+    });
+    if (!admin?.administration) return { success: false, message: "Administrador no encontrado" };
+    administrationId = admin.administration.toString();
 
-    if (active && !user.activatedAt) {
-      return { success: false, message: PENDING_ACTIVATION_MESSAGE };
-    }
-    if (!active && (await isLastActiveAdmin(userId))) {
-      return { success: false, message: LAST_ACTIVE_ADMIN_MESSAGE };
-    }
+    if (active && !admin.activatedAt) return { success: false, message: PENDING_ACTIVATION_MESSAGE };
+    if (!active && (await isLastActiveAdmin(userId))) return { success: false, message: LAST_ACTIVE_ADMIN_MESSAGE };
 
-    user.isActive = active;
-    await user.save();
+    admin.isActive = active;
+    await admin.save();
   } catch {
     return { success: false, message: "No se pudo cambiar el estado del administrador" };
   }
 
-  revalidatePath(OWN_ADMINISTRATION_PATH);
-  revalidatePath("/superadmin/users");
+  revalidateAdministration(administrationId);
   return { success: true, message: active ? "Administrador activado" : "Administrador desactivado" };
 }
 

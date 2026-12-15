@@ -2,9 +2,9 @@ import { AdministrationDataForm } from "@/components/administration/administrati
 import { AdministratorsCard } from "@/components/administration/administrators-card";
 import { PaymentAccountCard } from "@/components/administration/payment-account-card";
 import { StatusBadge } from "@/components/work-screen/status-badge";
-import type { OwnAdministration } from "@/lib/data/administrations";
+import type { AdministrationDetail } from "@/lib/data/administrations";
 
-export function MyAdministrationView({ administration }: { administration: OwnAdministration }) {
+export function MyAdministrationView({ administration }: { administration: AdministrationDetail }) {
   return (
     <div className="space-y-5 md:space-y-6">
       <div className="flex flex-wrap items-center gap-3">

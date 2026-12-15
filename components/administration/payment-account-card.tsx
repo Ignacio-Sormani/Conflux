@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { SectionCard } from "@/components/work-screen/section-card";
 import { linkPaymentAccount } from "@/lib/actions/administrations";
 
-export function PaymentAccountCard({ isLinked }: { isLinked: boolean }) {
+// Only the administrators of the administration link its account; the Super Admin sees whether it is linked.
+export function PaymentAccountCard({ isLinked, canLink = true }: { isLinked: boolean; canLink?: boolean }) {
   const [isLinking, startLinking] = useTransition();
 
   function link() {
@@ -28,6 +29,8 @@ export function PaymentAccountCard({ isLinked }: { isLinked: boolean }) {
           <CircleCheck className="size-4 shrink-0" />
           Cuenta vinculada
         </p>
+      ) : !canLink ? (
+        <p className="text-sm text-neutral-600">Sin vincular. La vinculan los administradores de la administración.</p>
       ) : (
         <div className="space-y-4">
           <p className="text-sm text-neutral-600">

@@ -7,7 +7,7 @@ const administrationFields = {
   phone: phoneSchema,
 };
 
-// The data an administrator edits in Mi Administración.
+// The data of an administration, edited by its administrators or by the Super Admin.
 export const administrationSchema = zod.object(administrationFields);
 
 export const newAdministratorSchema = zod.object({
@@ -21,9 +21,4 @@ export const createAdministrationSchema = zod.object({
   adminFirstname: firstnameSchema,
   adminLastname: lastnameSchema,
   adminEmail: emailSchema,
-});
-
-export const updateAdministrationSchema = zod.object({
-  ...administrationFields,
-  admins: zod.array(emailSchema).optional().default([]),
 });

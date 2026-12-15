@@ -37,14 +37,22 @@ function formatRating(value: number) {
   return value.toLocaleString("es-AR", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 }
 
-export function SpaceDetail({ space }: { space: SpaceDetailData }) {
+interface SpaceDetailProps {
+  space: SpaceDetailData;
+  // The Super Admin moderates the space: read only, with its administration, and
+  // only its status can change.
+  moderation?: { administration: { name: string; isActive: boolean } };
+}
+
+export function SpaceDetail({ space, moderation }: SpaceDetailProps) {
   const detailHref = `/admin/spaces/${space.id}`;
   const editHref = `${detailHref}/edit`;
+  const sectionEdit = (panel: string) => !moderation && <SectionEditButton href={`${detailHref}/${panel}`} />;
 
   return (
     <div className="space-y-5 md:space-y-6">
       <Link
-        href="/admin/spaces"
+        href={moderation ? "/superadmin/spaces" : "/admin/spaces"}
         className="inline-flex min-h-12 items-center gap-1.5 text-sm font-medium text-neutral-600 hover:text-primary-600 md:min-h-8"
       >
         <ArrowLeft className="size-4" />
@@ -54,17 +62,27 @@ export function SpaceDetail({ space }: { space: SpaceDetailData }) {
       <header className="flex flex-col gap-4 rounded-2xl bg-white p-5 ring-1 ring-neutral-200 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div className="min-w-0 space-y-1.5">
           <h1 className="truncate font-heading text-2xl font-bold text-neutral-900">{space.name}</h1>
-          <p className="flex items-center gap-2 text-sm text-neutral-600">
-            Estado: <StatusBadge isActive={space.isActive} />
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-neutral-600">
+            <span className="flex items-center gap-2">
+              Estado: <StatusBadge isActive={space.isActive} />
+            </span>
+            {moderation && (
+              <span className="flex items-center gap-2">
+                Administración: <span className="font-medium text-neutral-900">{moderation.administration.name}</span>
+                <StatusBadge isActive={moderation.administration.isActive} feminine />
+              </span>
+            )}
           </p>
         </div>
         <div className="flex gap-2">
-          <Button asChild variant="outline">
-            <Link href={editHref}>
-              <Pencil className="size-4" />
-              Editar
-            </Link>
-          </Button>
+          {!moderation && (
+            <Button asChild variant="outline">
+              <Link href={editHref}>
+                <Pencil className="size-4" />
+                Editar
+              </Link>
+            </Button>
+          )}
           <SpaceStatusButton space={{ id: space.id, name: space.name, isActive: space.isActive }} />
         </div>
       </header>
@@ -81,7 +99,7 @@ export function SpaceDetail({ space }: { space: SpaceDetailData }) {
         </dl>
       </SectionCard>
 
-      <SectionCard icon={ImageIcon} title="Imágenes" aside={<SectionEditButton href={`${detailHref}/images`} />}>
+      <SectionCard icon={ImageIcon} title="Imágenes" aside={sectionEdit("images")}>
         <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
           {space.images.map((image, index) => (
             <li key={image.id} className="relative">
@@ -104,7 +122,7 @@ export function SpaceDetail({ space }: { space: SpaceDetailData }) {
       <SectionCard
         icon={CalendarClock}
         title="Disponibilidad y precios"
-        aside={<SectionEditButton href={`${detailHref}/availability`} />}
+        aside={sectionEdit("availability")}
       >
         <div className="overflow-x-auto">
           <table className={TABLE}>
@@ -134,7 +152,7 @@ export function SpaceDetail({ space }: { space: SpaceDetailData }) {
         </div>
       </SectionCard>
 
-      <SectionCard icon={Layers} title="Servicios" aside={<SectionEditButton href={`${detailHref}/services`} />}>
+      <SectionCard icon={Layers} title="Servicios" aside={sectionEdit("services")}>
         <div className="overflow-x-auto">
           <table className={TABLE}>
             <thead className="border-b border-neutral-200">

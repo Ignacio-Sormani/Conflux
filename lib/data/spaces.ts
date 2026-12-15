@@ -256,7 +256,11 @@ function shortName(user?: { firstname: string; lastname: string }) {
 export async function getSpaceDetail(spaceId: string): Promise<SpaceDetail | null> {
   const space = await findOwnSpace(spaceId);
   if (!space) return null;
+  return buildSpaceDetail(space);
+}
 
+// The same detail for the administrator and, read only, for the Super Admin.
+async function buildSpaceDetail(space: LeanSpace): Promise<SpaceDetail> {
   const [slots, services, packs, ratings] = await Promise.all([
     AvailabilitySlot.find({ space: space._id }).sort({ startsAt: 1 }).lean(),
     Service.find({ space: space._id }).collation({ locale: "es" }).sort({ name: 1 }).lean(),
@@ -317,5 +321,85 @@ export async function getSpaceDetail(spaceId: string): Promise<SpaceDetail | nul
       comment: rating.comment,
       createdAt: rating.createdAt.toISOString(),
     })),
+  };
+}
+
+export interface PlatformSpaceFilters extends SpaceFilters {
+  administration?: string;
+}
+
+export interface PlatformSpaceListItem extends SpaceListItem {
+  administration: { id: string; name: string };
+}
+
+export interface PlatformSpaces {
+  spaces: PlatformSpaceListItem[];
+  // Of the whole platform, not of the filtered list.
+  counts: { total: number; active: number; inactive: number };
+  administrations: { id: string; name: string }[];
+}
+
+export interface PlatformSpaceDetail extends SpaceDetail {
+  administration: { name: string; isActive: boolean };
+}
+
+type LeanSpaceWithAdministration = Omit<LeanSpace, "administration"> & {
+  administration: { _id: Types.ObjectId; name: string; isActive: boolean };
+};
+
+// The Super Admin sees the spaces of every administration and moderates them.
+export async function getPlatformSpaces({
+  name,
+  category,
+  isActive,
+  administration,
+}: PlatformSpaceFilters): Promise<PlatformSpaces> {
+  const superadmin = await requireRole(UserRole.SUPERADMIN);
+  if (!superadmin) return { spaces: [], counts: { total: 0, active: 0, inactive: 0 }, administrations: [] };
+
+  await connectToDB();
+  const [spaces, total, active, administrations] = await Promise.all([
+    Space.find({
+      ...(name && { name: { $regex: accentInsensitive(name), $options: "i" } }),
+      ...(category && { category }),
+      ...(isActive !== undefined && { isActive }),
+      ...(administration && { administration }),
+    })
+      .populate("administration", "name isActive")
+      .collation({ locale: "es" })
+      .sort({ name: 1 })
+      .lean<LeanSpaceWithAdministration[]>(),
+    Space.countDocuments(),
+    Space.countDocuments({ isActive: true }),
+    Administration.find().select("name").collation({ locale: "es" }).sort({ name: 1 }).lean(),
+  ]);
+
+  return {
+    spaces: spaces.map((space) => ({
+      id: space._id.toString(),
+      name: space.name,
+      category: space.category,
+      capacity: space.capacity,
+      isActive: space.isActive,
+      administration: { id: space.administration._id.toString(), name: space.administration.name },
+    })),
+    counts: { total, active, inactive: total - active },
+    administrations: administrations.map((item) => ({ id: item._id.toString(), name: item.name })),
+  };
+}
+
+export async function getPlatformSpaceDetail(spaceId: string): Promise<PlatformSpaceDetail | null> {
+  const superadmin = await requireRole(UserRole.SUPERADMIN);
+  if (!superadmin) return null;
+
+  await connectToDB();
+  const space = await Space.findById(spaceId).lean<LeanSpace>();
+  if (!space) return null;
+  const administration = await Administration.findById(space.administration).select("name isActive").lean();
+  if (!administration) return null;
+
+  return {
+    ...(await buildSpaceDetail(space)),
+    administration: { name: administration.name, isActive: administration.isActive },
   };
 }

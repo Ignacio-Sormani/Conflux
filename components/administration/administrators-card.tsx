@@ -27,7 +27,8 @@ import { cn } from "@/lib/utils";
 
 type AdminRow = AdministrationAdmin & { pending?: boolean };
 
-function AddAdministratorForm({ onClose }: { onClose: () => void }) {
+// The Super Admin names the administration it adds the administrator to; an administrator adds to their own.
+function AddAdministratorForm({ administrationId, onClose }: { administrationId?: string; onClose: () => void }) {
   const [state, formAction, isPending] = useActionState(addAdministrator, null);
   const [clientErrors, setClientErrors] = useState<Record<string, string>>({});
   const errors = { ...state?.errors, ...clientErrors };
@@ -48,6 +49,7 @@ function AddAdministratorForm({ onClose }: { onClose: () => void }) {
   return (
     <InlineFormCard icon={UserPlus} title="Agregar administrador">
       <form action={formAction} onSubmit={validateFields} noValidate className="space-y-4">
+        {administrationId && <input type="hidden" name="administrationId" value={administrationId} />}
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField id="firstname" label="Nombre" required error={errors.firstname}>
             <Input {...fieldProps("firstname", errors, value("firstname"))} maxLength={TEXT_MAX_LENGTH} inputSize="lg" />
@@ -88,7 +90,13 @@ function AdminName({ admin }: { admin: AdminRow }) {
   );
 }
 
-export function AdministratorsCard({ admins: savedAdmins }: { admins: AdministrationAdmin[] }) {
+interface AdministratorsCardProps {
+  admins: AdministrationAdmin[];
+  // Set when the Super Admin manages the administrators of an administration.
+  administrationId?: string;
+}
+
+export function AdministratorsCard({ admins: savedAdmins, administrationId }: AdministratorsCardProps) {
   const [isAdding, setIsAdding] = useState(false);
   const [adminToConfirm, setAdminToConfirm] = useState<AdministrationAdmin | null>(null);
   const [isChanging, startChanging] = useTransition();
@@ -193,7 +201,7 @@ export function AdministratorsCard({ admins: savedAdmins }: { admins: Administra
         </ul>
       </PanelCard>
 
-      {isAdding && <AddAdministratorForm onClose={() => setIsAdding(false)} />}
+      {isAdding && <AddAdministratorForm administrationId={administrationId} onClose={() => setIsAdding(false)} />}
 
       <AdministratorStatusDialog
         admin={adminToConfirm}

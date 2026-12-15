@@ -7,12 +7,18 @@ import { FormField, fieldProps } from "@/components/space-management/form-field"
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SectionCard } from "@/components/work-screen/section-card";
-import { modifyOwnAdministration } from "@/lib/actions/administrations";
-import type { OwnAdministration } from "@/lib/data/administrations";
+import { modifyAdministration } from "@/lib/actions/administrations";
+import type { AdministrationDetail } from "@/lib/data/administrations";
 import { administrationSchema, formErrors, TEXT_MAX_LENGTH } from "@/lib/validations";
 
-export function AdministrationDataForm({ administration }: { administration: OwnAdministration }) {
-  const [state, formAction, isPending] = useActionState(modifyOwnAdministration, null);
+interface AdministrationDataFormProps {
+  administration: AdministrationDetail;
+  // The Super Admin names the administration it edits; an administrator edits their own.
+  bySuperadmin?: boolean;
+}
+
+export function AdministrationDataForm({ administration, bySuperadmin = false }: AdministrationDataFormProps) {
+  const [state, formAction, isPending] = useActionState(modifyAdministration, null);
   const [clientErrors, setClientErrors] = useState<Record<string, string>>({});
   const errors = { ...state?.errors, ...clientErrors };
   const value = (field: "name" | "address" | "phone") => state?.fields?.[field] ?? administration[field];
@@ -26,6 +32,7 @@ export function AdministrationDataForm({ administration }: { administration: Own
   return (
     <SectionCard icon={Building2} title="Datos de la administración">
       <form action={formAction} onSubmit={validateFields} noValidate className="space-y-4">
+        {bySuperadmin && <input type="hidden" name="administrationId" value={administration.id} />}
         <FormField id="name" label="Nombre" required error={errors.name}>
           <Input {...fieldProps("name", errors, value("name"))} maxLength={TEXT_MAX_LENGTH} inputSize="lg" />
         </FormField>

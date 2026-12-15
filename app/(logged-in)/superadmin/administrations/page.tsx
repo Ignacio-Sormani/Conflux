@@ -1,8 +1,7 @@
+import { PlatformAdministrationsView } from "@/components/administration/platform-administrations-view";
 import { getAdministrations } from "@/lib/data/administrations";
-import AdministrationsContent from "./administrations-content";
 
-export default async function AdministrationsPage() {
-  const { data } = await getAdministrations();
-
-  return <AdministrationsContent data={data || []} />;
+export default async function SuperadminAdministrationsPage() {
+  const administrations = await getAdministrations();
+  return <PlatformAdministrationsView administrations={administrations} />;
 }

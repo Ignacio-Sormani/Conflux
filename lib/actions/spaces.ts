@@ -54,7 +54,7 @@ async function nameTaken(administrationId: Types.ObjectId, name: string, exclude
 function revalidateSpace(spaceId: string) {
   revalidatePath("/admin/spaces");
   revalidatePath(`/admin/spaces/${spaceId}`, "layout");
-  revalidatePath("/superadmin/spaces");
+  revalidatePath("/superadmin/spaces", "layout");
 }
 
 async function ownsSpace(administrationId: string, spaceId: Types.ObjectId | string) {
@@ -133,14 +133,17 @@ export async function modifySpace(prevState: unknown, formData: FormData): Promi
   redirect(`/admin/spaces/${spaceId}?saved=${formData.get("created") === "1" ? "created" : "modified"}`);
 }
 
+// An administrator changes the spaces of their administration; the Super Admin
+// moderates the spaces of every administration.
 async function changeSpaceStatus(spaceId: string, active: boolean): Promise<ActionResponse> {
-  const admin = await requireRole(UserRole.ADMIN);
-  if (!admin?.administration) return { success: false, message: "No autorizado" };
+  const user = await requireRole(UserRole.ADMIN, UserRole.SUPERADMIN);
+  const isSuperadmin = user?.role === UserRole.SUPERADMIN;
+  if (!user || (!isSuperadmin && !user.administration)) return { success: false, message: "No autorizado" };
   if (!objectIdSchema.safeParse(spaceId).success) return { success: false, message: "Espacio no encontrado" };
 
   try {
     await connectToDB();
-    const space = await Space.findOne({ _id: spaceId, administration: admin.administration });
+    const space = await Space.findOne({ _id: spaceId, ...(!isSuperadmin && { administration: user.administration }) });
     if (!space) return { success: false, message: "Espacio no encontrado" };
 
     space.isActive = active;
