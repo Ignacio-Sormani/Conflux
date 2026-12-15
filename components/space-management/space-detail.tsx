@@ -1,34 +1,23 @@
 import Link from "next/link";
 import { ArrowLeft, CalendarClock, Image as ImageIcon, Info, Layers, Pencil, Star } from "lucide-react";
+import { Price } from "@/components/space-management/price";
 import { SlotStatusBadge } from "@/components/space-management/space-badges";
 import { SpaceStatusButton } from "@/components/space-management/space-status-button";
 import { SPACE_CATEGORY_LABELS } from "@/components/spaces/space-labels";
 import { Button } from "@/components/ui/button";
 import { SectionCard } from "@/components/work-screen/section-card";
 import { StatusBadge } from "@/components/work-screen/status-badge";
-import { formatArs, withoutNationalTaxes } from "@/lib/currency";
 import type { SpaceDetail as SpaceDetailData } from "@/lib/data/spaces";
 import { formatSlotDateTime } from "@/lib/date-format";
 
-//! Open the availability, services and images panels when they exist
-function SectionEditButton() {
+function SectionEditButton({ href }: { href: string }) {
   return (
-    <Button type="button" variant="ghost" size="sm" disabled className="text-primary-600">
-      <Pencil className="size-3.5" />
-      Editar
+    <Button asChild variant="ghost" size="sm" className="text-primary-600">
+      <Link href={href}>
+        <Pencil className="size-3.5" />
+        Editar
+      </Link>
     </Button>
-  );
-}
-
-// The price with taxes and, below it, the price without national taxes.
-function Price({ amount }: { amount: number }) {
-  return (
-    <span className="flex flex-col leading-tight">
-      <span className="font-semibold text-neutral-900 tabular-nums">{formatArs(amount)}</span>
-      <span className="text-[11px] text-neutral-500 tabular-nums">
-        {formatArs(withoutNationalTaxes(amount))} sin imp. nac.
-      </span>
-    </span>
   );
 }
 
@@ -49,7 +38,8 @@ function formatRating(value: number) {
 }
 
 export function SpaceDetail({ space }: { space: SpaceDetailData }) {
-  const editHref = `/admin/spaces/${space.id}/edit`;
+  const detailHref = `/admin/spaces/${space.id}`;
+  const editHref = `${detailHref}/edit`;
 
   return (
     <div className="space-y-5 md:space-y-6">
@@ -91,7 +81,7 @@ export function SpaceDetail({ space }: { space: SpaceDetailData }) {
         </dl>
       </SectionCard>
 
-      <SectionCard icon={ImageIcon} title="Imágenes" aside={<SectionEditButton />}>
+      <SectionCard icon={ImageIcon} title="Imágenes" aside={<SectionEditButton href={`${detailHref}/images`} />}>
         <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
           {space.images.map((image, index) => (
             <li key={image.id} className="relative">
@@ -111,7 +101,11 @@ export function SpaceDetail({ space }: { space: SpaceDetailData }) {
         </ul>
       </SectionCard>
 
-      <SectionCard icon={CalendarClock} title="Disponibilidad y precios" aside={<SectionEditButton />}>
+      <SectionCard
+        icon={CalendarClock}
+        title="Disponibilidad y precios"
+        aside={<SectionEditButton href={`${detailHref}/availability`} />}
+      >
         <div className="overflow-x-auto">
           <table className={TABLE}>
             <thead className="border-b border-neutral-200">
@@ -140,7 +134,7 @@ export function SpaceDetail({ space }: { space: SpaceDetailData }) {
         </div>
       </SectionCard>
 
-      <SectionCard icon={Layers} title="Servicios" aside={<SectionEditButton />}>
+      <SectionCard icon={Layers} title="Servicios" aside={<SectionEditButton href={`${detailHref}/services`} />}>
         <div className="overflow-x-auto">
           <table className={TABLE}>
             <thead className="border-b border-neutral-200">

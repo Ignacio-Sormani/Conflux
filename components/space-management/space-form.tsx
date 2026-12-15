@@ -9,7 +9,7 @@ import { FormMessage } from "@/components/profile/form-message";
 import { SPACE_CATEGORY_LABELS } from "@/components/spaces/space-labels";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { FormField } from "@/components/space-management/form-field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { SectionCard } from "@/components/work-screen/section-card";
@@ -17,7 +17,7 @@ import { createSpace, modifySpace } from "@/lib/actions/spaces";
 import type { SpaceFormData } from "@/lib/data/spaces";
 import { SpaceCategory } from "@/lib/enums";
 import { ARGENTINE_PROVINCES } from "@/lib/provinces";
-import { formErrors, SPACE_DESCRIPTION_MAX, SPACE_NUMBER_MAX, spaceSchema, TEXT_MAX_LENGTH } from "@/lib/validations";
+import { DESCRIPTION_MAX_LENGTH, formErrors, SPACE_NUMBER_MAX, spaceSchema, TEXT_MAX_LENGTH } from "@/lib/validations";
 import { cn } from "@/lib/utils";
 
 interface SpaceFormProps {
@@ -26,48 +26,25 @@ interface SpaceFormProps {
   created?: boolean;
 }
 
-function Field({
-  id,
-  label,
-  required = false,
-  error,
-  className,
-  children,
-}: {
-  id: string;
-  label: string;
-  required?: boolean;
-  error?: string;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className={cn("space-y-2", className)}>
-      <Label htmlFor={id} className="text-sm font-semibold text-neutral-700">
-        {label}
-        {required && <span className="text-error-500"> *</span>}
-      </Label>
-      {children}
-      {error && (
-        <p id={`${id}-error`} className="text-xs font-medium text-error-600">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
-
-//! Open the availability, services and images panels when they exist
-function ConfigurationRow({ icon: Icon, title }: { icon: React.ElementType; title: string }) {
+// Before the space is saved there is nothing to configure, so the row stays disabled.
+function ConfigurationRow({ icon: Icon, title, href }: { icon: React.ElementType; title: string; href?: string }) {
   return (
     <li className="flex min-h-14 items-center gap-3 rounded-xl px-4 ring-1 ring-neutral-200">
       <span className="flex size-9 items-center justify-center rounded-lg bg-primary-100 text-primary-600">
         <Icon className="size-4" />
       </span>
       <span className="flex-1 text-sm font-semibold text-neutral-900">{title}</span>
-      <Button type="button" variant="ghost" size="icon" disabled aria-label={`Abrir ${title}`}>
-        <ChevronRight className="size-4" />
-      </Button>
+      {href ? (
+        <Button asChild variant="ghost" size="icon">
+          <Link href={href} aria-label={`Abrir ${title}`}>
+            <ChevronRight className="size-4" />
+          </Link>
+        </Button>
+      ) : (
+        <Button type="button" variant="ghost" size="icon" disabled aria-label={`Abrir ${title}`}>
+          <ChevronRight className="size-4" />
+        </Button>
+      )}
     </li>
   );
 }
@@ -125,16 +102,16 @@ export function SpaceForm({ space, created = false }: SpaceFormProps) {
 
         <SectionCard icon={Info} title="Datos generales">
           <div className="space-y-4">
-            <Field id="name" label="Nombre" required error={errors.name}>
+            <FormField id="name" label="Nombre" required error={errors.name}>
               <Input {...inputProps("name")} maxLength={TEXT_MAX_LENGTH} inputSize="lg" />
-            </Field>
+            </FormField>
 
-            <Field id="description" label="Descripción" error={errors.description}>
-              <Textarea {...inputProps("description")} maxLength={SPACE_DESCRIPTION_MAX} rows={4} />
-            </Field>
+            <FormField id="description" label="Descripción" error={errors.description}>
+              <Textarea {...inputProps("description")} maxLength={DESCRIPTION_MAX_LENGTH} rows={4} />
+            </FormField>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field id="category" label="Categoría" required error={errors.category}>
+              <FormField id="category" label="Categoría" required error={errors.category}>
                 <Select name="category" value={category} onValueChange={setCategory}>
                   <SelectTrigger
                     id="category"
@@ -151,26 +128,26 @@ export function SpaceForm({ space, created = false }: SpaceFormProps) {
                     ))}
                   </SelectContent>
                 </Select>
-              </Field>
+              </FormField>
 
-              <Field id="capacity" label="Capacidad" required error={errors.capacity}>
+              <FormField id="capacity" label="Capacidad" required error={errors.capacity}>
                 <Input {...inputProps("capacity")} type="number" min={1} step={1} inputMode="numeric" inputSize="lg" />
-              </Field>
+              </FormField>
             </div>
           </div>
           <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_9rem]">
-            <Field id="street" label="Calle" required error={errors.street}>
+            <FormField id="street" label="Calle" required error={errors.street}>
               <Input {...inputProps("street")} maxLength={TEXT_MAX_LENGTH} inputSize="lg" />
-            </Field>
-            <Field id="number" label="Número" required error={errors.number}>
+            </FormField>
+            <FormField id="number" label="Número" required error={errors.number}>
               <Input {...inputProps("number")} maxLength={SPACE_NUMBER_MAX} inputSize="lg" />
-            </Field>
+            </FormField>
           </div>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <Field id="city" label="Localidad" required error={errors.city}>
+            <FormField id="city" label="Localidad" required error={errors.city}>
               <Input {...inputProps("city")} maxLength={TEXT_MAX_LENGTH} inputSize="lg" />
-            </Field>
-            <Field id="province" label="Provincia" required error={errors.province}>
+            </FormField>
+            <FormField id="province" label="Provincia" required error={errors.province}>
               <Select name="province" value={province} onValueChange={setProvince}>
                 <SelectTrigger
                   id="province"
@@ -187,15 +164,19 @@ export function SpaceForm({ space, created = false }: SpaceFormProps) {
                   ))}
                 </SelectContent>
               </Select>
-            </Field>
+            </FormField>
           </div>
         </SectionCard>
 
         <section className="space-y-2 rounded-2xl bg-white p-5 ring-1 ring-neutral-200 sm:p-6">
           <ul className="space-y-2">
-            <ConfigurationRow icon={CalendarClock} title="Disponibilidad y Precios" />
-            <ConfigurationRow icon={Layers} title="Servicios" />
-            <ConfigurationRow icon={ImageIcon} title="Imágenes" />
+            <ConfigurationRow
+              icon={CalendarClock}
+              title="Disponibilidad y Precios"
+              href={detailHref && `${detailHref}/availability`}
+            />
+            <ConfigurationRow icon={Layers} title="Servicios" href={detailHref && `${detailHref}/services`} />
+            <ConfigurationRow icon={ImageIcon} title="Imágenes" href={detailHref && `${detailHref}/images`} />
           </ul>
           <p className="pt-1 text-sm text-neutral-500">
             Al crear un espacio, la disponibilidad, los servicios y las imágenes se habilitan después de guardar los

@@ -1,7 +1,9 @@
+import type { Types } from "mongoose";
 import { requireRole } from "@/lib/auth-guard";
 import { connectToDB } from "@/lib/database";
 import { SlotStatus, SpaceCategory, UserRole } from "@/lib/enums";
 import { buildServiceTree } from "@/lib/pricing/service-component";
+import { IMAGES_MAX } from "@/lib/validations";
 import {
   Administration,
   AvailabilitySlot,
@@ -48,6 +50,40 @@ export interface SpaceDetail extends SpaceFormData {
   slots: { id: string; startsAt: string; endsAt: string; basePrice: number; status: SlotStatus }[];
   services: { id: string; name: string; price: number; discount?: number }[];
   ratings: { id: string; author: string; score: number; comment?: string; createdAt: string }[];
+}
+
+export interface SlotItem {
+  id: string;
+  startsAt: string;
+  endsAt: string;
+  basePrice: number;
+  status: SlotStatus;
+}
+
+export interface ServiceItem {
+  id: string;
+  name: string;
+  description?: string;
+  price: number;
+}
+
+export interface PackItem {
+  id: string;
+  name: string;
+  description?: string;
+  discount: number;
+  components: { id: string; name: string }[];
+  price: number;
+}
+
+export interface ImageItem {
+  id: string;
+  url: string;
+}
+
+export interface SpaceImages {
+  images: ImageItem[];
+  maximumReached: boolean;
 }
 
 // The administration of the signed-in administrator.
@@ -127,6 +163,87 @@ export async function getSpace(spaceId: string): Promise<SpaceFormData | null> {
     number: space.number,
     city: space.city,
     province: space.province,
+  };
+}
+
+export async function getSlots(spaceId: string): Promise<SlotItem[] | null> {
+  const space = await findOwnSpace(spaceId);
+  if (!space) return null;
+
+  const slots = await AvailabilitySlot.find({ space: space._id }).sort({ startsAt: 1 }).lean();
+  return slots.map((slot) => ({
+    id: slot._id.toString(),
+    startsAt: slot.startsAt.toISOString(),
+    endsAt: slot.endsAt.toISOString(),
+    basePrice: slot.basePrice,
+    status: slot.status,
+  }));
+}
+
+export async function getServices(spaceId: string): Promise<ServiceItem[] | null> {
+  const space = await findOwnSpace(spaceId);
+  if (!space) return null;
+
+  const services = await Service.find({ space: space._id }).collation({ locale: "es" }).sort({ name: 1 }).lean();
+  return services.map((service) => ({
+    id: service._id.toString(),
+    name: service.name,
+    description: service.description,
+    price: service.price,
+  }));
+}
+
+interface LeanPackWithComponents {
+  _id: Types.ObjectId;
+  name: string;
+  description?: string;
+  discount: number;
+  components: { _id: Types.ObjectId; name: string; price: number }[];
+}
+
+// The price of each pack comes from its components (Composite), never from a stored value.
+export async function getPacks(spaceId: string): Promise<PackItem[] | null> {
+  const space = await findOwnSpace(spaceId);
+  if (!space) return null;
+
+  const packs = await Pack.find({ space: space._id })
+    .populate("components", "name price")
+    .collation({ locale: "es" })
+    .sort({ name: 1 })
+    .lean<LeanPackWithComponents[]>();
+
+  return packs.map((pack) => {
+    const components = pack.components.map((component) => ({
+      id: component._id.toString(),
+      name: component.name,
+      price: component.price,
+    }));
+    const tree = buildServiceTree(components, [
+      { id: pack._id.toString(), name: pack.name, discount: pack.discount, componentIds: components.map(({ id }) => id) },
+    ]);
+    return {
+      id: pack._id.toString(),
+      name: pack.name,
+      description: pack.description,
+      discount: pack.discount,
+      components: components.map(({ id, name }) => ({ id, name })),
+      price: tree.get(pack._id.toString())?.calculatePrice().round(2).toNumber() ?? 0,
+    };
+  });
+}
+
+function hasReachedImageLimit(images: unknown[]) {
+  return images.length >= IMAGES_MAX;
+}
+
+export async function getImages(spaceId: string): Promise<SpaceImages | null> {
+  const space = await findOwnSpace(spaceId);
+  if (!space) return null;
+
+  const images = await Image.find({ space: space._id }).select("url").sort({ order: 1 }).lean();
+  return {
+    images: images.map((image) => ({ id: image._id.toString(), url: image.url })),
+    maximumReached: hasReachedImageLimit(images),
   };
 }
 

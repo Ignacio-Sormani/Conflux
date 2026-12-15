@@ -105,6 +105,30 @@ export function requiredTextSchema(label: string, max = TEXT_MAX_LENGTH) {
     .max(max, { error: `${label} no puede tener más de ${max} caracteres` });
 }
 
+export const DESCRIPTION_MAX_LENGTH = 1000;
+
+export const optionalDescriptionSchema = zod
+  .string()
+  .trim()
+  .max(DESCRIPTION_MAX_LENGTH, {
+    error: `La descripción no puede tener más de ${DESCRIPTION_MAX_LENGTH} caracteres`,
+  })
+  .transform((value) => value || undefined);
+
+// An empty field must ask for the amount, not coerce to zero.
+export function requiredPriceSchema(label: string) {
+  return zod
+    .string()
+    .trim()
+    .min(1, { error: `${label} es requerido` })
+    .transform(Number)
+    .pipe(
+      zod
+        .number({ error: "Ingresá un monto válido" })
+        .positive({ error: `${label} debe ser mayor a cero` })
+    );
+}
+
 // The first message of each field, to show it under that field.
 export function fieldErrors(error: zod.ZodError): Record<string, string> {
   const errors: Record<string, string> = {};
