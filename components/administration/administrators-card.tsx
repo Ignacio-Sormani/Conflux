@@ -19,7 +19,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { UserInitials } from "@/components/user-initials";
 import { ActionButton } from "@/components/work-screen/action-button";
-import { BADGE } from "@/components/work-screen/badge-styles";
 import { StatusBadge } from "@/components/work-screen/status-badge";
 import { activateAdministrator, addAdministrator, deactivateAdministrator } from "@/lib/actions/administrations";
 import type { AdministrationAdmin } from "@/lib/data/administrations";
@@ -70,15 +69,7 @@ function AddAdministratorForm({ onClose }: { onClose: () => void }) {
 }
 
 function AdminStatus({ admin }: { admin: AdminRow }) {
-  if (admin.isPendingActivation) {
-    return (
-      <span className={cn(BADGE, "bg-warning-50 text-warning-700 ring-1 ring-warning-200")}>
-        <span className="size-1.5 rounded-full bg-warning-500" />
-        Pendiente de activación
-      </span>
-    );
-  }
-  return <StatusBadge isActive={admin.isActive} />;
+  return <StatusBadge isActive={admin.isActive} pendingActivation={admin.isPendingActivation} />;
 }
 
 function AdminName({ admin }: { admin: AdminRow }) {

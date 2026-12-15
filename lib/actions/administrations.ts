@@ -2,6 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import mongoose from "mongoose";
+import { PENDING_ACTIVATION_MESSAGE } from "@/lib/account-check";
 import { isLastActiveAdmin, LAST_ACTIVE_ADMIN_MESSAGE } from "@/lib/administration-admins";
 import { connectToDB } from "@/lib/database";
 import { Administration, User } from "@/models";
@@ -330,8 +331,8 @@ async function changeAdministratorStatus(userId: string, active: boolean): Promi
     const user = await User.findOne({ _id: userId, role: UserRole.ADMIN, administration: admin.administration });
     if (!user) return { success: false, message: "Administrador no encontrado" };
 
-    if (active && !user.password) {
-      return { success: false, message: "Todavía no activó su cuenta con el código que recibió por correo" };
+    if (active && !user.activatedAt) {
+      return { success: false, message: PENDING_ACTIVATION_MESSAGE };
     }
     if (!active && (await isLastActiveAdmin(userId))) {
       return { success: false, message: LAST_ACTIVE_ADMIN_MESSAGE };

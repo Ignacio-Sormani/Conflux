@@ -53,6 +53,8 @@ async function seed() {
     console.log("Administrations created");
 
     const password = await bcrypt.hash(seedPassword, 10);
+    // Every seed account is already activated, so it can be deactivated and activated again.
+    const activatedAt = new Date();
 
     const client = await User.create({
       firstname: "Alice",
@@ -61,6 +63,7 @@ async function seed() {
       password,
       role: UserRole.CLIENT,
       isActive: true,
+      activatedAt,
     });
 
     const admin = await User.create({
@@ -71,6 +74,7 @@ async function seed() {
       role: UserRole.ADMIN,
       administration: administration1._id,
       isActive: true,
+      activatedAt,
     });
 
     await User.create({
@@ -81,6 +85,7 @@ async function seed() {
       role: UserRole.ADMIN,
       administration: administration1._id,
       isActive: true,
+      activatedAt,
     });
 
     await User.create({
@@ -91,6 +96,7 @@ async function seed() {
       role: UserRole.ADMIN,
       administration: administration2._id,
       isActive: true,
+      activatedAt,
     });
 
     const superadmin = await User.create({
@@ -100,6 +106,7 @@ async function seed() {
       password,
       role: UserRole.SUPERADMIN,
       isActive: true,
+      activatedAt,
     });
 
     console.log("Users created");

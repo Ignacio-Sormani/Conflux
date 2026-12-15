@@ -11,6 +11,8 @@ export interface ManagedUser {
   phone?: string;
   role: UserRole;
   isActive: boolean;
+  // Never activated with the code: only its owner can activate it.
+  isPendingActivation: boolean;
   createdAt: string;
   administration?: { name: string; isActive: boolean };
   subscription?: { plan: SubscriptionPlan; status: SubscriptionStatus; endDate: string };
@@ -24,6 +26,7 @@ interface LeanManagedUser {
   phone?: string;
   role: UserRole;
   isActive: boolean;
+  activatedAt?: Date;
   createdAt: Date;
   administration?: { name: string; isActive: boolean } | null;
 }
@@ -35,7 +38,7 @@ export async function getUsers(): Promise<ManagedUser[]> {
 
   const [users, subscriptions] = await Promise.all([
     User.find({})
-      .select("firstname lastname email phone role isActive createdAt administration")
+      .select("firstname lastname email phone role isActive activatedAt createdAt administration")
       .populate("administration", "name isActive")
       .collation({ locale: "es" })
       .sort({ firstname: 1, lastname: 1 })
@@ -64,6 +67,7 @@ export async function getUsers(): Promise<ManagedUser[]> {
       phone: user.phone,
       role: user.role,
       isActive: user.isActive,
+      isPendingActivation: !user.activatedAt,
       createdAt: user.createdAt.toISOString(),
       administration: user.administration
         ? { name: user.administration.name, isActive: user.administration.isActive }

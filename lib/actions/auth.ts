@@ -138,7 +138,8 @@ export async function activateAccount(
 
   try {
     await connectToDB();
-    const user = await User.findOne({ email, isActive: false });
+    // Only an account that was never activated: a deactivated one cannot come back with the code.
+    const user = await User.findOne({ email, isActive: false, activatedAt: null });
     if (!user) {
       return {
         success: false,
@@ -167,6 +168,7 @@ export async function activateAccount(
     }
 
     user.isActive = true;
+    user.activatedAt = new Date();
     await user.save();
     revalidatePath("/superadmin/users");
     return { success: true, message: "Cuenta activada. Ya podés iniciar sesión." };

@@ -60,7 +60,10 @@ export function SpaceStatusDialog({ space, isPending, onConfirm, onClose }: Spac
                 ) : (
                   <div className="space-y-3">
                     <p>Estás a punto de activar &quot;{space.name}&quot;.</p>
-                    <p>El espacio volverá a aparecer en los resultados de búsqueda y podrá recibir nuevas reservas.</p>
+                    <p>
+                      El espacio volverá a aparecer en los resultados de búsqueda y podrá recibir nuevas reservas cuando
+                      su administración esté activa.
+                    </p>
                   </div>
                 )}
               </AlertDialogDescription>

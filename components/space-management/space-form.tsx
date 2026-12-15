@@ -1,9 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { toast } from "sonner";
 import { ArrowLeft, CalendarClock, ChevronRight, Image as ImageIcon, Info, Layers } from "lucide-react";
 import { FormMessage } from "@/components/profile/form-message";
 import { SPACE_CATEGORY_LABELS } from "@/components/spaces/space-labels";
@@ -22,7 +20,7 @@ import { cn } from "@/lib/utils";
 
 interface SpaceFormProps {
   space?: SpaceFormData;
-  // The space was just created, so the page announces it once.
+  // The space was just created and is still being configured: saving confirms the creation.
   created?: boolean;
 }
 
@@ -50,18 +48,10 @@ function ConfigurationRow({ icon: Icon, title, href }: { icon: React.ElementType
 }
 
 export function SpaceForm({ space, created = false }: SpaceFormProps) {
-  const router = useRouter();
-  const pathname = usePathname();
   const isEditing = space !== undefined;
   const [state, formAction, isPending] = useActionState(isEditing ? modifySpace : createSpace, null);
   const [category, setCategory] = useState<string>(space?.category ?? SpaceCategory.SOCIAL);
   const [province, setProvince] = useState<string>(space?.province ?? "");
-
-  useEffect(() => {
-    if (!created) return;
-    toast.success("Espacio creado: ya podés configurar su disponibilidad, sus servicios y sus imágenes");
-    router.replace(pathname, { scroll: false });
-  }, [created, pathname, router]);
 
   const [clientErrors, setClientErrors] = useState<Record<string, string>>({});
   const errors = { ...state?.errors, ...clientErrors };
@@ -82,6 +72,9 @@ export function SpaceForm({ space, created = false }: SpaceFormProps) {
   });
 
   const detailHref = space ? `/admin/spaces/${space.id}` : undefined;
+  // A panel opened from here returns here, still within the creation if it is one.
+  const panelHref = (panel: string) =>
+    detailHref && `${detailHref}/${panel}?from=form${created ? "&created=1" : ""}`;
 
   return (
     <div className="mx-auto max-w-3xl space-y-5 md:space-y-6">
@@ -99,6 +92,7 @@ export function SpaceForm({ space, created = false }: SpaceFormProps) {
 
       <form action={formAction} onSubmit={validateFields} className="space-y-5 md:space-y-6" noValidate>
         {space && <input type="hidden" name="id" value={space.id} />}
+        {created && <input type="hidden" name="created" value="1" />}
 
         <SectionCard icon={Info} title="Datos generales">
           <div className="space-y-4">
@@ -154,7 +148,7 @@ export function SpaceForm({ space, created = false }: SpaceFormProps) {
                   aria-invalid={errors.province ? true : undefined}
                   className={cn("h-12 rounded-lg", errors.province && "border-error-500")}
                 >
-                  <SelectValue />
+                  <SelectValue placeholder="Seleccionar provincia" />
                 </SelectTrigger>
                 <SelectContent>
                   {ARGENTINE_PROVINCES.map((option) => (
@@ -170,13 +164,9 @@ export function SpaceForm({ space, created = false }: SpaceFormProps) {
 
         <section className="space-y-2 rounded-2xl bg-white p-5 ring-1 ring-neutral-200 sm:p-6">
           <ul className="space-y-2">
-            <ConfigurationRow
-              icon={CalendarClock}
-              title="Disponibilidad y Precios"
-              href={detailHref && `${detailHref}/availability`}
-            />
-            <ConfigurationRow icon={Layers} title="Servicios" href={detailHref && `${detailHref}/services`} />
-            <ConfigurationRow icon={ImageIcon} title="Imágenes" href={detailHref && `${detailHref}/images`} />
+            <ConfigurationRow icon={CalendarClock} title="Disponibilidad y Precios" href={panelHref("availability")} />
+            <ConfigurationRow icon={Layers} title="Servicios" href={panelHref("services")} />
+            <ConfigurationRow icon={ImageIcon} title="Imágenes" href={panelHref("images")} />
           </ul>
           <p className="pt-1 text-sm text-neutral-500">
             Al crear un espacio, la disponibilidad, los servicios y las imágenes se habilitan después de guardar los

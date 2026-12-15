@@ -119,11 +119,12 @@ function AddSlotForm({ spaceId, onClose }: { spaceId: string; onClose: () => voi
 
 interface AvailabilityPanelProps {
   spaceId: string;
+  backHref: string;
   spaceName: string;
   slots: SlotItem[];
 }
 
-export function AvailabilityPanel({ spaceId, spaceName, slots }: AvailabilityPanelProps) {
+export function AvailabilityPanel({ spaceId, backHref, spaceName, slots }: AvailabilityPanelProps) {
   const [isAdding, setIsAdding] = useState(false);
   const [slotToDelete, setSlotToDelete] = useState<SlotItem | null>(null);
   const [checkingId, setCheckingId] = useState<string | null>(null);
@@ -164,7 +165,7 @@ export function AvailabilityPanel({ spaceId, spaceName, slots }: AvailabilityPan
 
   return (
     <div className={PANEL_PAGE}>
-      <PanelHeader spaceId={spaceId} spaceName={spaceName} section="Disponibilidad y Precios" />
+      <PanelHeader backHref={backHref} spaceName={spaceName} section="Disponibilidad y Precios" />
 
       <PanelCard
         icon={CalendarClock}

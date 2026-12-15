@@ -100,7 +100,9 @@ function RowActions({ user, onView, onToggle, align = "end" }: RowActionsProps) 
         tone="primary"
         onClick={() => onView(user)}
       />
+      {/* An account pending activation is activated only by its owner, with the emailed code. */}
       {user.role !== UserRole.SUPERADMIN &&
+        !user.isPendingActivation &&
         (user.isActive ? (
           <ActionButton
             label="Desactivar"
@@ -295,7 +297,7 @@ export function UsersView({ users: savedUsers }: { users: ManagedUser[] }) {
                       <RoleBadge role={user.role} muted={!user.isActive} />
                     </td>
                     <td>
-                      <StatusBadge isActive={user.isActive} />
+                      <StatusBadge isActive={user.isActive} pendingActivation={user.isPendingActivation} />
                     </td>
                     <td className="hidden xl:table-cell">
                       <AffiliationCell user={user} />
@@ -339,7 +341,7 @@ export function UsersView({ users: savedUsers }: { users: ManagedUser[] }) {
                     </div>
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-neutral-500">
                       <RoleBadge role={user.role} muted={!user.isActive} />
-                      <StatusBadge isActive={user.isActive} />
+                      <StatusBadge isActive={user.isActive} pendingActivation={user.isPendingActivation} />
                       {user.subscription && <PlanBadge plan={user.subscription.plan} muted={!user.isActive} />}
                       {user.administration && (
                         <span className="max-w-full truncate">{user.administration.name}</span>

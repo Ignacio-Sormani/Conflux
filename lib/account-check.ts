@@ -17,6 +17,10 @@ export async function findActiveAccount(userId: string, role: UserRole) {
   }
 }
 
+// An account that was never activated is activated by its owner with the emailed
+// code; nobody else can activate it.
+export const PENDING_ACTIVATION_MESSAGE = "Todavía no activó su cuenta con el código que recibió por correo";
+
 export async function isAccountActive(userId: string, role: UserRole) {
   return (await findActiveAccount(userId, role)) !== null;
 }

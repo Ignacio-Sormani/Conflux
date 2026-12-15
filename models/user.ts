@@ -11,6 +11,9 @@ export interface IUserSchema {
   password?: string;
   role: UserRole;
   isActive: boolean;
+  // Set once, when the account is activated with the code. Without it the account
+  // is pending activation, which tells it apart from a deactivated one.
+  activatedAt?: Date;
   emailNotifications: boolean;
   phone?: string;
   favoriteSpaces: Types.ObjectId[];
@@ -55,6 +58,7 @@ const UserSchema = new Schema<IUserSchema>(
       required: true,
     },
     isActive: { type: Boolean, default: false },
+    activatedAt: { type: Date },
     emailNotifications: { type: Boolean, default: true },
     phone: { type: String },
     favoriteSpaces: [{ type: Schema.Types.ObjectId, ref: "Space" }],

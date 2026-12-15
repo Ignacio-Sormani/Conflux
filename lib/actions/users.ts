@@ -6,6 +6,7 @@ import { requireRole } from "@/lib/auth-guard";
 import { UserRole } from "@/lib/enums";
 import { objectIdSchema } from "@/lib/validations";
 import { isLastActiveAdmin, LAST_ACTIVE_ADMIN_MESSAGE } from "@/lib/administration-admins";
+import { PENDING_ACTIVATION_MESSAGE } from "@/lib/account-check";
 import { revalidatePath } from "next/cache";
 
 import { ActionResponse } from "./types";
@@ -27,6 +28,9 @@ export async function toggleUserStatus(userId: string): Promise<ActionResponse> 
     }
     if (user.role === UserRole.SUPERADMIN) {
       return { success: false, message: "Las cuentas de Super Admin no se desactivan" };
+    }
+    if (!user.isActive && !user.activatedAt) {
+      return { success: false, message: PENDING_ACTIVATION_MESSAGE };
     }
     if (user.isActive && (await isLastActiveAdmin(userId))) {
       return { success: false, message: LAST_ACTIVE_ADMIN_MESSAGE };

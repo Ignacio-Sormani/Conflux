@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 
 interface ImageGalleryProps extends SpaceImages {
   spaceId: string;
+  backHref: string;
   spaceName: string;
 }
 
@@ -23,7 +24,7 @@ interface ImageToDelete {
   name: string;
 }
 
-export function ImageGallery({ spaceId, spaceName, images: savedImages, maximumReached }: ImageGalleryProps) {
+export function ImageGallery({ spaceId, backHref, spaceName, images: savedImages, maximumReached }: ImageGalleryProps) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [uploadError, setUploadError] = useState<string>();
   const [isUploading, startUploading] = useTransition();
@@ -81,7 +82,7 @@ export function ImageGallery({ spaceId, spaceName, images: savedImages, maximumR
 
   return (
     <div className={PANEL_PAGE}>
-      <PanelHeader spaceId={spaceId} spaceName={spaceName} section="Imágenes" />
+      <PanelHeader backHref={backHref} spaceName={spaceName} section="Imágenes" />
 
       <PanelCard
         icon={ImageIcon}

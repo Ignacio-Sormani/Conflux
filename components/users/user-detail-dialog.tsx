@@ -96,7 +96,7 @@ export function UserDetailDialog({ user, isPending, onToggle, onClose }: UserDet
                   </DialogTitle>
                   <DialogDescription className="flex flex-wrap justify-center gap-1.5 sm:justify-start">
                     <RoleBadge role={user.role} muted={!user.isActive} />
-                    <StatusBadge isActive={user.isActive} />
+                    <StatusBadge isActive={user.isActive} pendingActivation={user.isPendingActivation} />
                   </DialogDescription>
                 </div>
               </div>
@@ -134,6 +134,7 @@ export function UserDetailDialog({ user, isPending, onToggle, onClose }: UserDet
                 </Button>
               </DialogClose>
               {user.role !== UserRole.SUPERADMIN &&
+                !user.isPendingActivation &&
                 (user.isActive ? (
                   <Button type="button" variant="destructive" onClick={() => onToggle(user)}>
                     <UserX className="size-4" />

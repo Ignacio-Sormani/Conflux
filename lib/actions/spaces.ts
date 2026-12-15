@@ -62,7 +62,8 @@ async function ownsSpace(administrationId: string, spaceId: Types.ObjectId | str
 }
 
 // Registers the space active and opens its edit page, where availability,
-// services and images become available.
+// services and images become available. The creation is confirmed when the
+// form is saved again after configuring them.
 export async function createSpace(prevState: unknown, formData: FormData): Promise<ActionResponse> {
   const admin = await requireRole(UserRole.ADMIN);
   if (!admin?.administration) return { success: false, message: "No autorizado" };
@@ -127,8 +128,9 @@ export async function modifySpace(prevState: unknown, formData: FormData): Promi
     return { success: false, message: "No se pudieron guardar los cambios", fields };
   }
 
+  // The form closes the flow: the detail confirms the creation or the changes.
   revalidateSpace(spaceId);
-  return { success: true, message: "Cambios guardados", fields };
+  redirect(`/admin/spaces/${spaceId}?saved=${formData.get("created") === "1" ? "created" : "modified"}`);
 }
 
 async function changeSpaceStatus(spaceId: string, active: boolean): Promise<ActionResponse> {

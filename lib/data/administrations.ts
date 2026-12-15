@@ -75,7 +75,7 @@ export async function getOwnAdministration(): Promise<OwnAdministration | null> 
   if (!administration) return null;
 
   const admins = await User.find({ administration: administration._id, role: UserRole.ADMIN })
-    .select("firstname lastname email isActive password")
+    .select("firstname lastname email isActive activatedAt")
     .collation({ locale: "es" })
     .sort({ firstname: 1, lastname: 1 })
     .lean();
@@ -93,7 +93,7 @@ export async function getOwnAdministration(): Promise<OwnAdministration | null> 
       lastname: user.lastname,
       email: user.email,
       isActive: user.isActive,
-      isPendingActivation: !user.isActive && !user.password,
+      isPendingActivation: !user.activatedAt,
       isCurrentUser: user._id.toString() === admin.id,
     })),
   };

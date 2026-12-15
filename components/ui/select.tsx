@@ -20,7 +20,8 @@ const SelectTrigger = React.forwardRef<
       "hover:border-primary-400",
       "focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20",
       "disabled:cursor-not-allowed disabled:opacity-50",
-      "placeholder:text-neutral-400",
+      // Radix marks the empty state with data-placeholder, not with ::placeholder.
+      "data-[placeholder]:text-neutral-400",
       className
     )}
     {...props}
