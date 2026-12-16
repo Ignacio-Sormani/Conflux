@@ -4,13 +4,18 @@ import {
   User,
   Administration,
   AvailabilitySlot,
+  Booking,
+  BookingItem,
   MessageTemplate,
   Notification,
   Pack,
+  Payment,
   Service,
   Space,
 } from "@/models";
-import { CommunicationType, NotificationType, SpaceCategory, UserRole } from "./enums";
+import { calculateBookingTotal } from "@/lib/pricing/booking-pricing";
+import { Pack as PricedPack, Service as PricedService } from "@/lib/pricing/service-component";
+import { BookingStatus, CommunicationType, NotificationType, SlotStatus, SpaceCategory, UserRole } from "./enums";
 import bcrypt from "bcryptjs";
 
 async function seed() {
@@ -112,7 +117,7 @@ async function seed() {
     console.log("Users created");
 
     const rosario = { city: "Rosario", province: "Santa Fe" };
-    const [salonImperial] = await Space.create([
+    const [salonImperial, terrazaDelRio] = await Space.create([
       { administration: administration1._id, name: "Salón Imperial", category: SpaceCategory.SOCIAL, capacity: 200, street: "Av. Pellegrini", number: "1234", ...rosario, description: "Salón de eventos con vista panorámica y terraza privada." },
       { administration: administration1._id, name: "Terraza del Río", category: SpaceCategory.SOCIAL, capacity: 120, street: "Av. de la Costa", number: "450", ...rosario },
       { administration: administration1._id, name: "Sala Ejecutiva", category: SpaceCategory.CORPORATE, capacity: 30, street: "Córdoba", number: "1650", ...rosario },
@@ -138,9 +143,80 @@ async function seed() {
       { space: salonImperial._id, name: "DJ y sonido", price: 150000 },
       { space: salonImperial._id, name: "Iluminación", price: 100000 },
     ]);
-    await Pack.create({ space: salonImperial._id, name: "Pack Fiesta", discount: 10, components: [catering._id, dj._id] });
+    const fiesta = await Pack.create({ space: salonImperial._id, name: "Pack Fiesta", discount: 10, components: [catering._id, dj._id] });
 
     console.log("Spaces created");
+
+    // Alice's bookings, one in each case the screens handle. The amounts are
+    // calculated as the booking action does and stored as they are.
+    const pricedFiesta = new PricedPack(fiesta._id.toString(), fiesta.name, fiesta.discount, [
+      new PricedService(catering._id.toString(), catering.name, catering.price),
+      new PricedService(dj._id.toString(), dj.name, dj.price),
+    ]);
+    const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+
+    async function seedBooking({
+      space,
+      startsInDays,
+      basePrice,
+      slotStatus,
+      status,
+      createdDaysAgo,
+      withPack = false,
+      confirmedDaysAgo,
+      reference,
+    }: {
+      space: typeof salonImperial;
+      startsInDays: number;
+      basePrice: number;
+      slotStatus: SlotStatus;
+      status: BookingStatus;
+      createdDaysAgo: number;
+      withPack?: boolean;
+      confirmedDaysAgo?: number;
+      reference?: string;
+    }) {
+      const startsAt = daysFromNow(startsInDays, 20);
+      const [slot] = await AvailabilitySlot.create([
+        { space: space._id, startsAt, endsAt: daysFromNow(startsInDays + 1, 2), basePrice, status: slotStatus },
+      ]);
+      const total = calculateBookingTotal(basePrice, withPack ? [pricedFiesta] : []);
+      const createdAt = daysAgo(createdDaysAgo);
+      const booking = await Booking.create({
+        client: client._id,
+        slot: slot._id,
+        status,
+        spacePrice: total.spacePrice,
+        totalAmount: total.totalAmount,
+        commission: total.commission,
+        paymentDueAt: new Date(Math.min(createdAt.getTime() + 24 * 60 * 60 * 1000, startsAt.getTime() - 24 * 60 * 60 * 1000)),
+        confirmedAt: confirmedDaysAgo === undefined ? undefined : daysAgo(confirmedDaysAgo),
+        createdAt,
+      });
+      await BookingItem.create(total.items.map((item) => ({ booking: booking._id, component: item.componentId, price: item.price })));
+      if (reference && confirmedDaysAgo !== undefined) {
+        await Payment.create({
+          booking: booking._id,
+          amount: total.totalAmount,
+          paymentMethod: "Mercado Pago",
+          reference,
+          date: daysAgo(confirmedDaysAgo),
+        });
+      }
+    }
+
+    // Pending payment, still within its deadline.
+    await seedBooking({ space: salonImperial, startsInDays: 20, basePrice: 700000, slotStatus: SlotStatus.BLOCKED, status: BookingStatus.PENDING_PAYMENT, createdDaysAgo: 0, withPack: true });
+    // Confirmed two days ago: it can still be withdrawn at no cost.
+    await seedBooking({ space: terrazaDelRio, startsInDays: 25, basePrice: 520000, slotStatus: SlotStatus.RESERVED, status: BookingStatus.CONFIRMED, createdDaysAgo: 2, confirmedDaysAgo: 2, reference: "MP-SEED0001" });
+    // Confirmed fifteen days ago: the withdrawal period is over.
+    await seedBooking({ space: salonImperial, startsInDays: 40, basePrice: 820000, slotStatus: SlotStatus.RESERVED, status: BookingStatus.CONFIRMED, createdDaysAgo: 15, withPack: true, confirmedDaysAgo: 15, reference: "MP-SEED0002" });
+    // Completed and not rated yet.
+    await seedBooking({ space: terrazaDelRio, startsInDays: -10, basePrice: 480000, slotStatus: SlotStatus.RESERVED, status: BookingStatus.COMPLETED, createdDaysAgo: 30, confirmedDaysAgo: 29, reference: "MP-SEED0003" });
+    // Cancelled before paying: its slot was released.
+    await seedBooking({ space: salonImperial, startsInDays: 30, basePrice: 650000, slotStatus: SlotStatus.AVAILABLE, status: BookingStatus.CANCELLED, createdDaysAgo: 5 });
+
+    console.log("Bookings created");
 
     // Until bookings, support and guests publish real changes, these show the
     // notifications page. The dates are set so the list has an order.

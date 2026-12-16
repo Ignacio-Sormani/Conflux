@@ -117,6 +117,35 @@ const slotDayFormatter = new Intl.DateTimeFormat("es-AR", {
   timeZone: TIME_ZONE,
 });
 
+const weekdayFormatter = new Intl.DateTimeFormat("es-AR", { weekday: "long", timeZone: TIME_ZONE });
+const numericDateFormatter = new Intl.DateTimeFormat("es-AR", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  timeZone: TIME_ZONE,
+});
+
+// "10/07": a short day in a booking list.
+export function formatDayMonth(iso: string): string {
+  return dayMonthFormatter.format(new Date(iso));
+}
+
+// "19/07/2026": a date with its year in a booking message.
+export function formatNumericDate(iso: string): string {
+  return numericDateFormatter.format(new Date(iso));
+}
+
+// "Domingo 19/07", or "Miércoles 20/05/2026" with the year: the day of a booking.
+export function formatWeekdayDate(iso: string, withYear = false): string {
+  const date = withYear ? formatNumericDate(iso) : formatDayMonth(iso);
+  return `${capitalize(weekdayFormatter.format(new Date(iso)))} ${date}`;
+}
+
+// "sábado 11/07 a las 09:30": the payment deadline of a booking.
+export function formatDeadline(iso: string): string {
+  return `${weekdayFormatter.format(new Date(iso))} ${formatDayMonth(iso)} a las ${formatTime(iso)}`;
+}
+
 // "Dom 12/07": the day of a slot in the public detail (P-008).
 export function formatSlotDay(iso: string): string {
   return capitalize(slotDayFormatter.format(new Date(iso)).replace(",", "").replace(".", ""));

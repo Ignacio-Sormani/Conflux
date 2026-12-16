@@ -16,13 +16,14 @@ import { Switch } from "@/components/ui/switch";
 import { formatArs, withoutNationalTaxes } from "@/lib/currency";
 import type { PublicSpaceDetail } from "@/lib/data/spaces";
 import { argentinaDayKey, formatSlotDay, formatTimeRange } from "@/lib/date-format";
+import { BOOKING_HREF } from "@/lib/routes";
 
 interface SpaceDetailViewProps {
   space: PublicSpaceDetail;
   links: PublicNavLinks;
   account?: PublicAccount | null;
   backHref: string;
-  // Clients and visitors see "Agregar a favoritos"; other roles do not.
+  // Clients and visitors see "Reservar" and "Agregar a favoritos"; other roles do not.
   favorite?: FavoriteAccess | null;
   minDate: string;
   initialDate?: string;
@@ -74,6 +75,12 @@ export function SpaceDetailView({
   const [dateFilter, setDateFilter] = React.useState(initialDate);
   const [onlyAvailable, setOnlyAvailable] = React.useState(false);
   const [showAllRatings, setShowAllRatings] = React.useState(false);
+
+  // A client books; a visitor logs in first and comes back to the booking form.
+  const bookingHref = (slotId: string) => {
+    const href = `${BOOKING_HREF}?space=${space.id}&slot=${slotId}`;
+    return favorite?.loginHref ? `/login?callbackUrl=${encodeURIComponent(href)}` : href;
+  };
 
   const visibleSlots = space.slots.filter(
     (slot) => (!dateFilter || argentinaDayKey(slot.startsAt) === dateFilter) && (!onlyAvailable || slot.isAvailable)
@@ -169,10 +176,11 @@ export function SpaceDetailView({
                       </td>
                       <td className="text-right">
                         {slot.isAvailable ? (
-                          //! Open the booking form (CU-002-002) when it exists
-                          <Button type="button" variant="gradient" size="sm" className="min-w-24" disabled>
-                            Reservar
-                          </Button>
+                          favorite && (
+                            <Button asChild variant="gradient" size="sm" className="min-w-24">
+                              <Link href={bookingHref(slot.id)}>Reservar</Link>
+                            </Button>
+                          )
                         ) : (
                           <span className="inline-flex min-w-24 justify-center rounded-full bg-neutral-100 px-3 py-1.5 text-xs font-medium text-neutral-500">
                             Ocupado

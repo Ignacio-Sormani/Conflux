@@ -1,24 +1,25 @@
 import { notFound } from "next/navigation";
-import { BookSpaceView } from "@/components/bookings/book-space-view";
-import { resolveBookingSelection } from "@/lib/mocks/booking";
-import { BOOKING_HREF, SPACE_DETAIL_HREF } from "@/lib/routes";
+import { BookingForm } from "@/components/bookings/booking-form";
+import { calculateBookingPrice } from "@/lib/actions/bookings";
+import { getBookingForm } from "@/lib/data/bookings";
+import { SPACE_DETAIL_HREF } from "@/lib/routes";
+import { objectIdSchema } from "@/lib/validations";
 
+// CU-002-002: the client chose "Reservar" on a slot of the space detail.
 export default async function BookSpacePage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const selection = resolveBookingSelection(await searchParams);
-  if (!selection) notFound();
+  const { space, slot } = await searchParams;
+  if (!objectIdSchema.safeParse(space).success || !objectIdSchema.safeParse(slot).success) notFound();
 
-  return (
-    <BookSpaceView
-      space={selection.space}
-      slot={selection.slot}
-      initialServiceIds={selection.services.map((s) => s.id)}
-      initialPackIds={selection.packs.map((p) => p.id)}
-      spaceHref={`${SPACE_DETAIL_HREF}/${selection.space.id}`}
-      paymentHref={`${BOOKING_HREF}/payment`}
-    />
-  );
+  const form = await getBookingForm(slot as string, space as string);
+  if (!form) notFound();
+
+  const initialBreakdown = form.isAvailable
+    ? await calculateBookingPrice({ slotId: form.slot.id, serviceIds: [], packIds: [] })
+    : null;
+
+  return <BookingForm form={form} initialBreakdown={initialBreakdown} spaceHref={`${SPACE_DETAIL_HREF}/${form.space.id}`} />;
 }

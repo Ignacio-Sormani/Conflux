@@ -38,11 +38,21 @@ interface ActionButtonProps {
   icon: React.ElementType;
   tone: ActionTone;
   pending?: boolean;
+  // An action whose screen does not exist yet shows disabled.
+  disabled?: boolean;
   onClick: () => void;
 }
 
 // An icon button of a list row, with a tooltip that names the action.
-export function ActionButton({ label, ariaLabel, icon: Icon, tone, pending = false, onClick }: ActionButtonProps) {
+export function ActionButton({
+  label,
+  ariaLabel,
+  icon: Icon,
+  tone,
+  pending = false,
+  disabled = false,
+  onClick,
+}: ActionButtonProps) {
   const styles = ACTION_TONES[tone];
   return (
     <Tooltip>
@@ -51,9 +61,9 @@ export function ActionButton({ label, ariaLabel, icon: Icon, tone, pending = fal
           type="button"
           aria-label={ariaLabel}
           aria-busy={pending}
-          disabled={pending}
+          disabled={pending || disabled}
           onClick={onClick}
-          className={cn(BUTTON_CLASS, styles.button)}
+          className={cn(BUTTON_CLASS, styles.button, disabled && "opacity-40")}
         >
           {pending ? (
             <Loader2 className="size-4 animate-spin text-primary-500" />

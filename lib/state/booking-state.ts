@@ -129,3 +129,33 @@ const STATES: Record<BookingStatus, BookingState> = {
 export function bookingState(status: BookingStatus) {
   return STATES[status];
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// An unpaid booking can be paid for 24 hours, or until 24 hours before the slot
+// starts if that comes first.
+export function paymentDeadline(createdAt: Date, slotStartsAt: Date) {
+  return new Date(Math.min(createdAt.getTime() + DAY_MS, slotStartsAt.getTime() - DAY_MS));
+}
+
+// The last day to withdraw from a confirmed booking at no cost, never after the slot starts.
+export function withdrawalLimit(confirmedAt: Date, slotStartsAt: Date) {
+  return new Date(Math.min(withdrawalDeadline(confirmedAt).getTime(), slotStartsAt.getTime()));
+}
+
+// The status as of now, as if the scheduled job had applied each time-based
+// transition at its exact moment: an unpaid booking past its payment deadline
+// is cancelled, and a confirmed one whose slot already ended is completed.
+export function currentBookingStatus(
+  booking: { status: BookingStatus; paymentDueAt: Date },
+  slot: Pick<IAvailabilitySlotSchema, "endsAt">
+) {
+  const now = new Date();
+  if (booking.status === BookingStatus.PENDING_PAYMENT && now >= booking.paymentDueAt) {
+    return BookingStatus.CANCELLED;
+  }
+  if (booking.status === BookingStatus.CONFIRMED && now >= slot.endsAt) {
+    return BookingStatus.COMPLETED;
+  }
+  return booking.status;
+}
