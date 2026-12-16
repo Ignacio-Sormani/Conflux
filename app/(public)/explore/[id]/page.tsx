@@ -1,10 +1,12 @@
 import { notFound } from "next/navigation";
+import { favoriteAccess } from "@/components/spaces/space-card";
 import { SpaceDetailView } from "@/components/spaces/space-detail-view";
-import { MOCK_MIN_DATE } from "@/lib/mocks/routes";
-import { getSpaceById } from "@/lib/mocks/spaces";
+import { getPublicSpaceDetail } from "@/lib/data/spaces";
+import { todayDayKey } from "@/lib/date-format";
 import { getPublicAccount } from "@/lib/public-account";
-import { BOOKING_HREF, PUBLIC_LINKS } from "@/lib/routes";
+import { PUBLIC_LINKS } from "@/lib/routes";
 import { filtersFromSearchParams } from "@/lib/space-search";
+import { objectIdSchema } from "@/lib/validations";
 
 export default async function SpaceDetailPage({
   params,
@@ -14,11 +16,12 @@ export default async function SpaceDetailPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { id } = await params;
-  const space = getSpaceById(id);
+  if (!objectIdSchema.safeParse(id).success) notFound();
+
+  const [space, account] = await Promise.all([getPublicSpaceDetail(id), getPublicAccount()]);
   if (!space) notFound();
 
   const { date } = filtersFromSearchParams(await searchParams);
-  const account = await getPublicAccount();
 
   return (
     <SpaceDetailView
@@ -26,8 +29,8 @@ export default async function SpaceDetailPage({
       links={PUBLIC_LINKS}
       account={account}
       backHref={PUBLIC_LINKS.explore}
-      bookingHref={BOOKING_HREF}
-      minDate={MOCK_MIN_DATE}
+      favorite={favoriteAccess(account, `/explore/${id}`)}
+      minDate={todayDayKey()}
       initialDate={date}
     />
   );

@@ -9,9 +9,10 @@ import {
   type PublicAccount,
   type PublicNavLinks,
 } from "@/components/public/public-header";
-import { SpaceCard } from "@/components/spaces/space-card";
+import { SpaceCard, type FavoriteAccess } from "@/components/spaces/space-card";
 import { SPACE_CATEGORY_LABELS } from "@/components/spaces/space-labels";
 import { SpaceSearchPanel } from "@/components/spaces/space-search-panel";
+import type { PublicSpaceCard } from "@/lib/data/spaces";
 import {
   EMPTY_FILTERS,
   PRICE_RANGES,
@@ -20,16 +21,16 @@ import {
   type SpaceSearchFilters,
   type SpaceSort,
 } from "@/lib/space-search";
-import type { Space } from "@/lib/mocks/types";
 
 interface ExploreViewProps {
-  spaces: Space[];
+  spaces: PublicSpaceCard[];
   cities: string[];
   initialFilters: SpaceSearchFilters;
   minDate: string;
   detailHrefBase: string;
   links: PublicNavLinks;
   account?: PublicAccount | null;
+  favorite?: FavoriteAccess | null;
 }
 
 const dateFormatter = new Intl.DateTimeFormat("es-AR", {
@@ -41,7 +42,7 @@ const dateFormatter = new Intl.DateTimeFormat("es-AR", {
 
 function describeFilters(filters: SpaceSearchFilters): string[] {
   const parts: string[] = [];
-  parts.push(filters.city || "Rosario y alrededores");
+  if (filters.city) parts.push(filters.city);
   if (filters.category) parts.push(SPACE_CATEGORY_LABELS[filters.category]);
   if (filters.guests) parts.push(`${filters.guests} invitados`);
   if (filters.date) parts.push(dateFormatter.format(new Date(`${filters.date}T12:00:00Z`)));
@@ -58,6 +59,7 @@ export function ExploreView({
   detailHrefBase,
   links,
   account,
+  favorite = null,
 }: ExploreViewProps) {
   const [filters, setFilters] = React.useState(initialFilters);
   const [sort, setSort] = React.useState<SpaceSort>("recommended");
@@ -66,13 +68,14 @@ export function ExploreView({
     () => sortSpaces(filterSpaces(spaces, filters), sort, filters.date),
     [spaces, filters, sort]
   );
+  const filterSummary = describeFilters(filters).join(" · ");
 
   const relaxOptions: { label: string; next: SpaceSearchFilters }[] = [
     filters.date && { label: "Quitar la fecha", next: { ...filters, date: "" } },
     filters.guests && { label: "Quitar la cantidad de invitados", next: { ...filters, guests: null } },
     filters.priceRange && { label: "Cualquier precio", next: { ...filters, priceRange: "" } },
     filters.category && { label: "Todas las categorías", next: { ...filters, category: "" } },
-    filters.city && { label: "Buscar en toda la zona", next: { ...filters, city: "" } },
+    filters.city && { label: "Todas las ubicaciones", next: { ...filters, city: "" } },
   ].filter((option): option is { label: string; next: SpaceSearchFilters } => Boolean(option));
 
   return (
@@ -108,9 +111,9 @@ export function ExploreView({
                   ? "1 espacio disponible"
                   : `${results.length} espacios disponibles`}
               </p>
-              <p className="mt-0.5 text-sm text-neutral-500">
-                {describeFilters(filters).join(" · ")}
-              </p>
+              {filterSummary && (
+                <p className="mt-0.5 text-sm text-neutral-500">{filterSummary}</p>
+              )}
             </div>
             <label className="flex items-center gap-2 text-sm text-neutral-600">
               Ordenar por
@@ -135,6 +138,7 @@ export function ExploreView({
                   space={space}
                   date={filters.date}
                   href={`${detailHrefBase}/${space.id}${filters.date ? `?date=${filters.date}` : ""}`}
+                  favorite={favorite}
                 />
               </li>
             ))}
@@ -143,7 +147,11 @@ export function ExploreView({
           <ListEmptyState
             icon={SearchX}
             title="No encontramos espacios con esos filtros"
-            description={`${describeFilters(filters).join(" · ")}. Probá ampliar la búsqueda.`}
+            description={
+              filterSummary
+                ? `${filterSummary}. Probá ampliar la búsqueda.`
+                : "Probá ampliar la búsqueda."
+            }
             onClearFilters={() => setFilters(EMPTY_FILTERS)}
             className="border-primary-200 bg-gradient-to-br from-primary-50 via-white to-secondary-50 px-4 py-14"
           >

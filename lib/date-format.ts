@@ -93,3 +93,31 @@ export function formatMonth(monthKey: string): string {
 export function localDayKey(iso: string): string {
   return iso.slice(0, 10);
 }
+
+const dayKeyFormatter = new Intl.DateTimeFormat("en-CA", {
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  timeZone: TIME_ZONE,
+});
+
+// "2026-12-25": the Argentine day of a date stored in UTC, to compare it with a date input.
+export function argentinaDayKey(iso: string): string {
+  return dayKeyFormatter.format(new Date(iso));
+}
+
+export function todayDayKey(): string {
+  return dayKeyFormatter.format(new Date());
+}
+
+const slotDayFormatter = new Intl.DateTimeFormat("es-AR", {
+  weekday: "short",
+  day: "2-digit",
+  month: "2-digit",
+  timeZone: TIME_ZONE,
+});
+
+// "Dom 12/07": the day of a slot in the public detail (P-008).
+export function formatSlotDay(iso: string): string {
+  return capitalize(slotDayFormatter.format(new Date(iso)).replace(",", "").replace(".", ""));
+}

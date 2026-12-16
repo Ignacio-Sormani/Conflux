@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth-guard";
 import { connectToDB } from "@/lib/database";
+import { currentSlotStatus, earliestBookableStart } from "@/lib/availability";
 import type { ServiceItem } from "@/lib/data/spaces";
 import { SlotStatus, UserRole } from "@/lib/enums";
 import { uploadFile } from "@/lib/file-storage";
@@ -214,7 +215,7 @@ export async function checkSlotStatus(slotId: string): Promise<boolean> {
   await connectToDB();
   const slot = await AvailabilitySlot.findById(slotId).lean();
   if (!slot || !(await ownsSpace(admin.administration, slot.space))) return false;
-  return slot.status === SlotStatus.AVAILABLE;
+  return currentSlotStatus(slot) === SlotStatus.AVAILABLE;
 }
 
 export async function deleteSlot(slotId: string): Promise<ActionResponse> {
@@ -231,9 +232,9 @@ export async function deleteSlot(slotId: string): Promise<ActionResponse> {
     }
     spaceId = slot.space.toString();
 
-    // A client may have blocked the slot since it was checked.
+    // A client may have blocked the slot, or it may have expired, since it was checked.
     const deleted = await AvailabilitySlot.updateOne(
-      { _id: slotId, status: SlotStatus.AVAILABLE },
+      { _id: slotId, status: SlotStatus.AVAILABLE, startsAt: { $gt: earliestBookableStart() } },
       { deletedAt: new Date() }
     );
     if (deleted.modifiedCount === 0) return { success: false, message: SLOT_NOT_AVAILABLE };

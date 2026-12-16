@@ -19,17 +19,18 @@ import {
   type PublicNavLinks,
 } from "@/components/public/public-header";
 import { PriceTag } from "@/components/price-tag";
-import { SpaceCard } from "@/components/spaces/space-card";
+import { SpaceCard, type FavoriteAccess } from "@/components/spaces/space-card";
 import { SpaceSearchPanel } from "@/components/spaces/space-search-panel";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { formatUsd, formatUsdAsArs } from "@/lib/currency";
 import { EMPTY_FILTERS } from "@/lib/space-search";
 import { FREE_TRIAL_DAYS, type PlanDetails } from "@/lib/plans";
-import type { Space } from "@/lib/mocks/types";
+import type { PublicSpaceCard } from "@/lib/data/spaces";
 import { cn } from "@/lib/utils";
 
 interface HomeViewProps {
-  featuredSpaces: Space[];
+  featuredSpaces: PublicSpaceCard[];
+  favorite?: FavoriteAccess | null;
   cities: string[];
   plans: PlanDetails[];
   minDate: string;
@@ -48,12 +49,12 @@ const STEPS = [
   {
     icon: Search,
     title: "Encontrá el espacio",
-    text: "Filtrá por zona, invitados, fecha y precio. Mirá fotos, servicios y opiniones de otros clientes.",
+    text: "Filtrá por zona, categoría, invitados, fecha y precio. Mirá fotos, servicios y opiniones de otros clientes.",
   },
   {
     icon: CalendarCheck,
     title: "Reservá y pagá",
-    text: "Elegí el horario y los servicios. Ves el total antes de pagar y la reserva queda confirmada al instante.",
+    text: "Elegí el horario y los servicios. Ves el total antes de pagar y la reserva queda confirmada en cuanto la pagás.",
   },
   {
     icon: ListChecks,
@@ -64,7 +65,7 @@ const STEPS = [
 
 const OWNER_BENEFITS = [
   "Publicar tu espacio es gratis.",
-  "Cada reserva se paga completa al reservar.",
+  "Cada reserva se paga completa, sin seña.",
   "Recibís el aviso de cada reserva al instante.",
   "Recibís el precio completo de tu espacio: el cargo por servicio lo paga el cliente.",
   "Te acompañamos a cargar tu espacio.",
@@ -72,6 +73,7 @@ const OWNER_BENEFITS = [
 
 export function HomeView({
   featuredSpaces,
+  favorite = null,
   cities,
   plans,
   minDate,
@@ -140,7 +142,7 @@ export function HomeView({
         <ul className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {featuredSpaces.map((space) => (
             <li key={space.id} className="flex">
-              <SpaceCard space={space} href={`${detailHrefBase}/${space.id}`} />
+              <SpaceCard space={space} href={`${detailHrefBase}/${space.id}`} favorite={favorite} />
             </li>
           ))}
         </ul>

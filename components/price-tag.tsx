@@ -1,4 +1,4 @@
-import { formatUsd, formatUsdAsArs, withoutNationalTaxes } from "@/lib/currency";
+import { formatArs, formatUsd, formatUsdAsArs, withoutNationalTaxes } from "@/lib/currency";
 import { cn } from "@/lib/utils";
 
 interface PriceTagProps {
@@ -64,6 +64,32 @@ export function PriceTag({
         )}
       >
         Precio sin impuestos nacionales: {formatUsdAsArs(withoutNationalTaxes(amountUsd))}
+      </span>
+    </div>
+  );
+}
+
+interface FinalPriceTagProps {
+  amount: number;
+  prefix?: string;
+  size?: "sm" | "md" | "lg";
+  align?: "start" | "end";
+  className?: string;
+}
+
+// A final price in pesos with, below it, the price without national taxes.
+// Space and booking prices carry no dollar reference; only plans do.
+export function FinalPriceTag({ amount, prefix, size = "md", align = "start", className }: FinalPriceTagProps) {
+  return (
+    <div className={cn("flex flex-col leading-tight", align === "end" ? "items-end text-right" : "items-start", className)}>
+      <div className="flex items-baseline gap-1">
+        {prefix && <span className="text-xs text-neutral-500">{prefix}</span>}
+        <span className={cn("font-heading font-bold text-neutral-900 tabular-nums", SIZES[size].main)}>
+          {formatArs(amount)}
+        </span>
+      </div>
+      <span className="text-[10px] text-neutral-500 tabular-nums">
+        Precio sin impuestos nacionales: {formatArs(withoutNationalTaxes(amount))}
       </span>
     </div>
   );

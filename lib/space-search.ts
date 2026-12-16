@@ -1,7 +1,6 @@
-import { applyCharge } from "@/lib/pricing/booking-pricing";
-import { usdToArs } from "@/lib/currency";
-import { SlotStatus, SpaceCategory } from "@/lib/enums";
-import type { AvailabilitySlot, Space } from "@/lib/mocks/types";
+import type { PublicSpaceCard } from "@/lib/data/spaces";
+import { argentinaDayKey } from "@/lib/date-format";
+import { SpaceCategory } from "@/lib/enums";
 
 // Prices are entered in pesos, the currency the client sees.
 export interface SpaceSearchFilters {
@@ -34,63 +33,57 @@ export const EMPTY_FILTERS: SpaceSearchFilters = {
   priceRange: "",
 };
 
-function slotDate(slot: AvailabilitySlot): string {
-  // Slot dates are stored with the local offset, so the first 10 chars are the local day.
-  return slot.startsAt.slice(0, 10);
+// The locality is free text: it is compared without capitals or accents.
+function normalize(text: string) {
+  return text.normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
 }
 
-export function getMatchingSlots(space: Space, date: string): AvailabilitySlot[] {
-  return space.availability.filter(
-    (slot) =>
-      slot.status === SlotStatus.AVAILABLE && (!date || slotDate(slot) === date)
-  );
+// The localities of the catalog, once each, for the location filter.
+export function catalogCities(spaces: PublicSpaceCard[]): string[] {
+  const byKey = new Map<string, string>();
+  for (const space of spaces) {
+    if (!byKey.has(normalize(space.city))) byKey.set(normalize(space.city), space.city);
+  }
+  return [...byKey.values()].sort((a, b) => a.localeCompare(b, "es"));
 }
 
-export function getFromPriceUsd(space: Space, date = ""): number | null {
-  const slots = getMatchingSlots(space, date);
+function matchingSlots(space: PublicSpaceCard, date: string) {
+  return space.bookableSlots.filter((slot) => !date || argentinaDayKey(slot.startsAt) === date);
+}
+
+// The lowest final price of the bookable slots, on the date when there is one.
+export function getFromPrice(space: PublicSpaceCard, date = ""): number | null {
+  const slots = matchingSlots(space, date);
   if (slots.length === 0) return null;
-  return Math.min(...slots.map((slot) => applyCharge(slot.basePriceUsd)));
+  return Math.min(...slots.map((slot) => slot.finalPrice));
 }
 
-export function filterSpaces(spaces: Space[], filters: SpaceSearchFilters): Space[] {
-  const range = PRICE_RANGES.find((r) => r.value === filters.priceRange);
+export function filterSpaces(spaces: PublicSpaceCard[], filters: SpaceSearchFilters): PublicSpaceCard[] {
+  const range = PRICE_RANGES.find((option) => option.value === filters.priceRange);
 
   return spaces.filter((space) => {
-    if (!space.active) return false;
-    if (filters.city && space.city !== filters.city) return false;
+    if (filters.city && normalize(space.city) !== normalize(filters.city)) return false;
     if (filters.category && space.category !== filters.category) return false;
     if (filters.guests && space.capacity < filters.guests) return false;
 
-    const slots = getMatchingSlots(space, filters.date);
+    const slots = matchingSlots(space, filters.date);
     if (slots.length === 0) return false;
-
-    if (range) {
-      return slots.some((slot) => {
-        // The range applies to the price the client sees: the final one.
-        const ars = usdToArs(applyCharge(slot.basePriceUsd));
-        return ars >= range.minArs && ars < range.maxArs;
-      });
-    }
-    return true;
+    // The range applies to the price the client sees: the final one.
+    return !range || slots.some((slot) => slot.finalPrice >= range.minArs && slot.finalPrice < range.maxArs);
   });
 }
 
 export type SpaceSort = "recommended" | "price" | "rating";
 
-export function sortSpaces(spaces: Space[], sort: SpaceSort, date = ""): Space[] {
+export function sortSpaces(spaces: PublicSpaceCard[], sort: SpaceSort, date = ""): PublicSpaceCard[] {
   const sorted = [...spaces];
   if (sort === "price") {
-    sorted.sort(
-      (a, b) =>
-        (getFromPriceUsd(a, date) ?? Infinity) - (getFromPriceUsd(b, date) ?? Infinity)
-    );
+    sorted.sort((a, b) => (getFromPrice(a, date) ?? Infinity) - (getFromPrice(b, date) ?? Infinity));
   } else if (sort === "rating") {
     sorted.sort((a, b) => b.ratingAverage - a.ratingAverage);
   } else {
     sorted.sort(
-      (a, b) =>
-        b.ratingAverage * Math.log10(b.ratingCount + 1) -
-        a.ratingAverage * Math.log10(a.ratingCount + 1)
+      (a, b) => b.ratingAverage * Math.log10(b.ratingCount + 1) - a.ratingAverage * Math.log10(a.ratingCount + 1)
     );
   }
   return sorted;
@@ -106,22 +99,20 @@ export function filtersToSearchParams(filters: SpaceSearchFilters): URLSearchPar
   return params;
 }
 
-export function filtersFromSearchParams(
-  params: Record<string, string | string[] | undefined>
-): SpaceSearchFilters {
+export function filtersFromSearchParams(params: Record<string, string | string[] | undefined>): SpaceSearchFilters {
   const read = (key: string): string => {
     const value = params[key];
     return typeof value === "string" ? value : "";
   };
   const guests = Number.parseInt(read("guests"), 10);
   const priceRange = read("price");
-  const category = Object.values(SpaceCategory).find((c) => c === read("category")) ?? "";
+  const category = Object.values(SpaceCategory).find((option) => option === read("category")) ?? "";
 
   return {
     city: read("city"),
     category,
     guests: Number.isFinite(guests) && guests > 0 ? guests : null,
     date: /^\d{4}-\d{2}-\d{2}$/.test(read("date")) ? read("date") : "",
-    priceRange: PRICE_RANGES.some((r) => r.value === priceRange) ? priceRange : "",
+    priceRange: PRICE_RANGES.some((option) => option.value === priceRange) ? priceRange : "",
   };
 }

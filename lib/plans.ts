@@ -24,7 +24,7 @@ export const PLANS: Record<SubscriptionPlan, PlanDetails> = {
       "Comparación de espacios",
       "Hasta 5 eventos activos",
       "Checklist, itinerario y control de costos",
-      "Invitados, grupos e invitaciones por correo",
+      "Invitados e invitaciones por correo",
     ],
   },
   [SubscriptionPlan.PROFESSIONAL]: {

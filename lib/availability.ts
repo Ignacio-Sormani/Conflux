@@ -5,12 +5,21 @@ import { AvailabilitySlot, type IAvailabilitySlotSchema } from "@/models";
 // Each change only applies if the slot is still in the expected status, so when
 // two clients book the same slot at once only one of them gets it.
 
-function earliestBookableStart() {
+// A slot is booked more than 24 hours before its start; from then on it expires.
+export function earliestBookableStart() {
   return new Date(Date.now() + DAY_MS);
 }
 
 export function isSlotAvailable(slot: Pick<IAvailabilitySlotSchema, "status" | "startsAt">) {
   return slot.status === SlotStatus.AVAILABLE && slot.startsAt > earliestBookableStart();
+}
+
+// The status as of now: an available slot that already entered its last 24 hours
+// is expired even before the scheduled job stores it.
+export function currentSlotStatus(slot: Pick<IAvailabilitySlotSchema, "status" | "startsAt">) {
+  return slot.status === SlotStatus.AVAILABLE && slot.startsAt <= earliestBookableStart()
+    ? SlotStatus.EXPIRED
+    : slot.status;
 }
 
 // Returns null if another client already holds the slot or it starts within 24 hours.
@@ -30,11 +39,21 @@ export function reserveSlot(slotId: string) {
   );
 }
 
-export function releaseSlot(slotId: string) {
-  return AvailabilitySlot.findOneAndUpdate(
-    { _id: slotId, status: { $in: [SlotStatus.BLOCKED, SlotStatus.RESERVED] } },
-    { status: SlotStatus.AVAILABLE },
-    { returnDocument: "after" }
+// A slot released within its last 24 hours can no longer be booked, so it expires.
+export async function releaseSlot(slotId: string) {
+  const heldStatuses = { $in: [SlotStatus.BLOCKED, SlotStatus.RESERVED] };
+  const slot = await AvailabilitySlot.findOne({ _id: slotId, status: heldStatuses }).select("startsAt").lean();
+  if (!slot) return null;
+
+  const status = slot.startsAt > earliestBookableStart() ? SlotStatus.AVAILABLE : SlotStatus.EXPIRED;
+  return AvailabilitySlot.findOneAndUpdate({ _id: slotId, status: heldStatuses }, { status }, { returnDocument: "after" });
+}
+
+// For the scheduled job: stores the expiration of the slots that entered their last 24 hours.
+export function expireSlots() {
+  return AvailabilitySlot.updateMany(
+    { status: SlotStatus.AVAILABLE, startsAt: { $lte: earliestBookableStart() } },
+    { status: SlotStatus.EXPIRED }
   );
 }
 

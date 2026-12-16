@@ -95,9 +95,9 @@ export function SpaceSearchPanel({
           id={`${fieldId}-city`}
           value={filters.city}
           onChange={(e) => update("city", e.target.value)}
-          className={cn(FIELD, "appearance-none")}
+          className={cn(FIELD, "appearance-none truncate")}
         >
-          <option value="">Rosario y alrededores</option>
+          <option value="">Todas</option>
           {cities.map((city) => (
             <option key={city} value={city}>
               {city}
@@ -111,9 +111,9 @@ export function SpaceSearchPanel({
           id={`${fieldId}-category`}
           value={filters.category}
           onChange={(e) => update("category", e.target.value as SpaceCategory | "")}
-          className={cn(FIELD, "appearance-none")}
+          className={cn(FIELD, "appearance-none truncate")}
         >
-          <option value="">Todas las categorías</option>
+          <option value="">Todas</option>
           {Object.values(SpaceCategory).map((category) => (
             <option key={category} value={category}>
               {SPACE_CATEGORY_LABELS[category]}
@@ -154,7 +154,7 @@ export function SpaceSearchPanel({
           id={`${fieldId}-price`}
           value={filters.priceRange}
           onChange={(e) => update("priceRange", e.target.value)}
-          className={cn(FIELD, "appearance-none")}
+          className={cn(FIELD, "appearance-none truncate")}
         >
           <option value="">Cualquier precio</option>
           {PRICE_RANGES.map((range) => (

@@ -41,6 +41,11 @@ const SLOT_STATUS: Record<SlotStatus, { label: string; style: string; dot: strin
     style: "bg-success-50 text-success-700 ring-1 ring-success-200",
     dot: "bg-success-500",
   },
+  [SlotStatus.EXPIRED]: {
+    label: "Vencido",
+    style: "bg-neutral-100 text-neutral-600 ring-1 ring-neutral-200",
+    dot: "bg-neutral-400",
+  },
   [SlotStatus.BLOCKED]: {
     label: "Bloqueado",
     style: "bg-warning-50 text-warning-700 ring-1 ring-warning-200",

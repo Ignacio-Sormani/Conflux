@@ -26,6 +26,8 @@ export enum SlotStatus {
   AVAILABLE = "AVAILABLE",
   BLOCKED = "BLOCKED",
   RESERVED = "RESERVED",
+  // Final: an available slot 24 hours or less before its start can no longer be booked.
+  EXPIRED = "EXPIRED",
 }
 
 export enum BookingStatus {

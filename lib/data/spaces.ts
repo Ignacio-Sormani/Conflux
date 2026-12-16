@@ -1,5 +1,7 @@
 import type { Types } from "mongoose";
 import { requireRole } from "@/lib/auth-guard";
+import { currentSlotStatus, earliestBookableStart } from "@/lib/availability";
+import { applyCharge } from "@/lib/pricing/booking-pricing";
 import { connectToDB } from "@/lib/database";
 import { SlotStatus, SpaceCategory, UserRole } from "@/lib/enums";
 import { buildServiceTree } from "@/lib/pricing/service-component";
@@ -176,7 +178,7 @@ export async function getSlots(spaceId: string): Promise<SlotItem[] | null> {
     startsAt: slot.startsAt.toISOString(),
     endsAt: slot.endsAt.toISOString(),
     basePrice: slot.basePrice,
-    status: slot.status,
+    status: currentSlotStatus(slot),
   }));
 }
 
@@ -303,7 +305,7 @@ async function buildSpaceDetail(space: LeanSpace): Promise<SpaceDetail> {
       startsAt: slot.startsAt.toISOString(),
       endsAt: slot.endsAt.toISOString(),
       basePrice: slot.basePrice,
-      status: slot.status,
+      status: currentSlotStatus(slot),
     })),
     services: [
       ...services.map((service) => ({ id: service._id.toString(), name: service.name, price: price(service._id.toString()) })),
@@ -402,4 +404,192 @@ export async function getPlatformSpaceDetail(spaceId: string): Promise<PlatformS
     ...(await buildSpaceDetail(space)),
     administration: { name: administration.name, isActive: administration.isActive },
   };
+}
+
+// ---------------------------------------------------------------------------
+// Public reads: the catalog, the public detail (CU-002-008) and the favorites.
+// Only active spaces of active administrations are published. Prices are final:
+// with the service charge included (aplicarCargo).
+// ---------------------------------------------------------------------------
+
+export interface PublicImage {
+  id: string;
+  name: string;
+  url: string;
+  order: number;
+}
+
+export interface PublicSpaceCard {
+  id: string;
+  name: string;
+  category: SpaceCategory;
+  capacity: number;
+  city: string;
+  cover?: PublicImage;
+  ratingAverage: number;
+  ratingCount: number;
+  isFavorite: boolean;
+  // The slots a client can book, with their final price, for the search filters.
+  bookableSlots: { startsAt: string; finalPrice: number }[];
+}
+
+export interface PublicSlot {
+  id: string;
+  startsAt: string;
+  endsAt: string;
+  finalPrice: number;
+  isAvailable: boolean;
+}
+
+export interface PublicService {
+  id: string;
+  name: string;
+  // Set for a pack: its discount percentage.
+  discount?: number;
+  finalPrice: number;
+}
+
+export interface PublicSpaceDetail {
+  id: string;
+  name: string;
+  description?: string;
+  category: SpaceCategory;
+  capacity: number;
+  street: string;
+  number: string;
+  city: string;
+  province: string;
+  ratingAverage: number;
+  ratingCount: number;
+  isFavorite: boolean;
+  images: PublicImage[];
+  slots: PublicSlot[];
+  services: PublicService[];
+  ratings: SpaceDetail["ratings"];
+}
+
+async function publishedAdministrationIds() {
+  const administrations = await Administration.find({ isActive: true }).select("_id").lean();
+  return administrations.map((administration) => administration._id);
+}
+
+// The favorites of the signed-in client; a visitor or another role has none.
+async function favoriteSpaceIds(): Promise<Set<string>> {
+  const client = await requireRole(UserRole.CLIENT);
+  if (!client) return new Set();
+  const user = await User.findById(client.id).select("favoriteSpaces").lean();
+  return new Set((user?.favoriteSpaces ?? []).map((id) => id.toString()));
+}
+
+async function buildSpaceCards(spaces: LeanSpace[], favorites: Set<string>): Promise<PublicSpaceCard[]> {
+  const spaceIds = spaces.map((space) => space._id);
+  const [slots, images] = await Promise.all([
+    AvailabilitySlot.find({
+      space: { $in: spaceIds },
+      status: SlotStatus.AVAILABLE,
+      startsAt: { $gt: earliestBookableStart() },
+    })
+      .sort({ startsAt: 1 })
+      .lean(),
+    Image.find({ space: { $in: spaceIds } }).sort({ order: 1 }).lean(),
+  ]);
+
+  return spaces.map((space) => {
+    const id = space._id.toString();
+    const cover = images.find((image) => image.space.toString() === id);
+    return {
+      id,
+      name: space.name,
+      category: space.category,
+      capacity: space.capacity,
+      city: space.city,
+      cover: cover && { id: cover._id.toString(), name: space.name, url: cover.url, order: 0 },
+      ratingAverage: space.ratingAverage,
+      ratingCount: space.ratingCount,
+      isFavorite: favorites.has(id),
+      bookableSlots: slots
+        .filter((slot) => slot.space.toString() === id)
+        .map((slot) => ({ startsAt: slot.startsAt.toISOString(), finalPrice: applyCharge(slot.basePrice) })),
+    };
+  });
+}
+
+// The published catalog, for the search and the home page. The search filters
+// and sorts it on the page, so the results update without asking the server again.
+export async function getPublishedSpaces(): Promise<PublicSpaceCard[]> {
+  await connectToDB();
+  const [administrationIds, favorites] = await Promise.all([publishedAdministrationIds(), favoriteSpaceIds()]);
+  const spaces = await Space.find({ isActive: true, administration: { $in: administrationIds } })
+    .collation({ locale: "es" })
+    .sort({ name: 1 })
+    .lean<LeanSpace[]>();
+  return buildSpaceCards(spaces, favorites);
+}
+
+// CU-002-008: obtenerDetalleEspacio(idEspacio), public, with aplicarCargo on its prices.
+export async function getPublicSpaceDetail(spaceId: string): Promise<PublicSpaceDetail | null> {
+  await connectToDB();
+  const space = await Space.findOne({ _id: spaceId, isActive: true }).lean<LeanSpace>();
+  if (!space) return null;
+  const administration = await Administration.exists({ _id: space.administration, isActive: true });
+  if (!administration) return null;
+
+  const [detail, favorites] = await Promise.all([buildSpaceDetail(space), favoriteSpaceIds()]);
+  return {
+    id: detail.id,
+    name: detail.name,
+    description: detail.description,
+    category: detail.category,
+    capacity: detail.capacity,
+    street: detail.street,
+    number: detail.number,
+    city: detail.city,
+    province: detail.province,
+    ratingAverage: detail.ratingAverage,
+    ratingCount: detail.ratingCount,
+    isFavorite: favorites.has(detail.id),
+    images: detail.images.map((image, order) => ({ ...image, name: detail.name, order })),
+    ...applySpaceCharge(detail),
+    ratings: detail.ratings,
+  };
+}
+
+// aplicarCargo(slots, servicios, packs): the final prices of the detail. A client
+// sees only the slots more than 24 hours ahead: available, or occupied by a booking.
+function applySpaceCharge(detail: SpaceDetail): Pick<PublicSpaceDetail, "slots" | "services"> {
+  return {
+    slots: detail.slots
+      .filter((slot) => slot.status !== SlotStatus.EXPIRED && new Date(slot.startsAt) > earliestBookableStart())
+      .map((slot) => ({
+        id: slot.id,
+        startsAt: slot.startsAt,
+        endsAt: slot.endsAt,
+        finalPrice: applyCharge(slot.basePrice),
+        isAvailable: slot.status === SlotStatus.AVAILABLE,
+      })),
+    services: detail.services.map((service) => ({
+      id: service.id,
+      name: service.name,
+      discount: service.discount,
+      finalPrice: applyCharge(service.price),
+    })),
+  };
+}
+
+// Mis Favoritos: the published spaces the client saved.
+export async function getFavoriteSpaces(): Promise<PublicSpaceCard[]> {
+  const client = await requireRole(UserRole.CLIENT);
+  if (!client) return [];
+
+  await connectToDB();
+  const [administrationIds, favorites] = await Promise.all([publishedAdministrationIds(), favoriteSpaceIds()]);
+  const spaces = await Space.find({
+    _id: { $in: [...favorites] },
+    isActive: true,
+    administration: { $in: administrationIds },
+  })
+    .collation({ locale: "es" })
+    .sort({ name: 1 })
+    .lean<LeanSpace[]>();
+  return buildSpaceCards(spaces, favorites);
 }
