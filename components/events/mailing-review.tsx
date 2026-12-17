@@ -26,8 +26,7 @@ export function MailingReview({
   onBack: () => void;
   onSend: () => void;
 }) {
-  const { preview, excluded } = review;
-  const recipients = review.recipientIds.length;
+  const { preview, excluded, recipientCount: recipients } = review;
 
   return (
     <SectionCard icon={ClipboardCheck} title="Revisar envío" className="mx-auto w-full max-w-3xl flex-1">

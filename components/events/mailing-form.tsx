@@ -121,8 +121,8 @@ export function MailingForm({
     if (!review || !template) return;
     startSending(async () => {
       const result = isInvitation
-        ? await sendInvitations(eventId, kind === "RESEND", review.recipientIds, template.id, subject, message)
-        : await sendCommunication(eventId, kind, review.recipientIds, template.id, subject, message);
+        ? await sendInvitations(eventId, kind === "RESEND", template.id, subject, message)
+        : await sendCommunication(eventId, kind, template.id, subject, message);
       if (!result.success) {
         toast.error(result.message);
         return;

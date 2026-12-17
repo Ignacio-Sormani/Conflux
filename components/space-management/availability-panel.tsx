@@ -28,7 +28,7 @@ import { formatSlotDateTime } from "@/lib/date-format";
 import { SlotStatus } from "@/lib/enums";
 import { formErrors, slotSchema } from "@/lib/validations";
 
-const SLOT_NOT_AVAILABLE = "Los slots en estado bloqueado o reservado no pueden eliminarse.";
+const SLOT_NOT_AVAILABLE = "Los slots en estado bloqueado, reservado o vencido no pueden eliminarse.";
 
 function slotName(slot: SlotItem) {
   return `${formatSlotDateTime(slot.startsAt)} - ${formatSlotDateTime(slot.endsAt)}`;

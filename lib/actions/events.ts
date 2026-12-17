@@ -86,6 +86,8 @@ async function changeEventStatus(eventId: string, transition: EventTransition): 
     if (!event) return { success: false, message: "Evento no encontrado" };
     if (!planIncludes(await findCurrentSubscription(client.id), "events")) return { success: false, message: NO_PLAN };
 
+    if (transition === "cancel") event.booking = undefined;
+
     if (transition === "cancel" && event.acceptsMailings()) {
       await cancelConfirmedEvent(event);
     } else {

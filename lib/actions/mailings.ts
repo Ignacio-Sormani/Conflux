@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { z as zod } from "zod";
 import type { ActionResponse } from "@/lib/actions/types";
 import { requireRole } from "@/lib/auth-guard";
 import { guestListAccess, type GuestListAccess } from "@/lib/data/guests";
@@ -21,7 +20,7 @@ import { Communication, Event, MessageTemplate, type EventDocument } from "@/mod
 // mailing by the group the client chose and calls its template methods.
 
 export interface ReviewData {
-  recipientIds: string[];
+  recipientCount: number;
   excluded: { name: string; reason: string }[];
   // The message as the first recipient receives it.
   preview: GuestMessage;
@@ -59,8 +58,6 @@ const MAILINGS: Record<
   UPDATE: (event, template) => new UpdateMailing(event, template),
 };
 
-const recipientIdsSchema = zod.array(objectIdSchema);
-
 // The mailing the client asked for, on an event of theirs that allows it.
 async function loadMailing(clientId: string, eventId: string, kind: MailingKind, templateId: string) {
   const event = await Event.findOne({ _id: eventId, client: clientId });
@@ -74,7 +71,7 @@ async function loadMailing(clientId: string, eventId: string, kind: MailingKind,
   return { event, mailing: MAILINGS[kind](event, mailingTemplate, planIncludes(subscription, "checkIn")) };
 }
 
-// prepararEnvio(idEvento, grupo, idPlantilla, asunto, mensaje): stores nothing.
+// prepararEnvio(idEvento, tipo, reenvio, idPlantilla, asunto, mensaje): stores nothing.
 export async function prepareMailing(
   eventId: string,
   kind: string,
@@ -112,26 +109,24 @@ export async function prepareMailing(
   return {
     success: true,
     review: {
-      recipientIds: review.recipients.map((guest) => guest._id.toString()),
+      recipientCount: review.recipients.length,
       excluded: review.excluded.map(({ guest, reason }) => ({ name: `${guest.firstname} ${guest.lastname}`, reason })),
       preview: guestMessage(review.preview, { firstname: first?.firstname ?? "", code }, eventPageLink(eventId, code)),
     },
   };
 }
 
-// The review is prepared again, so the mailing only reaches the chosen
-// recipients who can still receive it.
+// The group is worked out again when sending, so the mailing reaches the
+// guests who can receive it at that moment.
 async function confirmMailing(
   eventId: string,
   kind: MailingKind,
-  recipientIds: string[],
   templateId: string,
   subject: string,
   message: string
 ): Promise<SendResponse> {
   const client = await requireRole(UserRole.CLIENT);
-  const parsedIds = recipientIdsSchema.safeParse(recipientIds);
-  if (!client || !parsedIds.success || !objectIdSchema.safeParse(eventId).success || !objectIdSchema.safeParse(templateId).success) {
+  if (!client || !objectIdSchema.safeParse(eventId).success || !objectIdSchema.safeParse(templateId).success) {
     return { success: false, message: NOT_ALLOWED };
   }
   const validated = mailingMessageSchema.safeParse({ subject, message });
@@ -143,11 +138,9 @@ async function confirmMailing(
     const review = await loaded?.mailing.prepare(validated.data.subject, validated.data.message);
     if (!loaded || !review) return { success: false, message: NOT_ALLOWED };
 
-    const chosen = new Set(parsedIds.data);
-    const recipients = review.recipients.filter((guest) => chosen.has(guest._id.toString()));
-    if (recipients.length === 0) return { success: false, message: "No hay destinatarios que puedan recibir el envío." };
+    if (review.recipients.length === 0) return { success: false, message: "No hay destinatarios que puedan recibir el envío." };
 
-    const result = await loaded.mailing.confirm({ ...review, recipients });
+    const result = await loaded.mailing.confirm(review);
     revalidatePath(`/client/events/${eventId}/guests`);
     return { success: true, sent: result.sent };
   } catch {
@@ -155,28 +148,26 @@ async function confirmMailing(
   }
 }
 
-// enviarInvitaciones(idEvento, grupo, idsDestinatarios, idPlantilla, asunto, mensaje)
+// enviarInvitaciones(idEvento, reenvio, idPlantilla, asunto, mensaje)
 export async function sendInvitations(
   eventId: string,
   resend: boolean,
-  recipientIds: string[],
   templateId: string,
   subject: string,
   message: string
 ): Promise<SendResponse> {
-  return confirmMailing(eventId, resend ? "RESEND" : "INVITATION", recipientIds, templateId, subject, message);
+  return confirmMailing(eventId, resend ? "RESEND" : "INVITATION", templateId, subject, message);
 }
 
-// enviarComunicacion(idEvento, tipo, idsDestinatarios, idPlantilla, asunto, mensaje)
+// enviarComunicacion(idEvento, tipo, idPlantilla, asunto, mensaje)
 export async function sendCommunication(
   eventId: string,
   type: string,
-  recipientIds: string[],
   templateId: string,
   subject: string,
   message: string
 ): Promise<SendResponse> {
   const kind = type === CommunicationType.REMINDER ? "REMINDER" : type === CommunicationType.UPDATE ? "UPDATE" : null;
   if (!kind) return { success: false, message: NOT_ALLOWED };
-  return confirmMailing(eventId, kind, recipientIds, templateId, subject, message);
+  return confirmMailing(eventId, kind, templateId, subject, message);
 }

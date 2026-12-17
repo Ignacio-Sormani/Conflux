@@ -169,7 +169,7 @@ const UNAUTHORIZED: ActionResponse = { success: false, message: "No autorizado" 
 const SPACE_NOT_FOUND: ActionResponse = { success: false, message: "Espacio no encontrado" };
 
 const SLOT_FIELDS = ["startDate", "startTime", "endDate", "endTime", "basePrice"];
-const SLOT_NOT_AVAILABLE = "Los slots en estado bloqueado o reservado no pueden eliminarse.";
+const SLOT_NOT_AVAILABLE = "Los slots en estado bloqueado, reservado o vencido no pueden eliminarse.";
 
 export async function createSlot(prevState: unknown, formData: FormData): Promise<ActionResponse> {
   const admin = await requireRole(UserRole.ADMIN);
