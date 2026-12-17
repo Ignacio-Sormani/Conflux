@@ -5,6 +5,7 @@ import { SlotStatusBadge } from "@/components/space-management/space-badges";
 import { SpaceStatusButton } from "@/components/space-management/space-status-button";
 import { SPACE_CATEGORY_LABELS } from "@/components/spaces/space-labels";
 import { Button } from "@/components/ui/button";
+import { FULL_HEIGHT_PAGE } from "@/components/work-screen/full-height";
 import { DETAIL_TABLE, InfoRow } from "@/components/work-screen/info-row";
 import { SectionCard } from "@/components/work-screen/section-card";
 import { StatusBadge } from "@/components/work-screen/status-badge";
@@ -40,7 +41,7 @@ export function SpaceDetail({ space, moderation }: SpaceDetailProps) {
   const sectionEdit = (panel: string) => !moderation && <SectionEditButton href={`${detailHref}/${panel}`} />;
 
   return (
-    <div className="space-y-5 md:space-y-6">
+    <div className={`${FULL_HEIGHT_PAGE} md:gap-6`}>
       <Link
         href={moderation ? "/superadmin/spaces" : "/admin/spaces"}
         className="inline-flex min-h-12 items-center gap-1.5 text-sm font-medium text-neutral-600 hover:text-primary-600 md:min-h-8"
@@ -172,6 +173,7 @@ export function SpaceDetail({ space, moderation }: SpaceDetailProps) {
       <SectionCard
         icon={Star}
         title="Calificaciones"
+        className="flex-1"
         aside={
           <span className="text-sm text-neutral-600">
             Promedio: <span className="font-semibold text-neutral-900">{formatRating(space.ratingAverage)}/5</span> (

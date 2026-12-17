@@ -30,7 +30,7 @@ export function MailingReview({
   const recipients = review.recipientIds.length;
 
   return (
-    <SectionCard icon={ClipboardCheck} title="Revisar envío" className="mx-auto max-w-3xl">
+    <SectionCard icon={ClipboardCheck} title="Revisar envío" className="mx-auto w-full max-w-3xl flex-1">
       <div className="space-y-5">
       <div className="space-y-1 text-sm text-neutral-700">
         <p>Tipo: {typeLabel}</p>

@@ -162,7 +162,9 @@ export function AppShell({ children, activeKey, ...props }: AppShellProps) {
   const setDrawerOpen = (open: boolean) => setDrawerPath(open ? pathname : null);
 
   const isActive = (item: NavItem) =>
-    activeKey !== undefined ? item.key === activeKey : isNavItemActive(pathname, item.href);
+    activeKey !== undefined
+      ? item.key === activeKey
+      : [item.href, ...(item.alsoActiveOn ?? [])].some((href) => isNavItemActive(pathname, href));
 
   return (
     <div className="min-h-screen bg-neutral-50 md:flex">

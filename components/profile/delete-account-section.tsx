@@ -14,6 +14,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { DialogIcon } from "@/components/work-screen/dialog-icon";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/auth/password-input";
 import { FormMessage } from "@/components/profile/form-message";
@@ -41,9 +42,7 @@ export function DeleteAccountSection({ blockedReason }: { blockedReason: string 
 
       <AlertDialogContent>
         <AlertDialogHeader>
-          <div className="mx-auto mb-2 flex size-12 items-center justify-center rounded-full bg-error-50 text-error-600 sm:mx-0">
-            <AlertTriangle className="size-6" />
-          </div>
+          <DialogIcon icon={AlertTriangle} tone={blockedReason ? "warning" : "error"} />
           <AlertDialogTitle>{blockedReason ? "Todavía no podés eliminar tu cuenta" : "Eliminar cuenta"}</AlertDialogTitle>
           <AlertDialogDescription asChild>
             {blockedReason ? (

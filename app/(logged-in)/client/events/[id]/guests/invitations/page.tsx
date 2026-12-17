@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { EventDetailHeader } from "@/components/events/event-detail-header";
+import { FULL_HEIGHT_PAGE } from "@/components/work-screen/full-height";
 import { MailingForm } from "@/components/events/mailing-form";
 import { getEventHeader } from "@/lib/data/events";
 import { getInvitationOptions } from "@/lib/data/mailings";
@@ -13,7 +14,7 @@ export default async function SendInvitationsPage({ params }: { params: Promise<
   if (!event || !options) notFound();
 
   return (
-    <div className="space-y-5">
+    <div className={`mx-auto w-full max-w-6xl ${FULL_HEIGHT_PAGE}`}>
       <EventDetailHeader event={event} activeTab="guests" />
       <MailingForm
         eventId={id}

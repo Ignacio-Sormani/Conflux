@@ -1,6 +1,7 @@
 "use client";
 
 import { Layers } from "lucide-react";
+import { DialogIcon } from "@/components/work-screen/dialog-icon";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -26,9 +27,7 @@ export function ServiceInPackDialog({ block, onClose }: { block: ServiceInPack |
         {block && (
           <>
             <AlertDialogHeader>
-              <div className="mx-auto mb-2 flex size-12 items-center justify-center rounded-full bg-warning-50 text-warning-600 sm:mx-0">
-                <Layers className="size-6" />
-              </div>
+              <DialogIcon icon={Layers} tone="warning" />
               <AlertDialogTitle>No se puede eliminar el servicio</AlertDialogTitle>
               <AlertDialogDescription asChild>
                 <div className="space-y-3">

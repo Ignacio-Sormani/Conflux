@@ -149,6 +149,7 @@ export function AdministratorsCard({ admins: savedAdmins, administrationId }: Ad
       <PanelCard
         icon={Users}
         title="Administradores"
+        className="flex-1"
         action={
           <Button type="button" variant="gradient" className="w-full sm:w-auto" onClick={() => setIsAdding(true)}>
             <Plus className="size-4" />

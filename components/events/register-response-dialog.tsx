@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { AlertTriangle, MessageSquareReply } from "lucide-react";
 import { toast } from "sonner";
 import { INVITATION_STATUS_LABELS } from "@/components/events/invitation-status-badge";
 import {
@@ -13,6 +14,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { DialogIcon } from "@/components/work-screen/dialog-icon";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { registerResponse, type GuestToAnswer } from "@/lib/actions/guests";
@@ -59,6 +61,7 @@ export function RegisterResponseDialog({ guest, onClose, onCapacityReached }: Re
     <AlertDialog open onOpenChange={(open) => !open && onClose()}>
       <AlertDialogContent>
         <AlertDialogHeader>
+          <DialogIcon icon={MessageSquareReply} tone="primary" />
           <AlertDialogTitle>Registrar respuesta</AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div className="space-y-4">
@@ -110,6 +113,7 @@ export function CapacityReachedDialog({ confirmed, onClose }: { confirmed: numbe
     <AlertDialog open={confirmed !== null} onOpenChange={(open) => !open && onClose()}>
       <AlertDialogContent>
         <AlertDialogHeader>
+          <DialogIcon icon={AlertTriangle} tone="warning" />
           <AlertDialogTitle>No se puede registrar la confirmación</AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div className="space-y-3">

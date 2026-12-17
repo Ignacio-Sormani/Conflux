@@ -2,28 +2,20 @@
 
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
-import { AlertCircle, ArrowLeft } from "lucide-react";
+import { AlertCircle, ChevronLeft, Info, Package } from "lucide-react";
 import { FieldError } from "@/components/auth/field-error";
 import { BookingBreakdown } from "@/components/bookings/booking-breakdown";
+import { BookingSpaceSummary } from "@/components/bookings/booking-space-summary";
+import { BookingSteps } from "@/components/bookings/booking-steps";
+import { WithdrawalNotice } from "@/components/bookings/withdrawal-notice";
+import { FinalPriceTag } from "@/components/price-tag";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { calculateBookingPrice, registerBooking } from "@/lib/actions/bookings";
-import { formatArs, withoutNationalTaxes } from "@/lib/currency";
 import type { BookingFormData } from "@/lib/data/bookings";
-import { formatTimeRange, formatWeekdayDate } from "@/lib/date-format";
 import type { BookingBreakdown as BreakdownData } from "@/lib/pricing/booking-pricing";
 import { cn } from "@/lib/utils";
 
 const PRICE_DELAY_MS = 300;
-
-function Block({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="rounded-2xl bg-white p-5 ring-1 ring-neutral-200">
-      <h2 className="font-heading text-xs font-bold tracking-[0.14em] text-neutral-500 uppercase">{title}</h2>
-      <div className="mt-3">{children}</div>
-    </section>
-  );
-}
 
 interface BookingFormProps {
   form: BookingFormData;
@@ -31,7 +23,7 @@ interface BookingFormProps {
   spaceHref: string;
 }
 
-// CU-002-002 and CU-002-007, prototype P-003.
+// CU-002-002 and CU-002-007, prototype P-003, with the look of its mockup.
 export function BookingForm({ form, initialBreakdown, spaceHref }: BookingFormProps) {
   const [serviceIds, setServiceIds] = useState<string[]>([]);
   const [packIds, setPackIds] = useState<string[]>([]);
@@ -54,8 +46,8 @@ export function BookingForm({ form, initialBreakdown, spaceHref }: BookingFormPr
   );
   const isPackDisabled = (componentIds: string[]) => componentIds.some((id) => serviceIds.includes(id));
 
-  function toggle(list: string[], id: string, checked: boolean) {
-    return checked ? [...list, id] : list.filter((item) => item !== id);
+  function toggle(list: string[], id: string) {
+    return list.includes(id) ? list.filter((item) => item !== id) : [...list, id];
   }
 
   function book(payNow: boolean) {
@@ -71,12 +63,15 @@ export function BookingForm({ form, initialBreakdown, spaceHref }: BookingFormPr
     <>
       <Link
         href={spaceHref}
-        className="inline-flex min-h-12 items-center gap-1.5 text-sm font-medium text-neutral-600 hover:text-primary-600 md:min-h-8"
+        className="inline-flex min-h-10 items-center gap-1 text-sm font-medium text-neutral-500 hover:text-primary-700"
       >
-        <ArrowLeft className="size-4" />
+        <ChevronLeft className="size-4" />
         Volver al espacio
       </Link>
-      <h1 className="font-heading text-2xl font-bold text-neutral-900 sm:text-3xl">Reservar Espacio</h1>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <h1 className="font-heading text-2xl font-bold text-neutral-900 sm:text-3xl">Reservar espacio</h1>
+        <BookingSteps current={0} />
+      </div>
     </>
   );
 
@@ -92,24 +87,7 @@ export function BookingForm({ form, initialBreakdown, spaceHref }: BookingFormPr
     );
   }
 
-  const rows = [
-    ...form.services.map((service) => ({
-      id: service.id,
-      label: service.name,
-      finalPrice: service.finalPrice,
-      checked: serviceIds.includes(service.id),
-      disabled: servicesInChosenPacks.has(service.id),
-      onChange: (checked: boolean) => setServiceIds((ids) => toggle(ids, service.id, checked)),
-    })),
-    ...form.packs.map((pack) => ({
-      id: pack.id,
-      label: `${pack.name} (${pack.componentNames.join(" + ")} -${pack.discount}%)`,
-      finalPrice: pack.finalPrice,
-      checked: packIds.includes(pack.id),
-      disabled: !packIds.includes(pack.id) && isPackDisabled(pack.componentIds),
-      onChange: (checked: boolean) => setPackIds((ids) => toggle(ids, pack.id, checked)),
-    })),
-  ];
+  const hasOptions = form.services.length > 0 || form.packs.length > 0;
 
   return (
     <div className="mx-auto max-w-5xl space-y-5">
@@ -117,93 +95,117 @@ export function BookingForm({ form, initialBreakdown, spaceHref }: BookingFormPr
 
       <div className="grid items-start gap-5 lg:grid-cols-[1fr_360px]">
         <div className="space-y-5">
-          <Block title="Espacio seleccionado">
-            <p className="font-heading text-base font-semibold text-neutral-900">{form.space.name}</p>
-            <p className="text-sm text-neutral-600">
-              {form.space.street} {form.space.number}, {form.space.city}
-            </p>
-          </Block>
+          <BookingSpaceSummary space={form.space} slot={form.slot} changeHref={spaceHref} />
 
-          <Block title="Slot seleccionado">
-            <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-neutral-700">
-              <span className="font-semibold text-neutral-900">{formatWeekdayDate(form.slot.startsAt)}</span>
-              <span>|</span>
-              <span className="tabular-nums">
-                {formatTimeRange(form.slot.startsAt, form.slot.endsAt).replace(" a ", " - ")}
-              </span>
-              <span>|</span>
-              <span>
-                Precio final: <span className="font-semibold text-neutral-900 tabular-nums">{formatArs(form.slot.finalPrice)}</span>
-              </span>
-              <span>|</span>
-              <span>
-                Sin imp. nac.: <span className="tabular-nums">{formatArs(withoutNationalTaxes(form.slot.finalPrice))}</span>
-              </span>
-            </p>
-          </Block>
-
-          <Block title="Servicios opcionales">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="border-b border-neutral-200 text-left text-xs text-neutral-500">
-                  <tr>
-                    <th className="pb-2 font-medium">Servicio</th>
-                    <th className="pb-2 pl-3 text-right font-medium">Precio final</th>
-                    <th className="pb-2 pl-3 text-right font-medium">Sin imp. nac.</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-neutral-100">
-                  {rows.map((row) => (
-                    <tr key={row.id} className={cn(row.disabled && "opacity-50")}>
-                      <td className="py-2.5">
-                        <label className={cn("flex min-h-10 items-center gap-3", row.disabled ? "cursor-not-allowed" : "cursor-pointer")}>
-                          <Checkbox
-                            checked={row.checked}
-                            disabled={row.disabled}
-                            onCheckedChange={(checked) => row.onChange(checked === true)}
-                          />
-                          <span className={cn(row.checked ? "font-medium text-neutral-900" : "text-neutral-700")}>
-                            {row.label}
+          <section className="rounded-2xl bg-white p-5 ring-1 ring-neutral-200">
+            <h2 className="font-heading text-xs font-bold tracking-[0.14em] text-neutral-500 uppercase">
+              Servicios opcionales
+            </h2>
+            {!hasOptions ? (
+              <p className="mt-3 text-sm text-neutral-500">Este espacio no ofrece servicios opcionales.</p>
+            ) : (
+              <ul className="mt-3 space-y-2">
+                {form.packs.map((pack) => {
+                  const checked = packIds.includes(pack.id);
+                  const disabled = !checked && isPackDisabled(pack.componentIds);
+                  return (
+                    <li key={pack.id}>
+                      <label
+                        className={cn(
+                          "flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition",
+                          checked
+                            ? "border-secondary-500 bg-secondary-50/60 ring-1 ring-secondary-500"
+                            : "border-neutral-200 hover:border-secondary-300",
+                          disabled && "cursor-not-allowed opacity-50 hover:border-neutral-200"
+                        )}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          disabled={disabled}
+                          onChange={() => setPackIds((ids) => toggle(ids, pack.id))}
+                          className="mt-0.5 size-5 rounded border-neutral-300 text-secondary-600 focus:ring-secondary-500"
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="flex flex-wrap items-center gap-2 font-medium text-neutral-900">
+                            <Package className="size-4 text-secondary-500" />
+                            {pack.name}
+                            <span className="rounded-full bg-secondary-100 px-2 py-0.5 text-[11px] font-semibold text-secondary-700">
+                              -{pack.discount}%
+                            </span>
                           </span>
-                        </label>
-                      </td>
-                      <td className="py-2.5 pl-3 text-right font-semibold whitespace-nowrap text-neutral-900 tabular-nums">
-                        {formatArs(row.finalPrice)}
-                      </td>
-                      <td className="py-2.5 pl-3 text-right whitespace-nowrap text-neutral-500 tabular-nums">
-                        {formatArs(withoutNationalTaxes(row.finalPrice))}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <p className="mt-3 text-xs text-neutral-500">
-              Al seleccionar un pack, los servicios individuales incluidos se deshabilitan. Al seleccionar un servicio
-              individual, los packs que lo contienen se deshabilitan.
-            </p>
-          </Block>
+                          <span className="mt-0.5 block text-xs text-neutral-500">
+                            Incluye: {pack.componentNames.join(" + ")}
+                          </span>
+                        </span>
+                        <FinalPriceTag amount={pack.finalPrice} size="sm" align="end" />
+                      </label>
+                    </li>
+                  );
+                })}
+                {form.services.map((service) => {
+                  const checked = serviceIds.includes(service.id);
+                  const disabled = servicesInChosenPacks.has(service.id);
+                  return (
+                    <li key={service.id}>
+                      <label
+                        className={cn(
+                          "flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition",
+                          checked
+                            ? "border-primary-500 bg-primary-50/60 ring-1 ring-primary-500"
+                            : "border-neutral-200 hover:border-primary-300",
+                          disabled && "cursor-not-allowed opacity-50 hover:border-neutral-200"
+                        )}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          disabled={disabled}
+                          onChange={() => setServiceIds((ids) => toggle(ids, service.id))}
+                          className="mt-0.5 size-5 rounded border-neutral-300 text-primary-600 focus:ring-primary-500"
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-medium text-neutral-900">{service.name}</span>
+                          <span className="mt-0.5 block text-xs text-neutral-500">
+                            {disabled ? "Ya está incluido en el pack elegido." : service.description}
+                          </span>
+                        </span>
+                        <FinalPriceTag amount={service.finalPrice} size="sm" align="end" />
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {form.packs.length > 0 && (
+              <p className="mt-3 flex items-start gap-2 text-xs text-neutral-500">
+                <Info className="mt-0.5 size-3.5 shrink-0" />
+                Al elegir un pack, sus servicios no se pueden sumar por separado. Al elegir un servicio, los packs que lo
+                incluyen quedan deshabilitados.
+              </p>
+            )}
+          </section>
         </div>
 
-        <aside className="space-y-4 rounded-2xl bg-white p-5 shadow-lg ring-1 shadow-brand-night/5 ring-neutral-200 lg:sticky lg:top-6">
+        <aside className="rounded-2xl bg-white p-5 shadow-lg ring-1 shadow-brand-night/5 ring-neutral-200 lg:sticky lg:top-6">
           <h2 className="font-heading text-xs font-bold tracking-[0.14em] text-neutral-500 uppercase">Resumen</h2>
-          <BookingBreakdown breakdown={breakdown} totalLabel="Total" />
-
-          <div className="space-y-2 rounded-lg bg-neutral-50 p-3 text-xs text-neutral-600 ring-1 ring-neutral-200">
-            <p>
-              Al confirmar, la reserva queda pendiente de pago. Podés pagarla ahora o más tarde: tenés 24 horas, o menos
-              si falta poco para la fecha.
-            </p>
-            <p>Una vez pagada, podés arrepentirte sin costo dentro de los 10 días corridos, con el reintegro del total.</p>
-          </div>
-
-          {error && <FieldError message={error} />}
-
-          <div className="flex flex-col gap-2">
+          <BookingBreakdown breakdown={breakdown} totalLabel="Total" className="mt-2" />
+          <p className="mt-4 rounded-lg bg-neutral-50 p-3 text-xs text-neutral-600 ring-1 ring-neutral-200">
+            Al confirmar, la reserva queda pendiente de pago. Podés pagarla ahora o más tarde: tenés 24 horas, o menos si
+            falta poco para la fecha. Se paga completa, sin seña.
+          </p>
+          <WithdrawalNotice className="mt-3" />
+          {error && (
+            <div className="mt-3">
+              <FieldError message={error} />
+            </div>
+          )}
+          <div className="mt-4 flex flex-col gap-2">
             <Button
               type="button"
               variant="gradient"
               size="lg"
+              className="w-full"
               disabled={isPending || !breakdown}
               loading={isPending && pendingAction === "now"}
               onClick={() => book(true)}
@@ -213,13 +215,14 @@ export function BookingForm({ form, initialBreakdown, spaceHref }: BookingFormPr
             <Button
               type="button"
               variant="outline"
+              className="w-full"
               disabled={isPending || !breakdown}
               loading={isPending && pendingAction === "later"}
               onClick={() => book(false)}
             >
               Reservar y pagar más tarde
             </Button>
-            <Button asChild variant="ghost">
+            <Button asChild variant="ghost" className="w-full">
               <Link href={spaceHref}>Cancelar</Link>
             </Button>
           </div>

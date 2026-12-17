@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { CalendarDays, ChevronLeft, ShieldCheck } from "lucide-react";
+import { FinalPriceTag } from "@/components/price-tag";
 import { PublicFooter } from "@/components/public/public-footer";
 import { PublicHeader, type PublicAccount, type PublicNavLinks } from "@/components/public/public-header";
 import type { FavoriteAccess } from "@/components/spaces/space-card";
@@ -13,10 +14,10 @@ import { SPACE_CATEGORY_LABELS } from "@/components/spaces/space-labels";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
-import { formatArs, withoutNationalTaxes } from "@/lib/currency";
 import type { PublicSpaceDetail } from "@/lib/data/spaces";
-import { argentinaDayKey, formatSlotDay, formatTimeRange } from "@/lib/date-format";
+import { argentinaDayKey, formatLongDate, formatShortDay, formatTimeRange } from "@/lib/date-format";
 import { BOOKING_HREF } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 
 interface SpaceDetailViewProps {
   space: PublicSpaceDetail;
@@ -30,8 +31,6 @@ interface SpaceDetailViewProps {
 }
 
 const RATINGS_PREVIEW = 2;
-const TABLE =
-  "w-full text-sm [&_td]:py-3 [&_td]:pr-3 [&_th]:pb-2 [&_th]:pr-3 [&_th]:text-left [&_th]:text-xs [&_th]:font-medium [&_th]:text-neutral-500";
 
 function Section({ title, aside, children }: { title: string; aside?: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -45,24 +44,30 @@ function Section({ title, aside, children }: { title: string; aside?: React.Reac
   );
 }
 
+function MissingInfo({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="rounded-xl border border-dashed border-neutral-300 bg-neutral-50 px-4 py-6 text-center text-sm text-neutral-500">
+      {children}
+    </p>
+  );
+}
+
 const decimalFormatter = new Intl.NumberFormat("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-// "Maria G. - 5/5 - "Excelente lugar"", as in the prototype.
-function RatingLine({ rating }: { rating: PublicSpaceDetail["ratings"][number] }) {
+function RatingItem({ rating }: { rating: PublicSpaceDetail["ratings"][number] }) {
   return (
-    <li className="py-3 text-sm text-neutral-700 first:pt-0">
-      <span className="font-semibold text-neutral-900">{rating.author}</span>
-      {" - "}
-      <span className="inline-flex items-center gap-1.5 align-middle">
+    <li className="py-3 first:pt-0">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="text-sm font-semibold text-neutral-900">{rating.author}</span>
         <StarRow score={rating.score} />
-        <span className="font-semibold text-warning-700">{rating.score}/5</span>
-      </span>
-      {rating.comment && <> - &quot;{rating.comment}&quot;</>}
+        <span className="text-xs text-neutral-400">{formatLongDate(rating.createdAt)}</span>
+      </div>
+      {rating.comment && <p className="mt-1.5 text-sm leading-relaxed text-neutral-700">{rating.comment}</p>}
     </li>
   );
 }
 
-// CU-002-008, prototype P-008: the public detail of a space, with final prices.
+// CU-002-008: the public detail of a space, with final prices.
 export function SpaceDetailView({
   space,
   links,
@@ -75,6 +80,7 @@ export function SpaceDetailView({
   const [dateFilter, setDateFilter] = React.useState(initialDate);
   const [onlyAvailable, setOnlyAvailable] = React.useState(false);
   const [showAllRatings, setShowAllRatings] = React.useState(false);
+  const slots = space.slots;
 
   // A client books; a visitor logs in first and comes back to the booking form.
   const bookingHref = (slotId: string) => {
@@ -82,7 +88,7 @@ export function SpaceDetailView({
     return favorite?.loginHref ? `/login?callbackUrl=${encodeURIComponent(href)}` : href;
   };
 
-  const visibleSlots = space.slots.filter(
+  const visibleSlots = slots.filter(
     (slot) => (!dateFilter || argentinaDayKey(slot.startsAt) === dateFilter) && (!onlyAvailable || slot.isAvailable)
   );
 
@@ -106,7 +112,7 @@ export function SpaceDetailView({
             className="inline-flex min-h-10 items-center gap-1 text-sm font-medium text-neutral-300 hover:text-white"
           >
             <ChevronLeft className="size-4" />
-            Volver a resultados
+            Volver a los resultados
           </Link>
         </div>
       </section>
@@ -116,125 +122,138 @@ export function SpaceDetailView({
           <SpaceGallery images={space.images} spaceName={space.name} />
 
           <Section title="Descripción">
-            {space.description && <p className="leading-relaxed text-neutral-700">{space.description}</p>}
+            {space.description ? (
+              <p className="leading-relaxed text-neutral-700">{space.description}</p>
+            ) : (
+              <MissingInfo>Este espacio todavía no tiene descripción.</MissingInfo>
+            )}
           </Section>
 
-          <Section title="Disponibilidad">
-            <div className="mb-3 flex flex-col gap-3 rounded-xl bg-neutral-50 p-3 ring-1 ring-neutral-200 sm:flex-row sm:items-center">
-              <label className="relative flex-1 sm:max-w-56">
-                <span className="sr-only">Buscar una fecha</span>
-                <CalendarDays className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-primary-500" />
-                <input
-                  type="date"
-                  min={minDate}
-                  value={dateFilter}
-                  onChange={(event) => setDateFilter(event.target.value)}
-                  className="h-12 w-full rounded-lg border border-neutral-200 bg-white pr-3 pl-10 text-sm text-neutral-900 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 md:h-10"
-                />
-              </label>
-              <label className="flex min-h-10 items-center gap-2 text-sm text-neutral-700">
-                <Switch checked={onlyAvailable} onCheckedChange={setOnlyAvailable} />
-                Solo disponibles
-              </label>
-              {(dateFilter || onlyAvailable) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDateFilter("");
-                    setOnlyAvailable(false);
-                  }}
-                  className="min-h-10 text-sm font-medium text-primary-700 hover:text-primary-800 sm:ml-auto"
-                >
-                  Ver todas las fechas
-                </button>
-              )}
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className={TABLE}>
-                <thead className="border-b border-neutral-200">
-                  <tr>
-                    <th>Fecha</th>
-                    <th>Horario</th>
-                    <th>Precio final</th>
-                    <th>Sin imp. nac.</th>
-                    <th className="w-28" />
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-neutral-100">
-                  {visibleSlots.map((slot) => (
-                    <tr key={slot.id}>
-                      <td className="font-semibold whitespace-nowrap text-neutral-900">{formatSlotDay(slot.startsAt)}</td>
-                      <td className="whitespace-nowrap text-neutral-600 tabular-nums">
-                        {formatTimeRange(slot.startsAt, slot.endsAt).replace(" a ", " - ")}
-                      </td>
-                      <td className="font-semibold whitespace-nowrap text-neutral-900 tabular-nums">
-                        {slot.isAvailable ? formatArs(slot.finalPrice) : "-"}
-                      </td>
-                      <td className="whitespace-nowrap text-neutral-500 tabular-nums">
-                        {slot.isAvailable ? formatArs(withoutNationalTaxes(slot.finalPrice)) : "-"}
-                      </td>
-                      <td className="text-right">
-                        {slot.isAvailable ? (
-                          favorite && (
-                            <Button asChild variant="gradient" size="sm" className="min-w-24">
-                              <Link href={bookingHref(slot.id)}>Reservar</Link>
-                            </Button>
-                          )
-                        ) : (
-                          <span className="inline-flex min-w-24 justify-center rounded-full bg-neutral-100 px-3 py-1.5 text-xs font-medium text-neutral-500">
-                            Ocupado
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="mt-3 space-y-0.5 text-xs text-neutral-500">
-              <p>Precios finales, con el cargo por servicio incluido.</p>
-              <p>Sin imp. nac.: precio sin impuestos nacionales.</p>
-            </div>
-          </Section>
-
-          <Section title="Servicios">
-            <div className="overflow-x-auto">
-              <table className={TABLE}>
-                <thead className="border-b border-neutral-200">
-                  <tr>
-                    <th>Nombre</th>
-                    <th>Tipo</th>
-                    <th>Precio final</th>
-                    <th>Sin imp. nac.</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-neutral-100">
-                  {space.services.map((service) => (
-                    <tr key={service.id}>
-                      <td className="font-medium text-neutral-900">{service.name}</td>
-                      <td>
-                        <span
-                          className={
-                            service.discount === undefined
-                              ? "rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-neutral-600"
-                              : "rounded-full bg-secondary-50 px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-secondary-700"
-                          }
-                        >
-                          {service.discount === undefined ? "Individual" : `Pack (-${service.discount}%)`}
+          <Section
+            title="Disponibilidad"
+            aside={slots.length > 0 && <span className="text-xs text-neutral-500">Precios finales</span>}
+          >
+            {slots.length > 0 && (
+              <div className="mb-3 flex flex-col gap-3 rounded-xl bg-neutral-50 p-3 ring-1 ring-neutral-200 sm:flex-row sm:items-center">
+                <label className="relative flex-1 sm:max-w-56">
+                  <span className="sr-only">Buscar una fecha</span>
+                  <CalendarDays className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-primary-500" />
+                  <input
+                    type="date"
+                    min={minDate}
+                    value={dateFilter}
+                    onChange={(event) => setDateFilter(event.target.value)}
+                    className="h-12 w-full rounded-lg border border-neutral-200 bg-white pr-3 pl-10 text-sm text-neutral-900 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 md:h-10"
+                  />
+                </label>
+                <label className="flex min-h-10 items-center gap-2 text-sm text-neutral-700">
+                  <Switch checked={onlyAvailable} onCheckedChange={setOnlyAvailable} />
+                  Solo disponibles
+                </label>
+                {(dateFilter || onlyAvailable) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDateFilter("");
+                      setOnlyAvailable(false);
+                    }}
+                    className="min-h-10 text-sm font-medium text-primary-700 hover:text-primary-800 sm:ml-auto"
+                  >
+                    Ver todas las fechas
+                  </button>
+                )}
+              </div>
+            )}
+            {slots.length > 0 && visibleSlots.length === 0 && (
+              <MissingInfo>
+                No hay horarios {onlyAvailable ? "disponibles " : ""}
+                {dateFilter ? `el ${formatShortDay(`${dateFilter}T12:00:00-03:00`)}` : "con ese filtro"}.
+              </MissingInfo>
+            )}
+            {slots.length > 0 ? (
+              <ul className="divide-y divide-neutral-100">
+                {visibleSlots.map((slot) => (
+                  <li
+                    key={slot.id}
+                    className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-3 sm:grid-cols-[9rem_1fr_9rem_7rem]"
+                  >
+                    <span className="text-sm font-semibold text-neutral-900 capitalize">{formatShortDay(slot.startsAt)}</span>
+                    <span className="text-sm text-neutral-600 max-sm:order-3">{formatTimeRange(slot.startsAt, slot.endsAt)}</span>
+                    <span className="max-sm:order-4">
+                      {slot.isAvailable ? (
+                        <FinalPriceTag amount={slot.finalPrice} size="sm" />
+                      ) : (
+                        <span className="text-sm text-neutral-400">-</span>
+                      )}
+                    </span>
+                    <span className="row-span-2 justify-self-end max-sm:order-2 sm:row-span-1">
+                      {slot.isAvailable ? (
+                        favorite && (
+                          <Button asChild variant="gradient" size="sm" className="min-w-24">
+                            <Link href={bookingHref(slot.id)}>Reservar</Link>
+                          </Button>
+                        )
+                      ) : (
+                        <span className="inline-flex min-w-24 justify-center rounded-full bg-neutral-100 px-3 py-1.5 text-xs font-medium text-neutral-500">
+                          Ocupado
                         </span>
-                      </td>
-                      <td className="font-semibold whitespace-nowrap text-neutral-900 tabular-nums">
-                        {formatArs(service.finalPrice)}
-                      </td>
-                      <td className="whitespace-nowrap text-neutral-500 tabular-nums">
-                        {formatArs(withoutNationalTaxes(service.finalPrice))}
-                      </td>
-                    </tr>
-                  ))}
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <MissingInfo>El espacio todavía no publicó fechas ni precios.</MissingInfo>
+            )}
+          </Section>
+
+          <Section
+            title="Servicios"
+            aside={space.services.length > 0 && <span className="text-xs text-neutral-500">Precios finales</span>}
+          >
+            {space.services.length > 0 ? (
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-xs text-neutral-500">
+                    <th className="pb-2 font-medium">Nombre</th>
+                    <th className="pb-2 font-medium max-sm:hidden">Tipo</th>
+                    <th className="pb-2 text-right font-medium">Precio</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-neutral-100">
+                  {space.services.map((service) => {
+                    const isPack = service.discount !== undefined;
+                    const type = isPack ? `Pack (-${service.discount}%)` : "Individual";
+                    const typeClass = isPack ? "bg-secondary-50 text-secondary-700" : "bg-neutral-100 text-neutral-600";
+                    return (
+                      <tr key={service.id}>
+                        <td className="py-3 pr-3">
+                          <span className="font-medium text-neutral-900">{service.name}</span>
+                          {service.componentNames && service.componentNames.length > 0 && (
+                            <span className="mt-0.5 block text-xs text-neutral-500">
+                              Incluye: {service.componentNames.join(" + ")}
+                            </span>
+                          )}
+                          <span
+                            className={cn("mt-1 block w-fit rounded-full px-2 py-0.5 text-[11px] font-semibold sm:hidden", typeClass)}
+                          >
+                            {type}
+                          </span>
+                        </td>
+                        <td className="py-3 pr-3 max-sm:hidden">
+                          <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold", typeClass)}>{type}</span>
+                        </td>
+                        <td className="py-3">
+                          <FinalPriceTag amount={service.finalPrice} size="sm" align="end" />
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
-            </div>
+            ) : (
+              <MissingInfo>Este espacio no publicó servicios.</MissingInfo>
+            )}
           </Section>
 
           <Section title="Política de cancelación">
@@ -251,22 +270,29 @@ export function SpaceDetailView({
           <Section
             title="Calificaciones"
             aside={
-              <span className="text-sm text-neutral-600">
-                Promedio:{" "}
-                <span className="font-semibold text-neutral-900">{decimalFormatter.format(space.ratingAverage)}/5</span>{" "}
-                ({space.ratingCount})
-              </span>
+              space.ratingCount > 0 && (
+                <span className="flex items-center gap-2 text-sm text-neutral-600">
+                  <StarRow score={Math.round(space.ratingAverage)} />
+                  Promedio:{" "}
+                  <span className="font-semibold text-neutral-900">{decimalFormatter.format(space.ratingAverage)}/5</span>(
+                  {space.ratingCount})
+                </span>
+              )
             }
           >
-            <ul className="divide-y divide-neutral-100">
-              {space.ratings.slice(0, RATINGS_PREVIEW).map((rating) => (
-                <RatingLine key={rating.id} rating={rating} />
-              ))}
-            </ul>
-            {space.ratings.length > 0 && (
-              <Button variant="outline" size="sm" className="mt-3" onClick={() => setShowAllRatings(true)}>
-                Ver todas las calificaciones
-              </Button>
+            {space.ratings.length > 0 ? (
+              <>
+                <ul className="divide-y divide-neutral-100">
+                  {space.ratings.slice(0, RATINGS_PREVIEW).map((rating) => (
+                    <RatingItem key={rating.id} rating={rating} />
+                  ))}
+                </ul>
+                <Button variant="outline" size="sm" className="mt-3" onClick={() => setShowAllRatings(true)}>
+                  Ver todas las calificaciones
+                </Button>
+              </>
+            ) : (
+              <MissingInfo>Todavía no tiene calificaciones.</MissingInfo>
             )}
           </Section>
         </div>
@@ -280,7 +306,7 @@ export function SpaceDetailView({
             <dl className="divide-y divide-neutral-100 px-5">
               {facts.map((fact) => (
                 <div key={fact.label} className="flex justify-between gap-4 py-2.5 text-sm">
-                  <dt className="text-neutral-500">{fact.label}:</dt>
+                  <dt className="text-neutral-500">{fact.label}</dt>
                   <dd className="text-right font-medium text-neutral-900">{fact.value}</dd>
                 </div>
               ))}
@@ -304,15 +330,10 @@ export function SpaceDetailView({
         <DialogContent size="lg">
           <DialogHeader>
             <DialogTitle>Calificaciones</DialogTitle>
-            <p className="text-sm text-neutral-600">
-              Promedio:{" "}
-              <span className="font-semibold text-neutral-900">{decimalFormatter.format(space.ratingAverage)}/5</span> (
-              {space.ratingCount})
-            </p>
           </DialogHeader>
           <ul className="max-h-[60vh] divide-y divide-neutral-100 overflow-y-auto">
             {space.ratings.map((rating) => (
-              <RatingLine key={rating.id} rating={rating} />
+              <RatingItem key={rating.id} rating={rating} />
             ))}
           </ul>
         </DialogContent>

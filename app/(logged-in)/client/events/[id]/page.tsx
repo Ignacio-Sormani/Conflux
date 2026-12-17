@@ -13,7 +13,7 @@ export default async function EventSummaryPage({ params }: { params: Promise<{ i
   if (!event || !summary) notFound();
 
   return (
-    <div className="space-y-5">
+    <div className="mx-auto max-w-6xl space-y-6">
       <EventDetailHeader event={event} activeTab="summary" />
       <EventSummaryView event={summary} />
     </div>

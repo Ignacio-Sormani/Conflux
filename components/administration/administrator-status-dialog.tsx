@@ -11,6 +11,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { DialogIcon } from "@/components/work-screen/dialog-icon";
 import type { AdministrationAdmin } from "@/lib/data/administrations";
 
 interface AdministratorStatusDialogProps {
@@ -31,13 +32,9 @@ export function AdministratorStatusDialog({ admin, isPending, onConfirm, onClose
           <>
             <AlertDialogHeader>
               {deactivating ? (
-                <div className="mx-auto mb-2 flex size-12 items-center justify-center rounded-full bg-error-50 text-error-600 sm:mx-0">
-                  <AlertTriangle className="size-6" />
-                </div>
+                <DialogIcon icon={AlertTriangle} tone="error" />
               ) : (
-                <div className="mx-auto mb-2 flex size-12 items-center justify-center rounded-full bg-success-50 text-success-600 sm:mx-0">
-                  <UserCheck className="size-6" />
-                </div>
+                <DialogIcon icon={UserCheck} tone="success" />
               )}
               <AlertDialogTitle>{deactivating ? "Desactivar administrador" : "Activar administrador"}</AlertDialogTitle>
               <AlertDialogDescription asChild>

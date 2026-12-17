@@ -1,15 +1,19 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarCheck, CalendarDays, Eye, Flag, Pencil, Plus, XCircle } from "lucide-react";
-import { EventStatusBadge } from "@/components/events/event-status-badge";
+import { CalendarCheck, CalendarDays, Eye, Flag, Pencil, Plus, Search, XCircle } from "lucide-react";
+import { EVENT_STATUS_LABELS, EventStatusBadge } from "@/components/events/event-status-badge";
 import { useEventStatusChange, type EventStatusChange } from "@/components/events/event-status-dialog";
 import { ListEmptyState } from "@/components/list-empty-state";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ActionButton } from "@/components/work-screen/action-button";
+import { FULL_HEIGHT_PAGE } from "@/components/work-screen/full-height";
 import type { EventListItem } from "@/lib/data/events";
 import { formatSlotDateTime } from "@/lib/date-format";
+import { EventStatus } from "@/lib/enums";
 import { cn } from "@/lib/utils";
 
 interface RowActionsProps {
@@ -49,6 +53,13 @@ function RowActions({ event, align = "end", onChange }: RowActionsProps) {
           onClick={() => onChange(event, "finalize")}
         />
       )}
+      <ActionButton
+        label="Ver detalle"
+        ariaLabel={`Ver el detalle de ${event.name}`}
+        icon={Eye}
+        tone="primary"
+        onClick={() => router.push(`/client/events/${event.id}`)}
+      />
       {event.canCancel && (
         <ActionButton
           label="Cancelar"
@@ -58,13 +69,6 @@ function RowActions({ event, align = "end", onChange }: RowActionsProps) {
           onClick={() => onChange(event, "cancel")}
         />
       )}
-      <ActionButton
-        label="Ver detalle"
-        ariaLabel={`Ver el detalle de ${event.name}`}
-        icon={Eye}
-        tone="primary"
-        onClick={() => router.push(`/client/events/${event.id}`)}
-      />
     </span>
   );
 }
@@ -74,8 +78,21 @@ interface EventsViewProps {
   canManage: boolean;
 }
 
+const ALL = "ALL";
+
+// The search ignores capitals and accents.
+function normalize(text: string) {
+  return text.normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
+}
+
 export function EventsView({ events, canManage }: EventsViewProps) {
   const { open: openChange, dialog } = useEventStatusChange();
+  const [name, setName] = useState("");
+  const [status, setStatus] = useState<EventStatus | typeof ALL>(ALL);
+
+  const visible = events.filter(
+    (event) => (status === ALL || event.status === status) && normalize(event.name).includes(normalize(name))
+  );
 
   const header = (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -105,10 +122,39 @@ export function EventsView({ events, canManage }: EventsViewProps) {
   }
 
   return (
-    <div className="flex min-h-[calc(100dvh-6rem)] flex-col gap-5 md:min-h-[calc(100dvh-2.5rem)] lg:min-h-[calc(100dvh-4rem)]">
+    <div className={FULL_HEIGHT_PAGE}>
       {header}
 
       <section className="flex flex-1 flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-neutral-200">
+        <div className="grid gap-2 border-b border-neutral-100 p-4 sm:grid-cols-[1fr_minmax(0,13rem)]">
+          <label className="relative">
+            <span className="sr-only">Buscar por nombre</span>
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-neutral-400" />
+            <input
+              type="search"
+              placeholder="Buscar por nombre..."
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              className="h-12 w-full rounded-lg border border-neutral-300 bg-white pr-3 pl-9 text-sm text-neutral-900 outline-none transition-all hover:border-primary-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 md:h-10"
+            />
+          </label>
+          <Select value={status} onValueChange={(value) => setStatus(value as EventStatus | typeof ALL)}>
+            <SelectTrigger aria-label="Filtrar por estado" className="h-12 rounded-lg md:h-10">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL} className="min-h-10">
+                Todos los estados
+              </SelectItem>
+              {Object.values(EventStatus).map((value) => (
+                <SelectItem key={value} value={value} className="min-h-10">
+                  {EVENT_STATUS_LABELS[value]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
         <div className="flex-1">
           <table className="hidden w-full table-fixed text-sm lg:table">
             <thead className="bg-neutral-50">
@@ -122,7 +168,7 @@ export function EventsView({ events, canManage }: EventsViewProps) {
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100">
-              {events.map((event) => (
+              {visible.map((event) => (
                 <tr
                   key={event.id}
                   className="text-center transition-colors hover:bg-primary-50/50 [&>td]:px-3 [&>td]:py-3 [&>td:first-child]:pl-4 [&>td:first-child]:text-left"
@@ -143,7 +189,7 @@ export function EventsView({ events, canManage }: EventsViewProps) {
           </table>
 
           <ul className="divide-y divide-neutral-100 lg:hidden">
-            {events.map((event) => (
+            {visible.map((event) => (
               <li key={event.id} className="flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-primary-50/50">
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <p className="truncate text-sm font-semibold text-neutral-900">{event.name}</p>
@@ -160,7 +206,8 @@ export function EventsView({ events, canManage }: EventsViewProps) {
         </div>
 
         <p className="border-t border-neutral-100 px-4 py-3 text-sm text-neutral-600">
-          Mostrando <span className="font-semibold text-neutral-900">{events.length}</span> eventos
+          Mostrando <span className="font-semibold text-neutral-900">{visible.length}</span> de{" "}
+          <span className="font-semibold text-neutral-900">{events.length}</span> eventos
         </p>
       </section>
 

@@ -2,7 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 import Link from "next/link";
-import { ArrowLeft, CalendarClock, CalendarPlus, Link2 } from "lucide-react";
+import { AlertTriangle, ChevronLeft } from "lucide-react";
 import { toast } from "sonner";
 import { BookingStatusBadge } from "@/components/bookings/booking-status-badge";
 import { EventStatusBadge } from "@/components/events/event-status-badge";
@@ -10,6 +10,7 @@ import { FormMessage } from "@/components/profile/form-message";
 import { FormField, fieldProps } from "@/components/space-management/form-field";
 import {
   AlertDialog,
+  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
@@ -17,10 +18,11 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { DialogIcon } from "@/components/work-screen/dialog-icon";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { FULL_HEIGHT_PAGE } from "@/components/work-screen/full-height";
 import { DETAIL_TABLE, InfoRow } from "@/components/work-screen/info-row";
-import { SectionCard } from "@/components/work-screen/section-card";
 import { createEventAndLink, linkBooking } from "@/lib/actions/events";
 import type { LinkingData } from "@/lib/data/events";
 import { formatNumericDate, formatTimeRange, formatWeekdayDate } from "@/lib/date-format";
@@ -28,7 +30,10 @@ import { BookingStatus, EventStatus, SubscriptionPlan } from "@/lib/enums";
 import { PLANS } from "@/lib/plans";
 import { DESCRIPTION_MAX_LENGTH, formErrors, linkedEventSchema, TEXT_MAX_LENGTH } from "@/lib/validations";
 
-// CU-002-009, prototypes P-009 and P-009v.
+const CARD = "rounded-2xl bg-white p-5 ring-1 ring-neutral-200";
+const SECTION_TITLE = "font-heading text-xs font-bold tracking-[0.14em] text-neutral-500 uppercase";
+
+// CU-002-009, prototypes P-009 and P-009v, with the look of the booking flow.
 export function LinkBookingView({ data }: { data: LinkingData }) {
   const [state, formAction, isCreating] = useActionState(createEventAndLink, null);
   const [clientErrors, setClientErrors] = useState<Record<string, string>>({});
@@ -54,18 +59,19 @@ export function LinkBookingView({ data }: { data: LinkingData }) {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5 md:space-y-6">
+    <div className={`mx-auto w-full max-w-3xl ${FULL_HEIGHT_PAGE}`}>
       <Link
         href={detailHref}
-        className="inline-flex min-h-12 items-center gap-1.5 text-sm font-medium text-neutral-600 hover:text-primary-600 md:min-h-8"
+        className="inline-flex min-h-10 items-center gap-1 self-start text-sm font-medium text-neutral-500 hover:text-primary-700"
       >
-        <ArrowLeft className="size-4" />
+        <ChevronLeft className="size-4" />
         Volver al detalle de la reserva
       </Link>
       <h1 className="font-heading text-2xl font-bold text-neutral-900 sm:text-3xl">Vincular Reserva al Evento</h1>
 
-      <SectionCard icon={CalendarClock} title="Reserva">
-        <dl className="divide-y divide-neutral-100">
+      <section className={CARD}>
+        <h2 className={SECTION_TITLE}>Reserva</h2>
+        <dl className="mt-2 divide-y divide-neutral-100">
           <InfoRow label="Espacio">{data.spaceName}</InfoRow>
           <InfoRow label="Slot">
             <span className="tabular-nums">
@@ -76,10 +82,11 @@ export function LinkBookingView({ data }: { data: LinkingData }) {
             <BookingStatusBadge status={BookingStatus.CONFIRMED} />
           </InfoRow>
         </dl>
-      </SectionCard>
+      </section>
 
-      <SectionCard icon={Link2} title="Vincular a un evento existente">
-        <p className="text-sm text-neutral-700">Eventos en estado creado sin reserva vinculada:</p>
+      <section className={CARD}>
+        <h2 className={SECTION_TITLE}>Vincular a un evento existente</h2>
+        <p className="mt-3 text-sm text-neutral-700">Eventos en estado creado sin reserva vinculada:</p>
         <div className="mt-3 overflow-x-auto">
           <table className={DETAIL_TABLE}>
             <thead className="border-b border-neutral-200">
@@ -92,7 +99,7 @@ export function LinkBookingView({ data }: { data: LinkingData }) {
             </thead>
             <tbody className="divide-y divide-neutral-100">
               {data.events.map((event) => (
-                <tr key={event.id}>
+                <tr key={event.id} className="hover:bg-primary-50/50">
                   <td className="font-medium text-neutral-900">{event.name}</td>
                   <td className="text-center text-neutral-700 tabular-nums">{formatNumericDate(event.date)}</td>
                   <td className="text-center">
@@ -115,15 +122,16 @@ export function LinkBookingView({ data }: { data: LinkingData }) {
             </tbody>
           </table>
         </div>
-        <p className="mt-3 text-sm text-neutral-700">
+        <p className="mt-3 rounded-lg bg-primary-50 p-3 text-xs text-primary-900 ring-1 ring-primary-200">
           Al vincular, el evento toma la fecha y el horario de la reserva y el espacio como lugar.
         </p>
-      </SectionCard>
+      </section>
 
-      <form action={formAction} onSubmit={validateFields} noValidate>
+      <form action={formAction} onSubmit={validateFields} noValidate className="flex flex-1 flex-col">
         <input type="hidden" name="bookingId" value={data.bookingId} />
-        <SectionCard icon={CalendarPlus} title="O crear un evento nuevo">
-          <div className="space-y-4 text-sm text-neutral-700">
+        <section className={`${CARD} flex-1`}>
+          <h2 className={SECTION_TITLE}>O crear un evento nuevo</h2>
+          <div className="mt-3 space-y-4 text-sm text-neutral-700">
             <FormField id="name" label="Nombre" required error={errors.name}>
               <Input
                 {...fieldProps("name", errors, state?.fields?.name ?? "")}
@@ -150,12 +158,13 @@ export function LinkBookingView({ data }: { data: LinkingData }) {
               </Button>
             </div>
           </div>
-        </SectionCard>
+        </section>
       </form>
 
       <AlertDialog open={state?.activeEventLimit !== undefined && closedLimit !== state}>
         <AlertDialogContent>
           <AlertDialogHeader>
+            <DialogIcon icon={AlertTriangle} tone="warning" />
             <AlertDialogTitle>No se puede crear el evento</AlertDialogTitle>
             <AlertDialogDescription asChild>
               <div className="space-y-3">
@@ -174,9 +183,7 @@ export function LinkBookingView({ data }: { data: LinkingData }) {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <Button type="button" variant="gradient" onClick={() => setClosedLimit(state)}>
-              Volver
-            </Button>
+            <AlertDialogCancel onClick={() => setClosedLimit(state)}>Volver</AlertDialogCancel>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

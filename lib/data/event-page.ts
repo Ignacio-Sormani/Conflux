@@ -1,5 +1,6 @@
+import { requireRole } from "@/lib/auth-guard";
 import { connectToDB } from "@/lib/database";
-import { EventStatus, InvitationStatus } from "@/lib/enums";
+import { EventStatus, InvitationStatus, UserRole } from "@/lib/enums";
 import { invitationCodeSchema, objectIdSchema } from "@/lib/validations";
 import { Event, Guest } from "@/models";
 
@@ -21,6 +22,8 @@ export async function identifyByCode(eventId: string, code: string) {
 
 export type EventPage =
   | { kind: "invalid" }
+  // The client who owns the event sees the page as a guest would, without answering.
+  | { kind: "preview"; eventName: string; date: string; place: string; pageText?: string }
   | { kind: "closed"; eventName: string; status: EventStatus.CANCELLED | EventStatus.FINALIZED }
   | {
       kind: "open";
@@ -34,10 +37,25 @@ export type EventPage =
       acceptsResponses: boolean;
     };
 
+async function ownerPreview(eventId: string): Promise<EventPage | null> {
+  const client = await requireRole(UserRole.CLIENT);
+  if (!client || !objectIdSchema.safeParse(eventId).success) return null;
+  await connectToDB();
+  const event = await Event.findOne({ _id: eventId, client: client.id, status: EventStatus.CONFIRMED });
+  if (!event) return null;
+  return {
+    kind: "preview",
+    eventName: event.name,
+    date: event.date.toISOString(),
+    place: event.place ?? "",
+    pageText: event.pageText,
+  };
+}
+
 // The public page of a confirmed event, opened with the guest's personal link.
 // Without a valid code it shows nothing of the event.
 export async function getEventPage(eventId: string, code: string | undefined): Promise<EventPage> {
-  if (!code) return { kind: "invalid" };
+  if (!code) return (await ownerPreview(eventId)) ?? { kind: "invalid" };
   await connectToDB();
 
   const identified = await identifyByCode(eventId, code);

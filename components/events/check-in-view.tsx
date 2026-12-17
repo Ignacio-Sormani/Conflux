@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { InvitationStatusBadge } from "@/components/events/invitation-status-badge";
 import {
   AlertDialog,
+  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
@@ -14,7 +15,9 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DialogIcon } from "@/components/work-screen/dialog-icon";
 import { DETAIL_TABLE } from "@/components/work-screen/info-row";
+import { ListFooter } from "@/components/work-screen/list-footer";
 import { SectionCard } from "@/components/work-screen/section-card";
 import {
   checkInByCode,
@@ -27,6 +30,9 @@ import {
 import type { CheckInPanel, CheckedInGuest } from "@/lib/data/check-in";
 import { formatEventDate, formatTime } from "@/lib/date-format";
 import { InvitationStatus } from "@/lib/enums";
+
+// The search results show a fixed number of guests per page, so the card never scrolls.
+const PAGE_SIZE = 8;
 
 function fullName(guest: { firstname?: string; lastname?: string }) {
   return `${guest.firstname ?? ""} ${guest.lastname ?? ""}`.trim();
@@ -78,6 +84,7 @@ export function CheckInView({ panel }: { panel: CheckInPanel }) {
   const [codeError, setCodeError] = useState<string>();
   const [name, setName] = useState("");
   const [matches, setMatches] = useState<CheckInMatch[] | null>(null);
+  const [page, setPage] = useState(0);
   const [block, setBlock] = useState<CheckInBlock | null>(null);
   const [isCheckingIn, startCheckingIn] = useTransition();
   const [isSearching, startSearching] = useTransition();
@@ -102,7 +109,10 @@ export function CheckInView({ panel }: { panel: CheckInPanel }) {
 
   function search(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    startSearching(async () => setMatches(await searchGuestsByName(panel.eventId, name)));
+    startSearching(async () => {
+      setMatches(await searchGuestsByName(panel.eventId, name));
+      setPage(0);
+    });
   }
 
   function checkInMatch(guestId: string) {
@@ -112,30 +122,21 @@ export function CheckInView({ panel }: { panel: CheckInPanel }) {
     });
   }
 
-  return (
-    <div className="space-y-5">
-      <section className="rounded-2xl bg-white p-5 ring-1 ring-neutral-200 sm:p-6">
-        <div className="flex items-center gap-3">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-success-100 text-success-600">
-            <UserCheck className="size-5" />
-          </span>
-          <p className="text-sm text-neutral-700">
-            Acreditados:{" "}
-            <span className="font-heading text-2xl font-bold text-neutral-900 tabular-nums">{panel.checkedIn}</span> de{" "}
-            {panel.confirmed} confirmados
-          </p>
-        </div>
-      </section>
+  const pageCount = Math.max(1, Math.ceil((matches?.length ?? 0) / PAGE_SIZE));
+  const visibleMatches = matches?.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE) ?? [];
+  const progress = panel.confirmed > 0 ? Math.round((panel.checkedIn / panel.confirmed) * 100) : 0;
 
+  return (
+    <div className="flex flex-1 flex-col gap-5">
       {panel.opensAt ? (
-        <section className="rounded-2xl bg-white p-5 text-sm text-neutral-700 ring-1 ring-neutral-200 sm:p-6">
+        <section className="flex-1 rounded-2xl bg-white p-5 text-sm text-neutral-700 ring-1 ring-neutral-200 sm:p-6">
           La acreditación se habilita el {formatEventDate(panel.opensAt)}.
         </section>
       ) : (
-        <>
+        <div className="grid flex-1 gap-5 lg:grid-cols-[minmax(0,22rem)_1fr]">
         <SectionCard icon={KeyRound} title="Por código">
           <form onSubmit={submitCode} noValidate className="space-y-2">
-            <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="flex flex-col gap-2">
               <Input
                 id="code"
                 value={code}
@@ -147,7 +148,7 @@ export function CheckInView({ panel }: { panel: CheckInPanel }) {
                 variant={codeError ? "error" : undefined}
                 maxLength={6}
                 autoComplete="off"
-                className="uppercase sm:max-w-60"
+                className="uppercase"
               />
               <Button type="submit" variant="gradient" disabled={isCheckingIn} loading={isCheckingIn}>
                 Acreditar
@@ -161,8 +162,8 @@ export function CheckInView({ panel }: { panel: CheckInPanel }) {
           </form>
         </SectionCard>
 
-        <SectionCard icon={Search} title="Por nombre">
-          <div className="space-y-3">
+        <SectionCard icon={Search} title="Por nombre" className="flex flex-col">
+          <div className="flex flex-1 flex-col gap-3">
             <form onSubmit={search} className="space-y-2">
               <div className="flex flex-col gap-2 sm:flex-row">
                 <div className="relative sm:max-w-80 sm:flex-1">
@@ -182,7 +183,8 @@ export function CheckInView({ panel }: { panel: CheckInPanel }) {
             </form>
 
             {matches && (
-              <div className="overflow-x-auto">
+              <>
+              <div className="flex-1 overflow-x-auto">
                 <table className={DETAIL_TABLE}>
                   <thead className="border-b border-neutral-200">
                     <tr>
@@ -193,7 +195,7 @@ export function CheckInView({ panel }: { panel: CheckInPanel }) {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-neutral-100">
-                    {matches.map((guest) => (
+                    {visibleMatches.map((guest) => (
                       <tr key={guest.id}>
                         <td className="font-medium text-neutral-900">{fullName(guest)}</td>
                         <td className="hidden text-neutral-700 sm:table-cell">{guest.description}</td>
@@ -222,26 +224,52 @@ export function CheckInView({ panel }: { panel: CheckInPanel }) {
                   </tbody>
                 </table>
               </div>
+              <div className="-mx-5 -mb-5 sm:-mx-6 sm:-mb-6">
+                <ListFooter
+                  shown={visibleMatches.length}
+                  total={matches.length}
+                  noun="invitados"
+                  page={page}
+                  pageCount={pageCount}
+                  onPageChange={setPage}
+                />
+              </div>
+              </>
             )}
           </div>
         </SectionCard>
-        </>
+        </div>
       )}
 
-      {panel.lastEntry && (
-        <section className="rounded-2xl bg-white p-5 ring-1 ring-neutral-200 sm:p-6">
-          <LastEntry guest={panel.lastEntry} />
-        </section>
-      )}
+      <section className="flex flex-col gap-3 rounded-2xl bg-white p-4 ring-1 ring-neutral-200 sm:flex-row sm:items-center sm:gap-6 sm:px-5">
+        <div className="flex items-center gap-3 sm:w-72 sm:shrink-0">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-success-100 text-success-600">
+            <UserCheck className="size-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm text-neutral-700">
+              Acreditados:{" "}
+              <span className="font-heading text-xl font-bold text-neutral-900 tabular-nums">{panel.checkedIn}</span> de{" "}
+              {panel.confirmed} confirmados
+            </p>
+            <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-neutral-100" aria-hidden="true">
+              <div className="h-full rounded-full bg-gradient-to-r from-primary-500 to-secondary-500" style={{ width: `${progress}%` }} />
+            </div>
+          </div>
+        </div>
+        {panel.lastEntry && (
+          <div className="border-neutral-100 sm:border-l sm:pl-6">
+            <LastEntry guest={panel.lastEntry} />
+          </div>
+        )}
+      </section>
 
       <AlertDialog open={block !== null} onOpenChange={(open) => !open && setBlock(null)}>
         <AlertDialogContent>
           {block && (
             <>
               <AlertDialogHeader>
-                <div className="mx-auto mb-2 flex size-12 items-center justify-center rounded-full bg-error-50 text-error-600 sm:mx-0">
-                  <AlertTriangle className="size-6" />
-                </div>
+                <DialogIcon icon={AlertTriangle} tone="warning" />
                 <AlertDialogTitle>No se pudo acreditar</AlertDialogTitle>
                 <AlertDialogDescription asChild>
                   <div className="space-y-3">
@@ -250,9 +278,7 @@ export function CheckInView({ panel }: { panel: CheckInPanel }) {
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <Button type="button" variant="gradient" onClick={() => setBlock(null)}>
-                  Volver
-                </Button>
+                <AlertDialogCancel>Volver</AlertDialogCancel>
               </AlertDialogFooter>
             </>
           )}

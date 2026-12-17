@@ -4,28 +4,46 @@ import { useCallback, useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { CircleCheck, CircleX, Clock, Info, Lock, Mail, MessageSquareReply, Pencil, Search, Send, Trash2, UserPlus, Users } from "lucide-react";
-import { InvitationStatusBadge } from "@/components/events/invitation-status-badge";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Info,
+  Lock,
+  Mail,
+  MailCheck,
+  MailX,
+  MessageSquareReply,
+  Pencil,
+  Search,
+  Send,
+  Trash2,
+  UserPlus,
+  Users,
+} from "lucide-react";
+import { INVITATION_STATUS_LABELS, InvitationStatusBadge } from "@/components/events/invitation-status-badge";
 import { CapacityReachedDialog, RegisterResponseDialog } from "@/components/events/register-response-dialog";
 import { RemoveGuestDialog, type RemovalTarget } from "@/components/events/remove-guest-dialog";
 import { ListEmptyState } from "@/components/list-empty-state";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ActionButton } from "@/components/work-screen/action-button";
 import { getGuestToAnswer, prepareGuestRemoval, removeGuest, type GuestToAnswer } from "@/lib/actions/guests";
 import type { GuestFilter, GuestList, GuestListItem } from "@/lib/data/guests";
-import { formatDayMonth } from "@/lib/date-format";
+import { formatShortDay } from "@/lib/date-format";
+import { InvitationStatus } from "@/lib/enums";
 import { cn } from "@/lib/utils";
 
-const ALL = "all";
+const PAGE_SIZE = 10;
 const SEARCH_DELAY_MS = 300;
 
-const FILTER_LABELS: Record<GuestFilter, string> = {
-  CONFIRMED: "Confirmados",
-  PENDING: "Pendientes",
-  DECLINED: "Declinados",
-  NOT_SENT: "Sin enviar",
-};
+// The statuses a client works with before the event, in the order of the mockup.
+const FILTER_STATUSES: GuestFilter[] = [
+  InvitationStatus.NOT_SENT,
+  InvitationStatus.PENDING,
+  InvitationStatus.CONFIRMED,
+  InvitationStatus.DECLINED,
+];
+
+const FIELD =
+  "h-12 rounded-lg border border-neutral-200 bg-white px-3 text-sm text-neutral-900 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 md:h-10";
 
 interface GuestsViewProps {
   eventId: string;
@@ -34,44 +52,29 @@ interface GuestsViewProps {
   text?: string;
 }
 
-function TotalCard({
-  icon: Icon,
-  iconClass,
-  label,
-  value,
-  caption,
-  active,
-  onClick,
-}: {
-  icon: React.ElementType;
-  iconClass: string;
-  label: string;
-  value: number;
-  caption?: string;
-  active: boolean;
-  onClick: () => void;
-}) {
+function fullName(guest: GuestListItem) {
+  return `${guest.firstname} ${guest.lastname}`;
+}
+
+function EmailCell({ guest }: { guest: GuestListItem }) {
+  if (!guest.email) {
+    return (
+      <span className="flex items-center gap-1.5 text-neutral-400">
+        <MailX className="size-3.5" />
+        Sin correo
+      </span>
+    );
+  }
+  return <span className="block truncate text-neutral-700">{guest.email}</span>;
+}
+
+function LastSentCell({ guest }: { guest: GuestListItem }) {
+  if (!guest.lastSentAt) return <span className="text-neutral-400">—</span>;
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={cn(
-        "flex items-center gap-3 rounded-2xl bg-white p-4 text-left ring-1 ring-neutral-200 transition-all hover:-translate-y-0.5 hover:ring-primary-300",
-        active && "ring-2 ring-primary-500"
-      )}
-    >
-      <span className={cn("flex size-11 shrink-0 items-center justify-center rounded-xl", iconClass)}>
-        <Icon className="size-5" />
-      </span>
-      <span className="min-w-0">
-        <span className="block text-xs font-medium text-neutral-500">{label}</span>
-        <span className="font-heading text-2xl font-bold tabular-nums text-neutral-900">
-          {value}
-          {caption && <span className="text-sm font-semibold text-neutral-400"> {caption}</span>}
-        </span>
-      </span>
-    </button>
+    <span className="flex items-center gap-1 whitespace-nowrap text-neutral-700">
+      <MailCheck className="size-3.5 shrink-0 text-primary-500" />
+      {formatShortDay(guest.lastSentAt)}
+    </span>
   );
 }
 
@@ -82,6 +85,7 @@ export function GuestsView({ eventId, list, filter, text }: GuestsViewProps) {
   const [isFiltering, startFiltering] = useTransition();
   const [isRemoving, startRemoving] = useTransition();
   const [search, setSearch] = useState(text ?? "");
+  const [page, setPage] = useState(0);
   const [guestToRemove, setGuestToRemove] = useState<RemovalTarget | null>(null);
   const [isOpeningResponse, startOpeningResponse] = useTransition();
   const [guestToAnswer, setGuestToAnswer] = useState<GuestToAnswer | null>(null);
@@ -96,6 +100,7 @@ export function GuestsView({ eventId, list, filter, text }: GuestsViewProps) {
     const searchParams = new URLSearchParams();
     if (merged.filter) searchParams.set("status", merged.filter);
     if (merged.text) searchParams.set("text", merged.text);
+    setPage(0);
     startFiltering(() => router.replace(searchParams.size ? `${pathname}?${searchParams}` : pathname, { scroll: false }));
   }
 
@@ -106,10 +111,6 @@ export function GuestsView({ eventId, list, filter, text }: GuestsViewProps) {
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only the typed text restarts the wait
   }, [search]);
-
-  function toggleFilter(value: GuestFilter) {
-    applyFilters({ filter: filter === value ? undefined : value });
-  }
 
   function askRemoval(guest: GuestListItem) {
     startRemoving(async () => {
@@ -145,15 +146,6 @@ export function GuestsView({ eventId, list, filter, text }: GuestsViewProps) {
     });
   }
 
-  const addButton = access.canAdd && (
-    <Button asChild variant="gradient">
-      <Link href={`/client/events/${eventId}/guests/new`}>
-        <UserPlus className="size-4" />
-        Agregar invitado
-      </Link>
-    </Button>
-  );
-
   const notice = access.notice && (
     <p
       className={cn(
@@ -187,92 +179,111 @@ export function GuestsView({ eventId, list, filter, text }: GuestsViewProps) {
     );
   }
 
-  function rowActions(guest: GuestListItem, align: "center" | "end") {
-    const name = `${guest.firstname} ${guest.lastname}`;
+  const pageCount = Math.max(1, Math.ceil(list.guests.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount - 1);
+  const visible = list.guests.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
+  const progress = Math.min(100, Math.round((totals.confirmed / list.maxCapacity) * 100));
+
+  function rowActions(guest: GuestListItem) {
+    const name = fullName(guest);
+    const actions = [
+      {
+        label: `Editar a ${name}`,
+        title: "Editar",
+        icon: Pencil,
+        show: access.canEdit,
+        onClick: () => router.push(`/client/events/${eventId}/guests/${guest.id}/edit`),
+        pending: false,
+      },
+      {
+        label: `Registrar la respuesta de ${name}`,
+        title: "Registrar respuesta",
+        icon: MessageSquareReply,
+        show: guest.canRegisterResponse,
+        onClick: () => askResponse(guest.id),
+        pending: isOpeningResponse,
+      },
+      {
+        label: `Quitar a ${name}`,
+        title: "Quitar",
+        icon: Trash2,
+        show: access.canRemove,
+        onClick: () => askRemoval(guest),
+        pending: isRemoving && guestToRemove === null,
+      },
+    ].filter((action) => action.show);
+
     return (
-      <span className={cn("flex gap-1", align === "center" ? "justify-center" : "justify-end")}>
-        {access.canEdit && (
-          <ActionButton
-            label="Editar"
-            ariaLabel={`Editar a ${name}`}
-            icon={Pencil}
-            tone="primary"
-            onClick={() => router.push(`/client/events/${eventId}/guests/${guest.id}/edit`)}
-          />
-        )}
-        {guest.canRegisterResponse && (
-          <ActionButton
-            label="Registrar respuesta"
-            ariaLabel={`Registrar la respuesta de ${name}`}
-            icon={MessageSquareReply}
-            tone="secondary"
-            pending={isOpeningResponse}
-            onClick={() => askResponse(guest.id)}
-          />
-        )}
-        {access.canRemove && (
-          <ActionButton
-            label="Quitar"
-            ariaLabel={`Quitar a ${name}`}
-            icon={Trash2}
-            tone="error"
-            pending={isRemoving && guestToRemove === null}
-            onClick={() => askRemoval(guest)}
-          />
-        )}
+      <span className="flex justify-end gap-1">
+        {actions.map(({ label, title, icon: Icon, onClick, pending }) => (
+          <button
+            key={label}
+            type="button"
+            aria-label={label}
+            title={title}
+            disabled={pending}
+            onClick={onClick}
+            className="flex size-10 items-center justify-center rounded-lg text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-900 disabled:opacity-50 md:size-8"
+          >
+            <Icon className="size-4" />
+          </button>
+        ))}
       </span>
     );
   }
 
-  const hasActions = access.canEdit;
-
   return (
-    <div className="flex flex-col gap-5">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <TotalCard
-          icon={CircleCheck}
-          iconClass="bg-success-100 text-success-600"
-          label="Confirmados"
-          value={totals.confirmed}
-          caption={`de ${list.maxCapacity}`}
-          active={filter === "CONFIRMED"}
-          onClick={() => toggleFilter("CONFIRMED")}
-        />
-        <TotalCard
-          icon={Clock}
-          iconClass="bg-primary-100 text-primary-600"
-          label="Pendientes"
-          value={totals.pending}
-          active={filter === "PENDING"}
-          onClick={() => toggleFilter("PENDING")}
-        />
-        <TotalCard
-          icon={CircleX}
-          iconClass="bg-secondary-100 text-secondary-600"
-          label="Declinados"
-          value={totals.declined}
-          active={filter === "DECLINED"}
-          onClick={() => toggleFilter("DECLINED")}
-        />
-        <TotalCard
-          icon={Mail}
-          iconClass="bg-gradient-to-br from-primary-500 to-secondary-500 text-white"
-          label="Sin enviar"
-          value={totals.notSent}
-          active={filter === "NOT_SENT"}
-          onClick={() => toggleFilter("NOT_SENT")}
-        />
+    <div className="flex flex-1 flex-col gap-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="col-span-2 rounded-xl bg-white px-4 py-2.5 ring-1 ring-neutral-200 sm:col-span-1">
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="text-xs font-medium text-neutral-500">Confirmados</p>
+            <p className="font-heading text-xl font-bold text-neutral-900 tabular-nums">
+              {totals.confirmed}
+              <span className="text-sm font-semibold text-neutral-400"> de {list.maxCapacity}</span>
+            </p>
+          </div>
+          <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-neutral-100" aria-hidden="true">
+            <div className="h-full rounded-full bg-gradient-to-r from-primary-500 to-secondary-500" style={{ width: `${progress}%` }} />
+          </div>
+        </div>
+        {[
+          { status: InvitationStatus.PENDING, label: "Pendientes", value: totals.pending },
+          { status: InvitationStatus.DECLINED, label: "Declinados", value: totals.declined },
+          { status: InvitationStatus.NOT_SENT, label: "Sin enviar", value: totals.notSent },
+        ].map(({ status, label, value }) => (
+          <button
+            key={status}
+            type="button"
+            onClick={() => applyFilters({ filter: filter === status ? undefined : (status as GuestFilter) })}
+            aria-pressed={filter === status}
+            className={cn(
+              "flex items-center justify-between gap-2 rounded-xl bg-white px-4 py-2.5 text-left ring-1 transition",
+              filter === status ? "ring-2 ring-primary-500" : "ring-neutral-200 hover:ring-primary-300"
+            )}
+          >
+            <p className="text-xs font-medium text-neutral-500">{label}</p>
+            <p className="font-heading text-xl font-bold text-neutral-900 tabular-nums">{value}</p>
+          </button>
+        ))}
       </div>
 
       {notice}
 
-      <section className="flex flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-neutral-200">
+      <section className="flex flex-1 flex-col rounded-2xl bg-white ring-1 ring-neutral-200">
         <div className="space-y-3 border-b border-neutral-100 p-4">
-          {(addButton || access.canSendInvitations || access.canSendCommunication) && (
+          {(access.canAdd || access.canSendInvitations || access.canSendCommunication) && (
             <div className="flex flex-wrap gap-2">
-              {addButton}
+              {access.canAdd && (
+                <Button asChild variant="gradient" size="sm">
+                  <Link href={`/client/events/${eventId}/guests/new`}>
+                    <UserPlus className="size-4" />
+                    Agregar invitado
+                  </Link>
+                </Button>
+              )}
               {access.canSendInvitations && (
-                <Button asChild variant="outline">
+                <Button asChild variant="outline" size="sm">
                   <Link href={`/client/events/${eventId}/guests/invitations`}>
                     <Send className="size-4" />
                     Enviar invitaciones
@@ -280,7 +291,7 @@ export function GuestsView({ eventId, list, filter, text }: GuestsViewProps) {
                 </Button>
               )}
               {access.canSendCommunication && (
-                <Button asChild variant="ghost">
+                <Button asChild variant="ghost" size="sm">
                   <Link href={`/client/events/${eventId}/guests/communication`}>
                     <Mail className="size-4" />
                     Enviar comunicación
@@ -289,107 +300,139 @@ export function GuestsView({ eventId, list, filter, text }: GuestsViewProps) {
               )}
             </div>
           )}
-          <div className="grid gap-2 sm:grid-cols-[minmax(0,13rem)_1fr]">
-            <label className="flex items-center gap-2 text-sm text-neutral-600">
-              Estado:
-              <Select
-                value={filter ?? ALL}
-                onValueChange={(value) => applyFilters({ filter: value === ALL ? undefined : (value as GuestFilter) })}
-              >
-                <SelectTrigger aria-label="Filtrar por estado" className="h-12 flex-1 rounded-lg md:h-10">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={ALL} className="min-h-10">
-                    Todos
-                  </SelectItem>
-                  {(Object.keys(FILTER_LABELS) as GuestFilter[]).map((option) => (
-                    <SelectItem key={option} value={option} className="min-h-10">
-                      {FILTER_LABELS[option]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </label>
+          <div className="grid gap-2 sm:grid-cols-[minmax(0,12rem)_1fr]">
+            <select
+              aria-label="Filtrar por estado"
+              value={filter ?? ""}
+              onChange={(event) => applyFilters({ filter: (event.target.value || undefined) as GuestFilter | undefined })}
+              className={FIELD}
+            >
+              <option value="">Todos los estados</option>
+              {FILTER_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {INVITATION_STATUS_LABELS[status as InvitationStatus]}
+                </option>
+              ))}
+            </select>
             <label className="relative">
               <span className="sr-only">Buscar por nombre o descripción</span>
               <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-neutral-400" />
               <input
                 type="search"
-                placeholder="Buscar por nombre o descripción..."
+                placeholder="Buscar por nombre o descripción"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                className="h-12 w-full rounded-lg border border-neutral-300 bg-white pr-3 pl-9 text-sm text-neutral-900 outline-none transition-all hover:border-primary-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 md:h-10"
+                className={cn(FIELD, "w-full pl-9")}
               />
             </label>
           </div>
         </div>
 
-        <div className={cn("transition-opacity", isFiltering && "opacity-60")}>
-          <table className="hidden w-full table-fixed text-sm lg:table">
-            <thead className="bg-neutral-50">
-              <tr className="border-b border-neutral-200 text-center text-xs text-neutral-500 [&>th]:px-3 [&>th]:py-3 [&>th]:font-medium [&>th:not(:last-child)]:border-r [&>th:not(:last-child)]:border-neutral-200 [&>th:first-child]:pl-4 [&>th:first-child]:text-left">
-                <th>Nombre</th>
-                <th className="w-56">Correo</th>
-                <th className="hidden w-56 xl:table-cell">Descripción</th>
-                <th className="w-44">Estado</th>
-                <th className="w-28">Último envío</th>
-                {hasActions && <th className="w-36">Acciones</th>}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-neutral-100">
-              {list.guests.map((guest) => (
-                <tr
-                  key={guest.id}
-                  className="text-center transition-colors hover:bg-primary-50/50 [&>td]:px-3 [&>td]:py-3 [&>td:first-child]:pl-4 [&>td:first-child]:text-left"
-                >
-                  <td className="truncate font-medium text-neutral-900">
-                    {guest.firstname} {guest.lastname}
-                  </td>
-                  <td className="truncate text-neutral-700">{guest.email ?? "(sin correo)"}</td>
-                  <td className="hidden truncate text-neutral-700 xl:table-cell">{guest.description ?? "—"}</td>
-                  <td>
-                    <InvitationStatusBadge status={guest.status} byClient={guest.responseByClient} />
-                  </td>
-                  <td className="text-neutral-700 tabular-nums">{guest.lastSentAt ? formatDayMonth(guest.lastSentAt) : "—"}</td>
-                  {hasActions && <td>{rowActions(guest, "center")}</td>}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className={cn("flex-1 transition-opacity", isFiltering && "opacity-60")}>
+          {visible.length === 0 ? (
+            <div className="p-4">
+              <ListEmptyState
+                icon={Users}
+                title="No hay invitados con esos filtros"
+                description="Probá con otro estado u otra búsqueda."
+                onClearFilters={() => {
+                  setSearch("");
+                  applyFilters({ filter: undefined, text: undefined });
+                }}
+              />
+            </div>
+          ) : (
+            <>
+              <table className="hidden w-full table-fixed text-sm md:table">
+                <thead>
+                  <tr className="border-b border-neutral-100 text-left text-xs text-neutral-500">
+                    <th className="w-[20%] py-3 pl-4 font-medium">Nombre</th>
+                    <th className="w-[20%] py-3 font-medium">Descripción</th>
+                    <th className="py-3 font-medium">Correo</th>
+                    <th className="w-[17%] py-3 font-medium">Estado</th>
+                    <th className="w-28 py-3 font-medium">Último envío</th>
+                    <th className="w-32 py-3 pr-4 text-right font-medium">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-neutral-100">
+                  {visible.map((guest) => (
+                    <tr key={guest.id}>
+                      <td className="truncate py-2.5 pr-3 pl-4 font-medium text-neutral-900">{fullName(guest)}</td>
+                      <td className="truncate py-2.5 pr-3 text-neutral-700">
+                        {guest.description ?? <span className="text-neutral-400">—</span>}
+                      </td>
+                      <td className="py-2.5 pr-3">
+                        <EmailCell guest={guest} />
+                      </td>
+                      <td className="py-2.5 pr-3">
+                        <InvitationStatusBadge status={guest.status} byClient={guest.responseByClient} />
+                      </td>
+                      <td className="py-2.5 pr-3">
+                        <LastSentCell guest={guest} />
+                      </td>
+                      <td className="py-2.5 pr-4">{rowActions(guest)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
 
-          <ul className="divide-y divide-neutral-100 lg:hidden">
-            {list.guests.map((guest) => (
-              <li key={guest.id} className="flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-primary-50/50">
-                <div className="min-w-0 flex-1 space-y-1.5">
-                  <p className="truncate text-sm font-semibold text-neutral-900">
-                    {guest.firstname} {guest.lastname}
-                  </p>
-                  <p className="truncate text-xs text-neutral-500">
-                    {guest.email ?? "(sin correo)"}
-                    {guest.description && ` · ${guest.description}`}
-                  </p>
-                  <p className="flex flex-wrap items-center gap-2 text-xs text-neutral-500 tabular-nums">
-                    <InvitationStatusBadge status={guest.status} byClient={guest.responseByClient} />
-                    {guest.lastSentAt && formatDayMonth(guest.lastSentAt)}
-                  </p>
-                </div>
-                {hasActions && rowActions(guest, "end")}
-              </li>
-            ))}
-          </ul>
+              <ul className="divide-y divide-neutral-100 md:hidden">
+                {visible.map((guest) => (
+                  <li key={guest.id} className="p-4">
+                    <div className="min-w-0 space-y-1.5 text-sm">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="font-medium text-neutral-900">{fullName(guest)}</p>
+                        <InvitationStatusBadge status={guest.status} byClient={guest.responseByClient} />
+                      </div>
+                      {guest.description && <p className="text-xs text-neutral-500">{guest.description}</p>}
+                      <EmailCell guest={guest} />
+                      {guest.lastSentAt && (
+                        <p className="flex items-center gap-1 text-xs text-neutral-500">
+                          <MailCheck className="size-3.5 text-primary-500" />
+                          Último envío: {formatShortDay(guest.lastSentAt)}
+                        </p>
+                      )}
+                      {rowActions(guest)}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </div>
 
-        <p className="flex flex-wrap justify-between gap-2 border-t border-neutral-100 px-4 py-3 text-sm text-neutral-600">
-          <span>
-            Mostrando <span className="font-semibold text-neutral-900">{list.guests.length}</span> de{" "}
-            <span className="font-semibold text-neutral-900">{list.total}</span> invitados
-          </span>
-          <span>
-            Confirmados: <span className="font-semibold text-neutral-900">{totals.confirmed}</span> de {list.maxCapacity}{" "}
+        <div className="flex flex-col gap-3 border-t border-neutral-100 p-4 text-sm text-neutral-600 sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            Mostrando {visible.length} de {list.guests.length} invitados ·{" "}
+            <span className="font-semibold text-neutral-900">
+              Confirmados: {totals.confirmed} de {list.maxCapacity}
+            </span>{" "}
             (capacidad máxima)
-          </span>
-        </p>
+          </p>
+          <div className="flex items-center gap-1 self-end sm:self-auto">
+            <button
+              type="button"
+              onClick={() => setPage(currentPage - 1)}
+              disabled={currentPage === 0}
+              aria-label="Página anterior"
+              className="flex size-10 items-center justify-center rounded-lg text-neutral-600 hover:bg-neutral-100 disabled:opacity-30"
+            >
+              <ChevronLeft className="size-4" />
+            </button>
+            <span className="tabular-nums">
+              {currentPage + 1} / {pageCount}
+            </span>
+            <button
+              type="button"
+              onClick={() => setPage(currentPage + 1)}
+              disabled={currentPage >= pageCount - 1}
+              aria-label="Página siguiente"
+              className="flex size-10 items-center justify-center rounded-lg text-neutral-600 hover:bg-neutral-100 disabled:opacity-30"
+            >
+              <ChevronRight className="size-4" />
+            </button>
+          </div>
+        </div>
       </section>
 
       <RemoveGuestDialog

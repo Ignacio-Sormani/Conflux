@@ -1,3 +1,4 @@
+import { FULL_HEIGHT_PAGE } from "@/components/work-screen/full-height";
 import { cn } from "@/lib/utils";
 
 // The table of a configuration panel, as in the Espacios list: fixed layout from lg,
@@ -46,5 +47,4 @@ export function PanelCard({ icon: Icon, title, action, footer, className, childr
 }
 
 // The page of a panel fills the viewport like the other list pages.
-export const PANEL_PAGE =
-  "flex min-h-[calc(100dvh-6rem)] flex-col gap-5 md:min-h-[calc(100dvh-2.5rem)] lg:min-h-[calc(100dvh-4rem)]";
+export const PANEL_PAGE = FULL_HEIGHT_PAGE;

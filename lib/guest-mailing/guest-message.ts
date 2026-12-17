@@ -35,7 +35,9 @@ export function fillTemplate(text: string, event: EventDocument): string {
 
 //! Use the public address of the platform when the real email provider is integrated
 export function eventPageLink(eventId: string, code?: string): string {
-  return `${process.env.AUTH_URL ?? ""}/events/${eventId}${code ? `?code=${code}` : ""}`;
+  // AUTH_URL points to the Auth.js routes (/api/auth): only its origin is the platform.
+  const origin = process.env.AUTH_URL ? new URL(process.env.AUTH_URL).origin : "";
+  return `${origin}/events/${eventId}${code ? `?code=${code}` : ""}`;
 }
 
 export function guestMessage(

@@ -13,12 +13,14 @@ import {
   Booking,
   BookingItem,
   Event,
+  Image,
   Pack,
   Payment,
   Rating,
   Service,
   ServiceComponent,
   Space,
+  User,
   type IAvailabilitySlotSchema,
   type IBookingSchema,
 } from "@/models";
@@ -47,10 +49,32 @@ export interface BookingSlot {
   endsAt: string;
 }
 
+// The space of a booking as its summary card shows it: the first image and the address.
+export interface BookingSpace {
+  id: string;
+  name: string;
+  street: string;
+  number: string;
+  city: string;
+  cover?: { id: string; name: string; url: string; order: number };
+}
+
+async function bookingSpace(space: { _id: Types.ObjectId; name: string; street: string; number: string; city: string }): Promise<BookingSpace> {
+  const cover = await Image.findOne({ space: space._id }).select("url").sort({ order: 1 }).lean();
+  return {
+    id: space._id.toString(),
+    name: space.name,
+    street: space.street,
+    number: space.number,
+    city: space.city,
+    cover: cover ? { id: cover._id.toString(), name: space.name, url: cover.url, order: 0 } : undefined,
+  };
+}
+
 export interface BookingDetail {
   id: string;
   status: BookingStatus;
-  space: { id: string; name: string };
+  space: BookingSpace;
   slot: BookingSlot;
   // The services and packs as they were booked, with the final price they had.
   items: { id: string; name: string; price: number }[];
@@ -66,10 +90,10 @@ export interface BookingDetail {
 }
 
 export interface BookingFormData {
-  space: { id: string; name: string; street: string; number: string; city: string };
+  space: BookingSpace;
   slot: BookingSlot & { id: string; finalPrice: number };
   isAvailable: boolean;
-  services: { id: string; name: string; finalPrice: number }[];
+  services: { id: string; name: string; description?: string; finalPrice: number }[];
   packs: { id: string; name: string; discount: number; finalPrice: number; componentIds: string[]; componentNames: string[] }[];
 }
 
@@ -175,7 +199,7 @@ export async function getBookingForm(slotId: string, spaceId: string): Promise<B
   const finalPrice = (id: string) => applyCharge(tree.get(id)?.calculatePrice() ?? 0);
 
   return {
-    space: { id: space._id.toString(), name: space.name, street: space.street, number: space.number, city: space.city },
+    space: await bookingSpace(space),
     slot: {
       id: slot._id.toString(),
       startsAt: slot.startsAt.toISOString(),
@@ -186,6 +210,7 @@ export async function getBookingForm(slotId: string, spaceId: string): Promise<B
     services: services.map((service) => ({
       id: service._id.toString(),
       name: service.name,
+      description: service.description,
       finalPrice: finalPrice(service._id.toString()),
     })),
     packs: packs.map((pack) => {
@@ -205,7 +230,7 @@ export async function getBookingForm(slotId: string, spaceId: string): Promise<B
 async function buildDetail(clientId: string, booking: LeanBooking): Promise<BookingDetail | null> {
   const slot = await AvailabilitySlot.findById(booking.slot).lean<LeanSlot>();
   if (!slot) return null;
-  const space = await Space.findById(slot.space).select("name").lean();
+  const space = await Space.findById(slot.space).select("name street number city").lean();
   if (!space) return null;
   const items = await BookingItem.find({ booking: booking._id }).lean();
   const components = await ServiceComponent.find({ _id: { $in: items.map((item) => item.component) } })
@@ -223,7 +248,7 @@ async function buildDetail(clientId: string, booking: LeanBooking): Promise<Book
   return {
     id: booking._id.toString(),
     status,
-    space: { id: space._id.toString(), name: space.name },
+    space: await bookingSpace(space),
     slot: { startsAt: slot.startsAt.toISOString(), endsAt: slot.endsAt.toISOString() },
     items: items.map((item) => ({
       id: item._id.toString(),
@@ -249,6 +274,24 @@ async function buildDetail(clientId: string, booking: LeanBooking): Promise<Book
 export async function getBookingSummary(bookingId: string): Promise<BookingDetail | null> {
   const own = await ownBooking(bookingId);
   return own && buildDetail(own.client.id, own.booking);
+}
+
+export type BookingConfirmation = BookingDetail & {
+  payment: NonNullable<BookingDetail["payment"]>;
+  withdrawalDeadline: string;
+  clientEmail: string;
+};
+
+// The end of the payment: a paid booking, with the email the proof of payment went to.
+export async function getBookingConfirmation(bookingId: string): Promise<BookingConfirmation | null> {
+  const own = await ownBooking(bookingId);
+  if (!own) return null;
+  const [detail, client] = await Promise.all([
+    buildDetail(own.client.id, own.booking),
+    User.findById(own.client.id).select("email").lean(),
+  ]);
+  if (!detail?.payment || !detail.withdrawalDeadline || !client) return null;
+  return { ...detail, payment: detail.payment, withdrawalDeadline: detail.withdrawalDeadline, clientEmail: client.email };
 }
 
 // CU-002-005: obtenerDetalleReserva(idReserva).

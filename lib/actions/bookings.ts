@@ -202,7 +202,7 @@ export async function confirmPayment(bookingId: string): Promise<PaymentResult> 
   }
 
   revalidateBookings(bookingId);
-  redirect(`/client/bookings/${bookingId}?saved=paid`);
+  redirect(`/client/bookings/${bookingId}/confirmed`);
 }
 
 export type CancellationCheck =

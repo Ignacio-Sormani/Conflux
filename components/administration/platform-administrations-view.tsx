@@ -78,6 +78,13 @@ function RowActions({
 }) {
   return (
     <span className={cn("flex gap-1", align === "center" ? "justify-center" : "justify-end")}>
+      <ActionButton
+        label="Ver detalle"
+        ariaLabel={`Ver el detalle de ${administration.name}`}
+        icon={Eye}
+        tone="primary"
+        onClick={onView}
+      />
       {administration.isActive ? (
         <ActionButton
           label="Desactivar"
@@ -97,13 +104,6 @@ function RowActions({
           onClick={onToggle}
         />
       )}
-      <ActionButton
-        label="Ver detalle"
-        ariaLabel={`Ver el detalle de ${administration.name}`}
-        icon={Eye}
-        tone="primary"
-        onClick={onView}
-      />
     </span>
   );
 }

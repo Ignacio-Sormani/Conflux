@@ -98,11 +98,12 @@ export async function searchGuestsByName(eventId: string, text: string): Promise
   const name = text.trim();
   if (!event || !name) return [];
 
-  const pattern = { $regex: accentInsensitive(name), $options: "i" };
+  // Each word has to be in the first name or the last name, so "Rosa Diaz" finds Rosa Diaz.
+  const words = name.split(/\s+/).map((word) => ({ $regex: accentInsensitive(word), $options: "i" }));
   const guests = await Guest.find({
     event: event._id,
     status: { $ne: InvitationStatus.VOIDED },
-    $or: [{ firstname: pattern }, { lastname: pattern }],
+    $and: words.map((pattern) => ({ $or: [{ firstname: pattern }, { lastname: pattern }] })),
   }) // buscarPorNombre
     .collation({ locale: "es" })
     .sort({ firstname: 1, lastname: 1 });

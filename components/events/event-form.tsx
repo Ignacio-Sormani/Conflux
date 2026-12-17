@@ -3,11 +3,12 @@
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, CalendarDays } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CalendarDays } from "lucide-react";
 import { FormMessage } from "@/components/profile/form-message";
 import { FormField, fieldProps, TimeSelect } from "@/components/space-management/form-field";
 import {
   AlertDialog,
+  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
@@ -15,6 +16,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { DialogIcon } from "@/components/work-screen/dialog-icon";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { SectionCard } from "@/components/work-screen/section-card";
@@ -119,6 +121,7 @@ export function EventForm({ event }: { event?: EventFormData }) {
       <AlertDialog open={state?.activeEventLimit !== undefined}>
         <AlertDialogContent>
           <AlertDialogHeader>
+            <DialogIcon icon={AlertTriangle} tone="warning" />
             <AlertDialogTitle>No se puede crear el evento</AlertDialogTitle>
             <AlertDialogDescription asChild>
               <div className="space-y-3">
@@ -131,9 +134,7 @@ export function EventForm({ event }: { event?: EventFormData }) {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <Button type="button" variant="gradient" onClick={() => router.push("/client/events")}>
-              Volver
-            </Button>
+            <AlertDialogCancel onClick={() => router.push("/client/events")}>Volver</AlertDialogCancel>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

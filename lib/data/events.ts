@@ -4,9 +4,10 @@ import { requireRole } from "@/lib/auth-guard";
 import { connectToDB } from "@/lib/database";
 import { argentinaDayKey, formatTime } from "@/lib/date-format";
 import { earliestBookableStart } from "@/lib/availability";
-import { countByStatus, countConfirmed, type GuestTotals } from "@/lib/data/guests";
+import { countByStatus, type GuestTotals } from "@/lib/data/guests";
 import { BookingStatus, EventStatus, InvitationStatus, UserRole } from "@/lib/enums";
 import { findCurrentSubscription, planIncludes } from "@/lib/plan-access";
+import { PLANS } from "@/lib/plans";
 import { currentBookingStatus } from "@/lib/state/booking-state";
 import { AvailabilitySlot, Booking, Event, Guest, Space, type IEventSchema, type ISpaceSchema } from "@/models";
 
@@ -107,6 +108,9 @@ export interface EventHeader {
   name: string;
   date: string;
   status: EventStatus;
+  place?: string;
+  // The name of the client's current plan, if any.
+  planName?: string;
   // The check-in tab is only offered with the Professional plan.
   showCheckIn: boolean;
 }
@@ -126,6 +130,8 @@ export async function getEventHeader(eventId: string): Promise<EventHeader | nul
     name: event.name,
     date: event.date.toISOString(),
     status: event.status,
+    place: event.place,
+    planName: subscription ? PLANS[subscription.plan].name : undefined,
     showCheckIn: planIncludes(subscription, "checkIn"),
   };
 }
@@ -226,6 +232,7 @@ export interface EventSummary extends EventActions {
   pageText?: string;
   linkedBooking?: { id: string; spaceName: string };
   confirmed: number;
+  pending: number;
 }
 
 // The summary tab of an event; it stays readable after the plan ends.
@@ -237,9 +244,9 @@ export async function getEventSummary(eventId: string): Promise<EventSummary | n
   const event = await Event.findOne({ _id: eventId, client: client.id }).lean<LeanEvent>();
   if (!event) return null;
 
-  const [canManage, confirmed, booking] = await Promise.all([
+  const [canManage, totals, booking] = await Promise.all([
     clientCanManageEvents(client.id),
-    countConfirmed(event._id),
+    countByStatus(event._id),
     event.booking ? Booking.findById(event.booking).lean() : null,
   ]);
   const slot = booking && (await AvailabilitySlot.findById(booking.slot).lean());
@@ -255,7 +262,8 @@ export async function getEventSummary(eventId: string): Promise<EventSummary | n
     description: event.description,
     pageText: event.pageText,
     linkedBooking: booking && space ? { id: booking._id.toString(), spaceName: space.name } : undefined,
-    confirmed,
+    confirmed: totals.confirmed,
+    pending: totals.pending,
     ...eventActions(event, canManage),
   };
 }

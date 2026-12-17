@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Mail, Send } from "lucide-react";
+import { AlertTriangle, Mail, Send } from "lucide-react";
 import { MailingReview } from "@/components/events/mailing-review";
 import { FormField } from "@/components/space-management/form-field";
 import {
@@ -17,6 +17,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { DialogIcon } from "@/components/work-screen/dialog-icon";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -233,6 +234,7 @@ export function MailingForm({
       <AlertDialog open={updateSentAt !== null} onOpenChange={(open) => !open && setUpdateSentAt(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
+            <DialogIcon icon={AlertTriangle} tone="warning" />
             <AlertDialogTitle>No se puede enviar la novedad</AlertDialogTitle>
             <AlertDialogDescription asChild>
               <div className="space-y-3">

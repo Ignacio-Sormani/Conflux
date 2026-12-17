@@ -11,6 +11,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { DialogIcon } from "@/components/work-screen/dialog-icon";
 import type { GuestRemoval } from "@/lib/actions/guests";
 
 export interface RemovalTarget extends GuestRemoval {
@@ -34,9 +35,7 @@ export function RemoveGuestDialog({ guest, eventName, isPending, onConfirm, onCl
         {guest && (
           <>
             <AlertDialogHeader>
-              <div className="mx-auto mb-2 flex size-12 items-center justify-center rounded-full bg-error-50 text-error-600 sm:mx-0">
-                <AlertTriangle className="size-6" />
-              </div>
+              <DialogIcon icon={AlertTriangle} tone="error" />
               <AlertDialogTitle>Quitar invitado</AlertDialogTitle>
               <AlertDialogDescription asChild>
                 <div className="space-y-3">

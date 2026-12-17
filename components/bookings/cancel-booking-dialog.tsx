@@ -13,6 +13,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { DialogIcon } from "@/components/work-screen/dialog-icon";
 import { cancelBooking, checkCancellation, type CancellationCheck } from "@/lib/actions/bookings";
 import { formatArs } from "@/lib/currency";
 import { formatNumericDate, formatTime } from "@/lib/date-format";
@@ -64,9 +65,7 @@ export function CancelBookingDialog({ bookingId, onClose }: CancelBookingDialogP
     <AlertDialog open={bookingId !== null} onOpenChange={(open) => !open && onClose()}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <div className="mx-auto mb-2 flex size-12 items-center justify-center rounded-full bg-error-50 text-error-600 sm:mx-0">
-            <AlertTriangle className="size-6" />
-          </div>
+          <DialogIcon icon={AlertTriangle} tone={current?.kind === "lapsed" ? "warning" : "error"} />
           <AlertDialogTitle>Cancelar Reserva</AlertDialogTitle>
           <AlertDialogDescription asChild>
             {!current || current.kind === "unavailable" ? (

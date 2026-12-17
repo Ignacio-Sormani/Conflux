@@ -13,35 +13,35 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { DialogIcon, type DialogTone } from "@/components/work-screen/dialog-icon";
 import { cancelEvent, confirmEvent, finalizeEvent } from "@/lib/actions/events";
 import { EventStatus } from "@/lib/enums";
-import { cn } from "@/lib/utils";
 
 export type EventStatusChange = "confirm" | "cancel" | "finalize";
 
 const CHANGES: Record<
   EventStatusChange,
-  { title: string; verb: string; icon: LucideIcon; tile: string; variant: "success" | "destructive" | "gradient" }
+  { title: string; verb: string; icon: LucideIcon; tone: DialogTone; variant: "success" | "destructive" | "gradient" }
 > = {
   confirm: {
     title: "Confirmar evento",
     verb: "confirmar",
     icon: CalendarCheck,
-    tile: "bg-success-50 text-success-600",
+    tone: "success",
     variant: "success",
   },
   cancel: {
     title: "Cancelar evento",
     verb: "cancelar",
     icon: AlertTriangle,
-    tile: "bg-error-50 text-error-600",
+    tone: "error",
     variant: "destructive",
   },
   finalize: {
     title: "Finalizar evento",
     verb: "finalizar",
     icon: Flag,
-    tile: "bg-primary-50 text-primary-600",
+    tone: "primary",
     variant: "gradient",
   },
 };
@@ -95,7 +95,7 @@ interface EventStatusDialogProps {
 }
 
 function EventStatusDialog({ event, change, isPending, onConfirm, onClose }: EventStatusDialogProps) {
-  const { title, verb, icon: Icon, tile, variant } = CHANGES[change];
+  const { title, verb, icon, tone, variant } = CHANGES[change];
 
   return (
     <AlertDialog open={event !== null} onOpenChange={(open) => !open && onClose()}>
@@ -103,9 +103,7 @@ function EventStatusDialog({ event, change, isPending, onConfirm, onClose }: Eve
         {event && (
           <>
             <AlertDialogHeader>
-              <div className={cn("mx-auto mb-2 flex size-12 items-center justify-center rounded-full sm:mx-0", tile)}>
-                <Icon className="size-6" />
-              </div>
+              <DialogIcon icon={icon} tone={tone} />
               <AlertDialogTitle>{title}</AlertDialogTitle>
               <AlertDialogDescription asChild>
                 <div className="space-y-3">

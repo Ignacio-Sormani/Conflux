@@ -51,7 +51,8 @@ export interface SpaceDetail extends SpaceFormData {
   ratingCount: number;
   images: { id: string; url: string }[];
   slots: { id: string; startsAt: string; endsAt: string; basePrice: number; status: SlotStatus }[];
-  services: { id: string; name: string; price: number; discount?: number }[];
+  // A pack has its discount and the names of the services it groups.
+  services: { id: string; name: string; price: number; discount?: number; componentNames?: string[] }[];
   ratings: { id: string; author: string; score: number; comment?: string; createdAt: string }[];
 }
 
@@ -304,6 +305,9 @@ async function buildSpaceDetail(space: LeanSpace): Promise<SpaceDetail> {
         name: pack.name,
         price: price(pack._id.toString()),
         discount: pack.discount,
+        componentNames: services
+          .filter((service) => pack.components.some((id) => id.toString() === service._id.toString()))
+          .map((service) => service.name),
       })),
     ],
     ratings: ratings.map((rating) => ({
@@ -434,8 +438,9 @@ export interface PublicSlot {
 export interface PublicService {
   id: string;
   name: string;
-  // Set for a pack: its discount percentage.
+  // Set for a pack: its discount percentage and the services it groups.
   discount?: number;
+  componentNames?: string[];
   finalPrice: number;
 }
 
@@ -561,6 +566,7 @@ function applySpaceCharge(detail: SpaceDetail): Pick<PublicSpaceDetail, "slots" 
       id: service.id,
       name: service.name,
       discount: service.discount,
+      componentNames: service.componentNames,
       finalPrice: applyCharge(service.price),
     })),
   };

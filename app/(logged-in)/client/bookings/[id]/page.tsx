@@ -4,10 +4,8 @@ import { ResultToast } from "@/components/work-screen/result-toast";
 import { getBookingDetail } from "@/lib/data/bookings";
 import { objectIdSchema } from "@/lib/validations";
 
-// The payment (CU-002-003, step 9), the rating (CU-002-006, step 5) and the
-// event linking (CU-002-009, step 5) end here.
+// The rating (CU-002-006, step 5) and the event linking (CU-002-009, step 5) end here.
 const SAVED_MESSAGES: Record<string, string> = {
-  paid: "Pago confirmado. Te enviamos el comprobante por correo.",
   rated: "Calificación registrada",
   linked: "Evento vinculado",
   "event-linked": "Evento creado y vinculado",

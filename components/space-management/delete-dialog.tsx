@@ -11,6 +11,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { DialogIcon } from "@/components/work-screen/dialog-icon";
 
 interface DeleteDialogProps {
   // "slot", "servicio", "pack" or "imagen", for the title "Eliminar {entity}".
@@ -27,9 +28,7 @@ export function DeleteDialog({ entity, name, isPending, onConfirm, onClose }: De
     <AlertDialog open={name !== null} onOpenChange={(open) => !open && onClose()}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <div className="mx-auto mb-2 flex size-12 items-center justify-center rounded-full bg-error-50 text-error-600 sm:mx-0">
-            <AlertTriangle className="size-6" />
-          </div>
+          <DialogIcon icon={AlertTriangle} tone="error" />
           <AlertDialogTitle>Eliminar {entity}</AlertDialogTitle>
           <AlertDialogDescription>Estás a punto de eliminar &quot;{name}&quot;.</AlertDialogDescription>
         </AlertDialogHeader>

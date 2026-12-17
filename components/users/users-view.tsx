@@ -93,6 +93,13 @@ function RowActions({ user, onView, onToggle, align = "end" }: RowActionsProps) 
 
   return (
     <span className={cn("flex gap-1", align === "center" ? "justify-center" : "justify-end")}>
+      <ActionButton
+        label="Ver detalle"
+        ariaLabel={`Ver el detalle de ${name}`}
+        icon={Eye}
+        tone="primary"
+        onClick={() => onView(user)}
+      />
       {/* An account pending activation is activated only by its owner, with the emailed code. */}
       {user.role !== UserRole.SUPERADMIN &&
         !user.isPendingActivation &&
@@ -115,13 +122,6 @@ function RowActions({ user, onView, onToggle, align = "end" }: RowActionsProps) 
             onClick={() => onToggle(user)}
           />
         ))}
-      <ActionButton
-        label="Ver detalle"
-        ariaLabel={`Ver el detalle de ${name}`}
-        icon={Eye}
-        tone="primary"
-        onClick={() => onView(user)}
-      />
     </span>
   );
 }

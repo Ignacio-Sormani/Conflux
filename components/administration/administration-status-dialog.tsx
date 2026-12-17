@@ -11,6 +11,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { DialogIcon } from "@/components/work-screen/dialog-icon";
 
 export interface AdministrationStatusTarget {
   id: string;
@@ -36,13 +37,9 @@ export function AdministrationStatusDialog({ administration, isPending, onConfir
           <>
             <AlertDialogHeader>
               {deactivating ? (
-                <div className="mx-auto mb-2 flex size-12 items-center justify-center rounded-full bg-error-50 text-error-600 sm:mx-0">
-                  <AlertTriangle className="size-6" />
-                </div>
+                <DialogIcon icon={AlertTriangle} tone="error" />
               ) : (
-                <div className="mx-auto mb-2 flex size-12 items-center justify-center rounded-full bg-success-50 text-success-600 sm:mx-0">
-                  <CircleCheck className="size-6" />
-                </div>
+                <DialogIcon icon={CircleCheck} tone="success" />
               )}
               <AlertDialogTitle>{deactivating ? "Desactivar administración" : "Activar administración"}</AlertDialogTitle>
               <AlertDialogDescription asChild>

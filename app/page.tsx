@@ -5,14 +5,14 @@ import { todayDayKey } from "@/lib/date-format";
 import { PLANS } from "@/lib/plans";
 import { getPublicAccount } from "@/lib/public-account";
 import { PUBLIC_LINKS, SPACE_DETAIL_HREF } from "@/lib/routes";
-import { catalogCities, sortSpaces } from "@/lib/space-search";
+import { catalogCities, EMPTY_FILTERS, filterSpaces, sortSpaces } from "@/lib/space-search";
 
 export default async function LandingPage() {
   const [account, spaces] = await Promise.all([getPublicAccount(), getPublishedSpaces()]);
 
   return (
     <HomeView
-      featuredSpaces={sortSpaces(spaces, "recommended").slice(0, 3)}
+      featuredSpaces={sortSpaces(filterSpaces(spaces, EMPTY_FILTERS), "recommended").slice(0, 3)}
       cities={catalogCities(spaces)}
       plans={Object.values(PLANS)}
       minDate={todayDayKey()}

@@ -10,6 +10,7 @@ import { ListEmptyState } from "@/components/list-empty-state";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ActionButton } from "@/components/work-screen/action-button";
+import { FULL_HEIGHT_PAGE } from "@/components/work-screen/full-height";
 import { formatArs } from "@/lib/currency";
 import type { BookingListItem } from "@/lib/data/bookings";
 import { formatDayMonth, formatSlotDateTime } from "@/lib/date-format";
@@ -17,6 +18,8 @@ import { BookingStatus } from "@/lib/enums";
 import { cn } from "@/lib/utils";
 
 const ALL = "all";
+// The same filter bar as the other lists, with the only filter in its fixed column.
+const FILTER_BAR = "grid gap-2 border-b border-neutral-100 p-4 sm:grid-cols-[minmax(0,13rem)]";
 
 function RowActions({
   booking,
@@ -30,9 +33,6 @@ function RowActions({
   const router = useRouter();
   return (
     <span className={cn("flex gap-1", align === "center" ? "justify-center" : "justify-end")}>
-      {booking.canCancel && (
-        <ActionButton label="Cancelar" ariaLabel={`Cancelar la reserva en ${booking.spaceName}`} icon={XCircle} tone="error" onClick={onCancel} />
-      )}
       {booking.canPay && (
         <ActionButton
           label="Pagar"
@@ -67,6 +67,9 @@ function RowActions({
         tone="primary"
         onClick={() => router.push(`/client/bookings/${booking.id}`)}
       />
+      {booking.canCancel && (
+        <ActionButton label="Cancelar" ariaLabel={`Cancelar la reserva en ${booking.spaceName}`} icon={XCircle} tone="error" onClick={onCancel} />
+      )}
     </span>
   );
 }
@@ -103,44 +106,47 @@ export function BookingsView({ bookings, status }: BookingsViewProps) {
   );
 
   const statusFilter = (
-    <label className="flex items-center gap-2 text-sm text-neutral-600">
-      Estado:
-      <Select value={status ?? ALL} onValueChange={filter}>
-        <SelectTrigger aria-label="Filtrar por estado" className="h-12 w-52 rounded-lg md:h-10">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={ALL} className="min-h-10">Todos</SelectItem>
-          {Object.values(BookingStatus).map((option) => (
-            <SelectItem key={option} value={option} className="min-h-10">
-              {BOOKING_STATUS_LABELS[option]}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </label>
+    <Select value={status ?? ALL} onValueChange={filter}>
+      <SelectTrigger aria-label="Filtrar por estado" className="h-12 rounded-lg md:h-10">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={ALL} className="min-h-10">
+          Todos los estados
+        </SelectItem>
+        {Object.values(BookingStatus).map((option) => (
+          <SelectItem key={option} value={option} className="min-h-10">
+            {BOOKING_STATUS_LABELS[option]}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 
   if (bookings.length === 0 && !status) {
     return (
       <div className="flex flex-col gap-5">
         {header}
-        {statusFilter}
-        <ListEmptyState
-          icon={CalendarCheck}
-          title="No hay reservas registradas."
-          action={{ label: "Explorar espacios", icon: Search, href: "/explore" }}
-        />
+        <section className="overflow-hidden rounded-2xl bg-white ring-1 ring-neutral-200">
+          <div className={FILTER_BAR}>{statusFilter}</div>
+          <div className="p-4">
+            <ListEmptyState
+              icon={CalendarCheck}
+              title="No hay reservas registradas."
+              action={{ label: "Explorar espacios", icon: Search, href: "/explore" }}
+            />
+          </div>
+        </section>
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-[calc(100dvh-6rem)] flex-col gap-5 md:min-h-[calc(100dvh-2.5rem)] lg:min-h-[calc(100dvh-4rem)]">
+    <div className={FULL_HEIGHT_PAGE}>
       {header}
 
       <section className="flex flex-1 flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-neutral-200">
-        <div className="border-b border-neutral-100 p-4">{statusFilter}</div>
+        <div className={FILTER_BAR}>{statusFilter}</div>
 
         <div className={cn("flex-1 transition-opacity", isFiltering && "opacity-60")}>
           <table className="hidden w-full table-fixed text-sm lg:table">

@@ -1,6 +1,5 @@
-import { BADGE } from "@/components/work-screen/badge-styles";
+import { Badge } from "@/components/ui/badge";
 import { InvitationStatus } from "@/lib/enums";
-import { cn } from "@/lib/utils";
 
 export const INVITATION_STATUS_LABELS: Record<InvitationStatus, string> = {
   [InvitationStatus.NOT_SENT]: "Sin enviar",
@@ -11,21 +10,21 @@ export const INVITATION_STATUS_LABELS: Record<InvitationStatus, string> = {
   [InvitationStatus.VOIDED]: "Anulada",
 };
 
-const STYLES: Record<InvitationStatus, string> = {
-  [InvitationStatus.NOT_SENT]: "bg-neutral-100 text-neutral-700 ring-neutral-200",
-  [InvitationStatus.PENDING]: "bg-warning-50 text-warning-700 ring-warning-200",
-  [InvitationStatus.CONFIRMED]: "bg-primary-50 text-primary-700 ring-primary-200",
-  [InvitationStatus.DECLINED]: "bg-error-50 text-error-700 ring-error-200",
-  [InvitationStatus.CHECKED_IN]: "bg-success-50 text-success-700 ring-success-200",
-  [InvitationStatus.VOIDED]: "bg-neutral-100 text-neutral-500 ring-neutral-200",
+const VARIANTS: Record<InvitationStatus, "confirmed" | "pending" | "rejected" | "draft" | "completed" | "cancelled"> = {
+  [InvitationStatus.CONFIRMED]: "confirmed",
+  [InvitationStatus.PENDING]: "pending",
+  [InvitationStatus.DECLINED]: "rejected",
+  [InvitationStatus.NOT_SENT]: "draft",
+  [InvitationStatus.CHECKED_IN]: "completed",
+  [InvitationStatus.VOIDED]: "cancelled",
 };
 
 // "(cliente)" marks a response the client loaded.
 export function InvitationStatusBadge({ status, byClient = false }: { status: InvitationStatus; byClient?: boolean }) {
   return (
-    <span className={cn(BADGE, "ring-1", STYLES[status])}>
+    <Badge variant={VARIANTS[status]} size="md" className="whitespace-nowrap">
       {INVITATION_STATUS_LABELS[status]}
       {byClient && " (cliente)"}
-    </span>
+    </Badge>
   );
 }

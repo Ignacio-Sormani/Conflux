@@ -9,6 +9,7 @@ import { AdministrationStatusDialog } from "@/components/administration/administ
 import { AdministratorsCard } from "@/components/administration/administrators-card";
 import { PaymentAccountCard } from "@/components/administration/payment-account-card";
 import { Button } from "@/components/ui/button";
+import { FULL_HEIGHT_PAGE } from "@/components/work-screen/full-height";
 import { StatusBadge } from "@/components/work-screen/status-badge";
 import { activateAdministration, deactivateAdministration } from "@/lib/actions/administrations";
 import { ACTIVATION_REQUIREMENTS } from "@/lib/administration-activation";
@@ -35,7 +36,7 @@ export function AdministrationDetailView({ administration }: { administration: A
   }
 
   return (
-    <div className="space-y-5 md:space-y-6">
+    <div className={`${FULL_HEIGHT_PAGE} md:gap-6`}>
       <Link
         href="/superadmin/administrations"
         className="inline-flex min-h-12 items-center gap-1.5 text-sm font-medium text-neutral-600 hover:text-primary-600 md:min-h-8"

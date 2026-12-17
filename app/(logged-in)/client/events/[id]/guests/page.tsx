@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { z as zod } from "zod";
 import { EventDetailHeader } from "@/components/events/event-detail-header";
+import { FULL_HEIGHT_PAGE } from "@/components/work-screen/full-height";
 import { GuestsView } from "@/components/events/guests-view";
 import { ResultToast } from "@/components/work-screen/result-toast";
 import { getEventHeader } from "@/lib/data/events";
@@ -33,7 +34,7 @@ export default async function EventGuestsPage({
   if (!event || !list) notFound();
 
   return (
-    <div className="space-y-5">
+    <div className={`mx-auto w-full max-w-6xl ${FULL_HEIGHT_PAGE}`}>
       <ResultToast message={saved ? SAVED_MESSAGES[saved] : undefined} />
       <EventDetailHeader event={event} activeTab="guests" />
       <GuestsView eventId={id} list={list} filter={status} text={text} />

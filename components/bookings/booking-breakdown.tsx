@@ -1,52 +1,43 @@
 import { formatArs, withoutNationalTaxes } from "@/lib/currency";
 import type { BookingBreakdown as BreakdownData } from "@/lib/pricing/booking-pricing";
+import { cn } from "@/lib/utils";
 
 interface BookingBreakdownProps {
   breakdown: BreakdownData | null;
-  // "Total" (P-003), "TOTAL A PAGAR" (P-004) or "TOTAL" (P-005).
   totalLabel: string;
+  className?: string;
 }
 
 // The breakdown of a booking: the final price of the space and of the services,
 // the total, the service charge it includes and the price without national taxes.
-export function BookingBreakdown({ breakdown, totalLabel }: BookingBreakdownProps) {
+export function BookingBreakdown({ breakdown, totalLabel, className }: BookingBreakdownProps) {
   const amount = (value: number | undefined) => (value === undefined ? "—" : formatArs(value));
+  const rows = [
+    { label: "Precio del espacio", value: breakdown?.spacePrice },
+    { label: "Servicios opcionales", value: breakdown?.servicesPrice },
+  ];
 
   return (
-    <div className="text-sm">
-      <table className="w-full">
-        <thead className="border-b border-neutral-200 text-left text-xs text-neutral-500">
-          <tr>
-            <th className="pb-2 font-medium">Concepto</th>
-            <th className="pb-2 text-right font-medium">Monto</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-neutral-100">
-          <tr>
-            <td className="py-2.5 text-neutral-700">Precio del espacio</td>
-            <td className="py-2.5 text-right text-neutral-900 tabular-nums">{amount(breakdown?.spacePrice)}</td>
-          </tr>
-          <tr>
-            <td className="py-2.5 text-neutral-700">Servicios</td>
-            <td className="py-2.5 text-right text-neutral-900 tabular-nums">{amount(breakdown?.servicesPrice)}</td>
-          </tr>
-          <tr className="bg-gradient-to-r from-primary-50 to-secondary-50">
-            <td className="px-2 py-3 font-heading font-bold text-neutral-900">{totalLabel}</td>
-            <td className="px-2 py-3 text-right font-heading text-lg font-bold text-neutral-900 tabular-nums">
-              {amount(breakdown?.totalAmount)}
-            </td>
-          </tr>
-        </tbody>
-      </table>
+    <div className={cn("text-sm", className)}>
+      <dl className="divide-y divide-neutral-100">
+        {rows.map((row) => (
+          <div key={row.label} className="flex items-start justify-between gap-4 py-2.5">
+            <dt className="text-neutral-600">{row.label}</dt>
+            <dd className="shrink-0 text-right text-neutral-900 tabular-nums">{amount(row.value)}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="mt-1 flex items-baseline justify-between gap-4 rounded-xl bg-gradient-to-r from-primary-50 to-secondary-50 px-3 py-3">
+        <span className="font-heading font-bold text-neutral-900">{totalLabel}</span>
+        <span className="font-heading text-xl font-bold text-neutral-900 tabular-nums">{amount(breakdown?.totalAmount)}</span>
+      </div>
       <p className="mt-2 text-xs text-neutral-500">
-        Incluye un cargo por servicio de <span className="tabular-nums">{amount(breakdown?.commission)}</span>: el
-        pago seguro, la política de cancelación y el soporte.
+        Incluye un cargo por servicio de <span className="tabular-nums">{amount(breakdown?.commission)}</span>: el pago
+        seguro, la política de cancelación y el soporte.
       </p>
-      <p className="mt-1 text-xs text-neutral-500">
+      <p className="mt-1 text-right text-xs text-neutral-500">
         Precio sin impuestos nacionales:{" "}
-        <span className="tabular-nums">
-          {breakdown ? formatArs(withoutNationalTaxes(breakdown.totalAmount)) : "—"}
-        </span>
+        <span className="tabular-nums">{breakdown ? formatArs(withoutNationalTaxes(breakdown.totalAmount)) : "—"}</span>
       </p>
     </div>
   );

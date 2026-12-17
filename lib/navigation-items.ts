@@ -22,6 +22,8 @@ export interface NavItem {
   title: string;
   href: string;
   icon: LucideIcon;
+  // Other paths that belong to this item.
+  alsoActiveOn?: string[];
 }
 
 export interface NavMenu {
@@ -40,7 +42,14 @@ const MENUS: Record<UserRole, NavMenu> = {
     main: [
       { key: "explore", title: "Explorar", icon: Search, href: "/explore" },
       { key: "favorites", title: "Favoritos", icon: Heart, href: "/client/favorites" },
-      { key: "bookings", title: "Mis Reservas", icon: CalendarCheck, href: "/client/bookings" },
+      {
+        key: "bookings",
+        title: "Mis Reservas",
+        icon: CalendarCheck,
+        href: "/client/bookings",
+        // Booking a space belongs to Mis Reservas, as in its mockup.
+        alsoActiveOn: ["/client/book"],
+      },
       { key: "events", title: "Mis Eventos", icon: CalendarDays, href: "/client/events" },
     ],
     secondary: [
