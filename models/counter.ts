@@ -1,6 +1,6 @@
 import mongoose, { Schema, model, type Model } from "mongoose";
 
-// Technical collection outside the domain (docs/deviations.md): it hands out
+// Technical collection outside the domain: it hands out
 // correlative numbers atomically, so two records created at the same time
 // never get the same number.
 export interface ICounterSchema {

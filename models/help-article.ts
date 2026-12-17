@@ -22,7 +22,8 @@ const HelpArticleSchema = new Schema<IHelpArticleSchema>(
 );
 
 HelpArticleSchema.index({ isPublished: 1 });
-HelpArticleSchema.index({ title: "text", content: "text" });
+// Spanish stemming, so "pagar" also finds "pago" and "pagos".
+HelpArticleSchema.index({ title: "text", content: "text" }, { default_language: "spanish" });
 HelpArticleSchema.index({ deletedAt: 1 });
 
 applySoftDelete(HelpArticleSchema);

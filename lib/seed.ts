@@ -9,6 +9,7 @@ import {
   Communication,
   Event,
   Guest,
+  HelpArticle,
   MessageTemplate,
   Notification,
   Pack,
@@ -410,6 +411,72 @@ async function seed() {
         sentAt: new Date(Date.now() - 60 * 60 * 1000),
       });
     }
+
+    // Plain text: a blank line starts a new paragraph. Two drafts are not published yet.
+    await HelpArticle.create([
+      {
+        title: "Cómo pagar una reserva pendiente",
+        content:
+          "Una reserva queda pendiente de pago hasta que la pagás. Para pagarla, entrá a Mis Reservas y seleccioná \"Pagar\" en la fila de la reserva. Vas a ver el resumen con el total y, al confirmar, la pasarela de pago.\n\nTenés 24 horas desde que creaste la reserva para pagarla, o hasta 24 horas antes del inicio del evento si eso ocurre antes. Si no la pagás a tiempo, la reserva se cancela y el horario vuelve a estar disponible.\n\nCuando el pago se acredita, la reserva pasa a confirmada y te llega el comprobante por correo.",
+        isPublished: true,
+      },
+      {
+        title: "Cómo cancelar una reserva",
+        content:
+          "Desde Mis Reservas seleccioná \"Cancelar\" en la fila de la reserva.\n\nUna reserva pendiente de pago se puede cancelar en cualquier momento, sin costo.\n\nUna reserva confirmada se cancela con el botón de arrepentimiento: tenés 10 días corridos desde el pago, siempre antes de la fecha del evento. Si el plazo vence un sábado o un domingo, se extiende hasta el lunes. El reintegro del total lo gestiona el equipo de Conflux.",
+        isPublished: true,
+      },
+      {
+        title: "Qué hacer si venció el plazo de arrepentimiento",
+        content:
+          "Pasados los 10 días desde el pago, la reserva ya no se cancela desde Mis Reservas. Al intentarlo, podés solicitar la cancelación al equipo de Conflux.\n\nEl equipo revisa el pedido y lo acuerda con la administración del espacio. Si se acepta, la reserva se cancela y te avisamos por notificación.",
+        isPublished: true,
+      },
+      {
+        title: "Cómo calificar un espacio",
+        content:
+          "Cuando pasa la fecha de tu reserva, la reserva queda completada y podés calificar el espacio desde Mis Reservas con \"Calificar\".\n\nElegís un puntaje de 1 a 5 y, si querés, dejás un comentario. Cada reserva se califica una sola vez, y la calificación aparece en el detalle público del espacio.",
+        isPublished: true,
+      },
+      {
+        title: "Qué incluye cada plan",
+        content:
+          "Sin plan podés buscar espacios, reservarlos y pagarlos.\n\nEl plan Premium suma la gestión de eventos: la lista de invitados, las invitaciones, los recordatorios y las novedades por correo, con hasta 5 eventos activos a la vez.\n\nEl plan Profesional suma la acreditación de los invitados con su código, con hasta 25 eventos activos a la vez.",
+        isPublished: true,
+      },
+      {
+        title: "Cómo enviar las invitaciones",
+        content:
+          "Las invitaciones se envían por correo cuando el evento está confirmado. Entrá al evento, abrí la pestaña Invitados y seleccioná \"Enviar invitaciones\".\n\nCada invitado recibe el enlace a la página del evento y su código, con el que confirma o declina su asistencia. Los invitados sin correo no reciben el envío: podés registrar su respuesta a mano.\n\nA cada invitado se le puede enviar una invitación o un recordatorio una vez cada 7 días.",
+        isPublished: true,
+      },
+      {
+        title: "Cómo funciona la acreditación",
+        content:
+          "La acreditación está incluida en el plan Profesional. Se habilita 24 horas antes del inicio del evento confirmado.\n\nEn la entrada, ingresá el código del invitado o buscalo por su nombre. Cada invitado confirmado se acredita una sola vez.\n\nDesde que se habilita la acreditación, la lista de invitados queda cerrada: no se suman ni se quitan invitados y no se registran respuestas.",
+        isPublished: true,
+      },
+      {
+        title: "Cómo elegir qué notificaciones te llegan por correo",
+        content:
+          "Todas las notificaciones aparecen en la plataforma. Para recibirlas también por correo, activá la opción en Mi Perfil.\n\nEl comprobante de pago de una reserva te llega siempre por correo, porque es la constancia de la contratación.",
+        isPublished: true,
+      },
+      {
+        title: "Cómo vincular una reserva a un evento",
+        content:
+          "Una reserva confirmada se puede vincular a un evento creado. Desde Mis Reservas, seleccioná \"Vincular evento\" y elegí el evento.\n\nAl vincularla, la fecha, el horario y el lugar del evento pasan a ser los del espacio y el horario reservados.",
+        isPublished: false,
+      },
+      {
+        title: "Cómo hablar con una persona del equipo",
+        content:
+          "Desde una consulta con el asistente podés pedir la atención de una persona del equipo de Conflux.\n\nEl equipo atiende de lunes a viernes de 9 a 17 h y te responde en la misma consulta.",
+        isPublished: false,
+      },
+    ]);
+
+    console.log("Help articles created");
 
     console.log("Database seeding completed.");
     process.exit(0);

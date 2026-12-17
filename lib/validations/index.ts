@@ -7,3 +7,4 @@ export * from "./bookings";
 export * from "./events";
 export * from "./guests";
 export * from "./mailings";
+export * from "./help-articles";

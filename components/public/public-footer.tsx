@@ -14,7 +14,7 @@ export function PublicFooter({ links }: PublicFooterProps) {
       links: [
         { label: "Planes", href: links.plans },
         { label: "Publicá tu espacio gratis", href: links.owners },
-        { label: "Centro de ayuda", href: "#" },
+        { label: "Centro de ayuda", href: "/help" },
       ],
     },
     {
