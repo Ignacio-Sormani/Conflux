@@ -1,5 +1,5 @@
-import mongoose, { Schema, model, Types, type Model } from "mongoose";
-import { InvitationStatus } from "@/lib/enums";
+import mongoose, { Schema, model, Types, type HydratedDocument, type Model } from "mongoose";
+import { GuestResponse, InvitationStatus } from "@/lib/enums";
 import { applyPublisher, type IPublisherMethods } from "@/lib/notifications/publisher";
 import { applySoftDelete } from "@/lib/soft-delete";
 import { EMAIL_MATCH } from "@/lib/email-match";
@@ -23,9 +23,22 @@ export interface IGuestSchema {
   updatedAt: Date;
 }
 
-type GuestModel = Model<IGuestSchema, object, IPublisherMethods>;
+export interface IGuestMethods extends IPublisherMethods {
+  receivedInvitation(): boolean;
+  requiresVoidingNotice(): boolean;
+  voidInvitation(): void;
+  acceptsClientResponse(): boolean;
+  registerResponse(response: GuestResponse, byClient: boolean): void;
+  isConfirmed(): boolean;
+  canBeCheckedIn(): boolean;
+  checkIn(entryTime: Date): void;
+}
 
-const GuestSchema = new Schema<IGuestSchema, GuestModel, IPublisherMethods>(
+type GuestModel = Model<IGuestSchema, object, IGuestMethods>;
+
+export type GuestDocument = HydratedDocument<IGuestSchema, IGuestMethods>;
+
+const GuestSchema = new Schema<IGuestSchema, GuestModel, IGuestMethods>(
   {
     event: { type: Schema.Types.ObjectId, ref: "Event", required: true },
     firstname: { type: String, required: true },
@@ -51,6 +64,43 @@ const GuestSchema = new Schema<IGuestSchema, GuestModel, IPublisherMethods>(
   },
   { timestamps: true }
 );
+
+GuestSchema.methods.receivedInvitation = function () {
+  return this.lastSentAt !== undefined;
+};
+// Only a guest who confirmed from the event page, and has an email, is told.
+GuestSchema.methods.requiresVoidingNotice = function () {
+  return this.status === InvitationStatus.CONFIRMED && !this.responseByClient && Boolean(this.email);
+};
+// The code stays stored, but a voided invitation no longer accepts it.
+GuestSchema.methods.voidInvitation = function () {
+  this.status = InvitationStatus.VOIDED;
+};
+// The client never changes a response the guest gave.
+GuestSchema.methods.acceptsClientResponse = function () {
+  return (
+    this.responseByClient ||
+    this.status === InvitationStatus.NOT_SENT ||
+    this.status === InvitationStatus.PENDING
+  );
+};
+// The last response registered is the one that counts.
+GuestSchema.methods.registerResponse = function (response: GuestResponse, byClient: boolean) {
+  this.status = response === GuestResponse.CONFIRM ? InvitationStatus.CONFIRMED : InvitationStatus.DECLINED;
+  this.responseByClient = byClient;
+  this.respondedAt = new Date();
+};
+GuestSchema.methods.isConfirmed = function () {
+  return this.status === InvitationStatus.CONFIRMED;
+};
+// A removed guest's code is no longer valid, and each code checks in once.
+GuestSchema.methods.canBeCheckedIn = function () {
+  return this.status !== InvitationStatus.VOIDED && this.status !== InvitationStatus.CHECKED_IN;
+};
+GuestSchema.methods.checkIn = function (entryTime: Date) {
+  this.status = InvitationStatus.CHECKED_IN;
+  this.checkedInAt = entryTime;
+};
 
 GuestSchema.index(
   { event: 1, code: 1 },

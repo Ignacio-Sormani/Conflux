@@ -51,6 +51,11 @@ export function formatDay(iso: string): string {
   return capitalize(dayFormatter.format(new Date(iso)));
 }
 
+// "sábado 26 de diciembre a las 21:00": the date of an event inside a message to its guests.
+export function formatEventDate(iso: string): string {
+  return `${dayFormatter.format(new Date(iso)).replace(",", "")} a las ${formatTime(iso)}`;
+}
+
 export function formatShortDay(iso: string): string {
   return shortDayFormatter.format(new Date(iso));
 }

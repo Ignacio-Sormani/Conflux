@@ -53,6 +53,11 @@ export enum InvitationStatus {
   VOIDED = "VOIDED",
 }
 
+export enum GuestResponse {
+  CONFIRM = "CONFIRM",
+  DECLINE = "DECLINE",
+}
+
 export enum CommunicationType {
   INVITATION = "INVITATION",
   REMINDER = "REMINDER",

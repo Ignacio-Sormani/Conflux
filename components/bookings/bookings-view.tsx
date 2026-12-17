@@ -43,14 +43,12 @@ function RowActions({
         />
       )}
       {booking.canLinkEvent && (
-        //! Open the event linking when events exist
         <ActionButton
           label="Vincular evento"
           ariaLabel={`Vincular un evento a la reserva en ${booking.spaceName}`}
           icon={CalendarPlus}
           tone="secondary"
-          disabled
-          onClick={() => {}}
+          onClick={() => router.push(`/client/bookings/${booking.id}/link-event`)}
         />
       )}
       {booking.canRate && (
@@ -128,14 +126,11 @@ export function BookingsView({ bookings, status }: BookingsViewProps) {
       <div className="flex flex-col gap-5">
         {header}
         {statusFilter}
-        <ListEmptyState icon={CalendarCheck} title="No hay reservas registradas.">
-          <Button asChild variant="outline" size="sm" className="mt-3">
-            <Link href="/explore">
-              <Search className="size-4" />
-              Explorar espacios
-            </Link>
-          </Button>
-        </ListEmptyState>
+        <ListEmptyState
+          icon={CalendarCheck}
+          title="No hay reservas registradas."
+          action={{ label: "Explorar espacios", icon: Search, href: "/explore" }}
+        />
       </div>
     );
   }

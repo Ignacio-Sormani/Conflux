@@ -1,4 +1,5 @@
 import React from "react";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,10 +11,12 @@ interface ListEmptyStateProps {
   description?: string;
   onClearFilters?: () => void;
   clearLabel?: string;
+  // A link (href) or a button (onClick); a link also works from a Server Component.
   action?: {
     label: string;
     icon?: LucideIcon;
-    onClick: () => void;
+    onClick?: () => void;
+    href?: string;
   };
   className?: string;
   children?: React.ReactNode;
@@ -46,16 +49,25 @@ export function ListEmptyState({
         </p>
       )}
       {action ? (
-        <Button
-          variant="gradient"
-          size="xs"
-          className="mt-3 gap-1.5 rounded-lg"
-          onClick={action.onClick}
-        >
-          {action.icon &&
-            React.createElement(action.icon, { className: "h-3 w-3" })}
-          {action.label}
-        </Button>
+        action.href ? (
+          <Button asChild variant="gradient" size="xs" className="mt-3 gap-1.5 rounded-lg">
+            <Link href={action.href}>
+              {action.icon && React.createElement(action.icon, { className: "h-3 w-3" })}
+              {action.label}
+            </Link>
+          </Button>
+        ) : (
+          <Button
+            variant="gradient"
+            size="xs"
+            className="mt-3 gap-1.5 rounded-lg"
+            onClick={action.onClick}
+          >
+            {action.icon &&
+              React.createElement(action.icon, { className: "h-3 w-3" })}
+            {action.label}
+          </Button>
+        )
       ) : (
         onClearFilters && (
           <Button

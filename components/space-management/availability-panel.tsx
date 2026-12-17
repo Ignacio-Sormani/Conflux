@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { ArrowRight, CalendarClock, CalendarPlus, Plus, Trash2 } from "lucide-react";
 import { FieldError } from "@/components/auth/field-error";
 import { DeleteDialog } from "@/components/space-management/delete-dialog";
-import { FormField, fieldProps } from "@/components/space-management/form-field";
+import { FormField, fieldProps, TimeSelect } from "@/components/space-management/form-field";
 import { FormActions, InlineFormCard } from "@/components/space-management/inline-form-card";
 import {
   PANEL_LIST,
@@ -21,48 +21,17 @@ import { Price } from "@/components/space-management/price";
 import { SlotStatusBadge } from "@/components/space-management/space-badges";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ActionButton } from "@/components/work-screen/action-button";
 import { checkSlotStatus, createSlot, deleteSlot } from "@/lib/actions/spaces";
 import type { SlotItem } from "@/lib/data/spaces";
 import { formatSlotDateTime } from "@/lib/date-format";
 import { SlotStatus } from "@/lib/enums";
 import { formErrors, slotSchema } from "@/lib/validations";
-import { cn } from "@/lib/utils";
 
 const SLOT_NOT_AVAILABLE = "Los slots en estado bloqueado o reservado no pueden eliminarse.";
 
-// Every half hour of the day: "00:00", "00:30" … "23:30".
-const TIMES = Array.from({ length: 48 }, (_, index) => {
-  const hours = String(Math.floor(index / 2)).padStart(2, "0");
-  return `${hours}:${index % 2 === 0 ? "00" : "30"}`;
-});
-
 function slotName(slot: SlotItem) {
   return `${formatSlotDateTime(slot.startsAt)} - ${formatSlotDateTime(slot.endsAt)}`;
-}
-
-function TimeSelect({ field, label, error, defaultValue }: { field: string; label: string; error?: string; defaultValue?: string }) {
-  return (
-    <FormField id={field} label={label} required error={error}>
-      <Select name={field} defaultValue={defaultValue || undefined}>
-        <SelectTrigger
-          id={field}
-          aria-invalid={error ? true : undefined}
-          className={cn("h-12 rounded-lg", error && "border-error-500")}
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {TIMES.map((time) => (
-            <SelectItem key={time} value={time} className="min-h-10 tabular-nums">
-              {time}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </FormField>
-  );
 }
 
 function AddSlotForm({ spaceId, onClose }: { spaceId: string; onClose: () => void }) {

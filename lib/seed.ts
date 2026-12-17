@@ -6,16 +6,33 @@ import {
   AvailabilitySlot,
   Booking,
   BookingItem,
+  Communication,
+  Event,
+  Guest,
   MessageTemplate,
   Notification,
   Pack,
   Payment,
   Service,
   Space,
+  Subscription,
 } from "@/models";
+import { usdToArs } from "@/lib/currency";
+import { PLANS } from "@/lib/plans";
 import { calculateBookingTotal } from "@/lib/pricing/booking-pricing";
 import { Pack as PricedPack, Service as PricedService } from "@/lib/pricing/service-component";
-import { BookingStatus, CommunicationType, NotificationType, SlotStatus, SpaceCategory, UserRole } from "./enums";
+import {
+  BookingStatus,
+  CommunicationType,
+  EventStatus,
+  InvitationStatus,
+  NotificationType,
+  SlotStatus,
+  SpaceCategory,
+  SubscriptionPlan,
+  SubscriptionStatus,
+  UserRole,
+} from "./enums";
 import bcrypt from "bcryptjs";
 
 async function seed() {
@@ -115,6 +132,53 @@ async function seed() {
     });
 
     console.log("Users created");
+
+    const premiumClient = await User.create({
+      firstname: "Pablo",
+      lastname: "Premium",
+      email: "pablo@example.com",
+      password,
+      role: UserRole.CLIENT,
+      isActive: true,
+      activatedAt,
+    });
+
+    const professionalClient = await User.create({
+      firstname: "Laura",
+      lastname: "Profesional",
+      email: "laura@example.com",
+      password,
+      role: UserRole.CLIENT,
+      isActive: true,
+      activatedAt,
+    });
+
+    const subscriptionStart = new Date();
+    const subscriptionEnd = new Date(subscriptionStart);
+    subscriptionEnd.setMonth(subscriptionEnd.getMonth() + 1);
+
+    const subscribers = [
+      { client: premiumClient, plan: SubscriptionPlan.PREMIUM, reference: "MP-SEEDSUB01" },
+      { client: professionalClient, plan: SubscriptionPlan.PROFESSIONAL, reference: "MP-SEEDSUB02" },
+    ];
+    for (const { client: subscriber, plan, reference } of subscribers) {
+      const subscription = await Subscription.create({
+        client: subscriber._id,
+        plan,
+        startDate: subscriptionStart,
+        endDate: subscriptionEnd,
+        status: SubscriptionStatus.ACTIVE,
+      });
+      await Payment.create({
+        subscription: subscription._id,
+        amount: usdToArs(PLANS[plan].monthlyPriceUsd),
+        paymentMethod: "Mercado Pago",
+        reference,
+        date: subscriptionStart,
+      });
+    }
+
+    console.log("Subscriptions created");
 
     const rosario = { city: "Rosario", province: "Santa Fe" };
     const [salonImperial, terrazaDelRio] = await Space.create([
@@ -218,6 +282,54 @@ async function seed() {
 
     console.log("Bookings created");
 
+    // The data of the black-box test of adding a guest: a confirmed event with a
+    // pending guest and a removed one, and another event of the same client.
+    // Its maximum capacity is already reached, to try the capacity dialog.
+    const wedding = await Event.create({
+      client: premiumClient._id,
+      name: "Casamiento de Lucía y Martín",
+      description: "Ceremonia y fiesta",
+      date: daysFromNow(10, 21),
+      maxCapacity: 2,
+      place: "Salón Imperial, Av. Pellegrini 1234, Rosario",
+      pageText: "¡Nos casamos! Confirmá tu asistencia.",
+      status: EventStatus.CONFIRMED,
+    });
+    const sentAt = daysAgo(5);
+    await Guest.create([
+      { event: wedding._id, firstname: "Rosa", lastname: "Díaz", email: "rosa.diaz@mail.com", description: "Tía de la novia, mesa 3", code: "K7M4QX", status: InvitationStatus.PENDING, lastSentAt: sentAt },
+      { event: wedding._id, firstname: "Hugo", lastname: "Ríos", email: "hugo.rios@mail.com", code: "P3W8ZD", status: InvitationStatus.VOIDED, lastSentAt: sentAt },
+      { event: wedding._id, firstname: "Marta", lastname: "Suárez", email: "marta.suarez@mail.com", description: "Familia del novio, mesa 2", code: "R9T2HN", status: InvitationStatus.CONFIRMED, respondedAt: daysAgo(3), lastSentAt: sentAt },
+      { event: wedding._id, firstname: "Pedro", lastname: "Núñez", description: "Amigo del novio", status: InvitationStatus.CONFIRMED, responseByClient: true, respondedAt: daysAgo(2) },
+      { event: wedding._id, firstname: "Laura", lastname: "Sánchez", email: "laura.sanchez@mail.com", description: "Compañera de trabajo", code: "B6C5YJ", status: InvitationStatus.DECLINED, respondedAt: daysAgo(4), lastSentAt: sentAt },
+      { event: wedding._id, firstname: "Diego", lastname: "Ferreyra", email: "diego.ferreyra@mail.com", status: InvitationStatus.NOT_SENT },
+    ]);
+
+    const birthday = await Event.create({
+      client: premiumClient._id,
+      name: "Cumpleaños de Sofi",
+      date: daysFromNow(30, 20),
+      maxCapacity: 40,
+      status: EventStatus.CREATED,
+    });
+    await Guest.create({ event: birthday._id, firstname: "Juan", lastname: "Sosa", email: "juan.sosa@mail.com", status: InvitationStatus.NOT_SENT });
+
+    // Starts within 24 hours: check-in is open and the guest list is closed.
+    const congress = await Event.create({
+      client: professionalClient._id,
+      name: "Congreso de Diseño",
+      date: new Date(Date.now() + 12 * 60 * 60 * 1000),
+      maxCapacity: 100,
+      place: "Auditorio Central, Mitre 830, Rosario",
+      status: EventStatus.CONFIRMED,
+    });
+    await Guest.create([
+      { event: congress._id, firstname: "Valeria", lastname: "Gómez", email: "valeria.gomez@mail.com", code: "H4N7KD", status: InvitationStatus.CONFIRMED, respondedAt: daysAgo(6), lastSentAt: daysAgo(8) },
+      { event: congress._id, firstname: "Martín", lastname: "Paz", email: "martin.paz@mail.com", code: "W2X9RT", status: InvitationStatus.PENDING, lastSentAt: daysAgo(8) },
+    ]);
+
+    console.log("Events created");
+
     // Until bookings, support and guests publish real changes, these show the
     // notifications page. The dates are set so the list has an order.
     const hoursAgo = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000);
@@ -283,6 +395,21 @@ async function seed() {
     ]);
 
     console.log("Message templates created");
+
+    // An update already sent today: another one is not available until tomorrow.
+    const updateTemplate = await MessageTemplate.findOne({ type: CommunicationType.UPDATE });
+    const [valeria] = await Guest.find({ event: congress._id, status: InvitationStatus.CONFIRMED });
+    if (updateTemplate && valeria) {
+      await Communication.create({
+        event: congress._id,
+        template: updateTemplate._id,
+        guests: [valeria._id],
+        type: CommunicationType.UPDATE,
+        subject: "Novedades de Congreso de Diseño",
+        message: "La acreditación abre una hora antes del inicio.",
+        sentAt: new Date(Date.now() - 60 * 60 * 1000),
+      });
+    }
 
     console.log("Database seeding completed.");
     process.exit(0);

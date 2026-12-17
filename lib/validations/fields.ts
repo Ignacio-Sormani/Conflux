@@ -82,6 +82,14 @@ export const dateTimeSchema = zod
   .min(1, { error: "La fecha es requerida" })
   .pipe(zod.coerce.date({ error: "Ingresá una fecha válida" }));
 
+export const DATE_FORMAT = /^\d{4}-\d{2}-\d{2}$/;
+export const TIME_FORMAT = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+// Dates and times are entered in Argentina, which is always UTC-3.
+export function argentinaDateTime(date: string, time: string) {
+  return new Date(`${date}T${time}:00-03:00`);
+}
+
 const PAGE_SIZE_DEFAULT = 20;
 const PAGE_SIZE_MAX = 100;
 

@@ -1,4 +1,5 @@
 import mongoose, { Schema, model, Types, type HydratedDocument, type Model } from "mongoose";
+import { DAY_MS } from "@/lib/argentina-time";
 import { EventStatus } from "@/lib/enums";
 import { applySoftDelete } from "@/lib/soft-delete";
 import { eventState, type EventState } from "@/lib/state/event-state";
@@ -28,6 +29,9 @@ export interface IEventMethods {
   finalize(): void;
   acceptsLinking(): boolean;
   acceptsMailings(): boolean;
+  acceptsConfirmation(confirmed: number): boolean;
+  availablePlaces(confirmed: number): number;
+  acceptsCheckIn(date: Date): boolean;
   changeState(state: EventState): void;
 }
 
@@ -73,6 +77,18 @@ EventSchema.methods.acceptsLinking = function () {
 };
 EventSchema.methods.acceptsMailings = function () {
   return eventState(this.status).acceptsMailings();
+};
+// Confirmed and checked-in guests take a place; adding guests above it is allowed.
+EventSchema.methods.acceptsConfirmation = function (confirmed: number) {
+  return confirmed < this.maxCapacity;
+};
+// Guests added above the capacity do not make it negative.
+EventSchema.methods.availablePlaces = function (confirmed: number) {
+  return Math.max(0, this.maxCapacity - confirmed);
+};
+// From 24 hours before the start, which also closes the guest list.
+EventSchema.methods.acceptsCheckIn = function (date: Date) {
+  return this.status === EventStatus.CONFIRMED && date.getTime() >= this.date.getTime() - DAY_MS;
 };
 EventSchema.methods.changeState = function (state: EventState) {
   this.status = state.status;

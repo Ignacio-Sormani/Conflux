@@ -5,6 +5,7 @@ import { applyCharge } from "@/lib/pricing/booking-pricing";
 import { connectToDB } from "@/lib/database";
 import { SlotStatus, SpaceCategory, UserRole } from "@/lib/enums";
 import { buildServiceTree } from "@/lib/pricing/service-component";
+import { accentInsensitive } from "@/lib/text-search";
 import { IMAGES_MAX } from "@/lib/validations";
 import {
   Administration,
@@ -123,17 +124,6 @@ export async function getAdministrationSpaces(): Promise<SpaceListItem[]> {
     .sort({ name: 1 })
     .lean<LeanSpace[]>();
   return spaces.map(toListItem);
-}
-
-// Each letter of the name matches with or without its accent.
-function accentInsensitive(text: string) {
-  const escaped = text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return escaped
-    .replace(/[aá]/gi, "[aá]")
-    .replace(/[eé]/gi, "[eé]")
-    .replace(/[ií]/gi, "[ií]")
-    .replace(/[oó]/gi, "[oó]")
-    .replace(/[uúü]/gi, "[uúü]");
 }
 
 export async function filterSpaces({ name, category, isActive }: SpaceFilters): Promise<SpaceListItem[]> {

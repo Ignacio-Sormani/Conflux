@@ -8,6 +8,7 @@ import { requireRole } from "@/lib/auth-guard";
 import { earliestBookableStart, releaseSlot, reserveSlot } from "@/lib/availability";
 import { connectToDB } from "@/lib/database";
 import { BookingStatus, SlotStatus, UserRole } from "@/lib/enums";
+import { cancelConfirmedEvent } from "@/lib/event-cancellation";
 import { getFormFields } from "@/lib/form-fields";
 import { subscribeNotifiers } from "@/lib/notifications/subscribers";
 import { calculateBookingTotal, type BookingBreakdown } from "@/lib/pricing/booking-pricing";
@@ -20,6 +21,7 @@ import {
   AvailabilitySlot,
   Booking,
   BookingItem,
+  Event,
   Pack,
   Payment,
   Rating,
@@ -204,7 +206,8 @@ export async function confirmPayment(bookingId: string): Promise<PaymentResult> 
 }
 
 export type CancellationCheck =
-  | { kind: "pending" | "confirmed"; spaceName: string; startsAt: string; totalAmount: number }
+  | { kind: "pending"; spaceName: string; startsAt: string; totalAmount: number }
+  | { kind: "confirmed"; spaceName: string; startsAt: string; totalAmount: number; confirmedEventName?: string }
   | { kind: "lapsed"; spaceName: string; paidAt: string; deadline: string }
   | { kind: "unavailable" };
 
@@ -222,8 +225,10 @@ export async function checkCancellation(bookingId: string): Promise<Cancellation
 
   if (status === BookingStatus.PENDING_PAYMENT) return { kind: "pending", ...common };
   if (status !== BookingStatus.CONFIRMED || !booking.confirmedAt) return { kind: "unavailable" };
-  if (booking.canBeCancelled()) return { kind: "confirmed", ...common };
-  //! Also say whether a linked confirmed event is cancelled with the booking, when events exist
+  if (booking.canBeCancelled()) {
+    const event = await Event.findOne({ booking: booking._id });
+    return { kind: "confirmed", ...common, confirmedEventName: event?.acceptsMailings() ? event.name : undefined };
+  }
   return {
     kind: "lapsed",
     spaceName: common.spaceName,
@@ -246,7 +251,14 @@ export async function cancelBooking(bookingId: string): Promise<ActionResponse> 
     booking.cancel();
     await booking.save();
     await releaseSlot(booking.slot._id.toString());
-    //! Unlink a created event or cancel a confirmed one, emailing its confirmed guests, when events exist
+
+    const event = await Event.findOne({ booking: booking._id });
+    if (event?.acceptsLinking()) {
+      event.booking = undefined;
+      await event.save();
+    } else if (event?.acceptsMailings()) {
+      await cancelConfirmedEvent(event);
+    }
 
     booking.depopulate("slot");
     subscribeNotifiers(booking);
@@ -257,6 +269,7 @@ export async function cancelBooking(bookingId: string): Promise<ActionResponse> 
   }
 
   revalidateBookings(bookingId);
+  revalidatePath("/client/events", "layout");
   return { success: true, message: "Reserva cancelada" };
 }
 

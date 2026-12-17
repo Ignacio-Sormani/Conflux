@@ -1,5 +1,12 @@
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+
+// Every half hour of the day: "00:00", "00:30" … "23:30".
+const TIMES = Array.from({ length: 48 }, (_, index) => {
+  const hours = String(Math.floor(index / 2)).padStart(2, "0");
+  return `${hours}:${index % 2 === 0 ? "00" : "30"}`;
+});
 
 interface FormFieldProps {
   id: string;
@@ -38,4 +45,27 @@ export function fieldProps(field: string, errors: Record<string, string>, defaul
     "aria-describedby": errors[field] ? `${field}-error` : undefined,
     variant: errors[field] ? ("error" as const) : undefined,
   };
+}
+
+export function TimeSelect({ field, label, error, defaultValue }: { field: string; label: string; error?: string; defaultValue?: string }) {
+  return (
+    <FormField id={field} label={label} required error={error}>
+      <Select name={field} defaultValue={defaultValue || undefined}>
+        <SelectTrigger
+          id={field}
+          aria-invalid={error ? true : undefined}
+          className={cn("h-12 rounded-lg", error && "border-error-500")}
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {TIMES.map((time) => (
+            <SelectItem key={time} value={time} className="min-h-10 tabular-nums">
+              {time}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </FormField>
+  );
 }

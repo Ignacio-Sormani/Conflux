@@ -2,23 +2,16 @@
 
 import { useCallback, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, CalendarClock, Layers, Receipt } from "lucide-react";
 import { BookingBreakdown } from "@/components/bookings/booking-breakdown";
 import { BookingStatusBadge } from "@/components/bookings/booking-status-badge";
 import { CancelBookingDialog } from "@/components/bookings/cancel-booking-dialog";
 import { Button } from "@/components/ui/button";
+import { InfoRow } from "@/components/work-screen/info-row";
+import { SectionCard } from "@/components/work-screen/section-card";
 import { formatArs } from "@/lib/currency";
 import type { BookingDetail } from "@/lib/data/bookings";
 import { formatNumericDate, formatTimeRange, formatWeekdayDate } from "@/lib/date-format";
-
-function Block({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="rounded-2xl bg-white p-5 ring-1 ring-neutral-200">
-      <h2 className="font-heading text-xs font-bold tracking-[0.14em] text-neutral-500 uppercase">{title}</h2>
-      <div className="mt-3 text-sm text-neutral-700">{children}</div>
-    </section>
-  );
-}
 
 // CU-002-005, prototype P-005: the booking with its stored amounts and the actions of its status.
 export function BookingDetailView({ booking }: { booking: BookingDetail }) {
@@ -26,7 +19,7 @@ export function BookingDetailView({ booking }: { booking: BookingDetail }) {
   const closeCancel = useCallback(() => setCancelling(null), []);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
+    <div className="mx-auto max-w-3xl space-y-5 md:space-y-6">
       <Link
         href="/client/bookings"
         className="inline-flex min-h-12 items-center gap-1.5 text-sm font-medium text-neutral-600 hover:text-primary-600 md:min-h-8"
@@ -36,21 +29,19 @@ export function BookingDetailView({ booking }: { booking: BookingDetail }) {
       </Link>
       <h1 className="font-heading text-2xl font-bold text-neutral-900 sm:text-3xl">Detalle de Reserva</h1>
 
-      <Block title="Espacio y slot">
-        <p>
-          <span className="text-neutral-500">Espacio: </span>
-          <span className="font-medium text-neutral-900">{booking.space.name}</span>
-        </p>
-        <p>
-          <span className="text-neutral-500">Slot: </span>
-          <span className="font-medium text-neutral-900 tabular-nums">
-            {formatWeekdayDate(booking.slot.startsAt)} | {formatTimeRange(booking.slot.startsAt, booking.slot.endsAt).replace(" a ", " - ")}
-          </span>
-        </p>
-      </Block>
+      <SectionCard icon={CalendarClock} title="Espacio y slot">
+        <dl className="divide-y divide-neutral-100">
+          <InfoRow label="Espacio">{booking.space.name}</InfoRow>
+          <InfoRow label="Slot">
+            <span className="tabular-nums">
+              {formatWeekdayDate(booking.slot.startsAt)} | {formatTimeRange(booking.slot.startsAt, booking.slot.endsAt).replace(" a ", " - ")}
+            </span>
+          </InfoRow>
+        </dl>
+      </SectionCard>
 
-      <Block title="Servicios contratados">
-        <table className="w-full">
+      <SectionCard icon={Layers} title="Servicios contratados">
+        <table className="w-full text-sm">
           <thead className="border-b border-neutral-200 text-left text-xs text-neutral-500">
             <tr>
               <th className="pb-2 font-medium">Servicio</th>
@@ -66,25 +57,19 @@ export function BookingDetailView({ booking }: { booking: BookingDetail }) {
             ))}
           </tbody>
         </table>
-      </Block>
+      </SectionCard>
 
-      <Block title="Resumen de pago">
+      <SectionCard icon={Receipt} title="Resumen de pago">
         <BookingBreakdown breakdown={booking.breakdown} totalLabel="TOTAL" />
         {booking.payment && (
-          <dl className="mt-4 space-y-1 border-t border-neutral-100 pt-3">
-            <div>
-              <dt className="inline text-neutral-500">Método de pago: </dt>
-              <dd className="inline font-medium text-neutral-900">{booking.payment.method}</dd>
-            </div>
-            <div>
-              <dt className="inline text-neutral-500">Comprobante: </dt>
-              <dd className="inline font-medium text-neutral-900">#{booking.payment.reference}</dd>
-            </div>
+          <dl className="mt-4 divide-y divide-neutral-100 border-t border-neutral-100 pt-2">
+            <InfoRow label="Método de pago">{booking.payment.method}</InfoRow>
+            <InfoRow label="Comprobante">#{booking.payment.reference}</InfoRow>
           </dl>
         )}
-      </Block>
+      </SectionCard>
 
-      <section className="space-y-2 rounded-2xl bg-white p-5 text-sm ring-1 ring-neutral-200">
+      <section className="space-y-2 rounded-2xl bg-white p-5 text-sm ring-1 ring-neutral-200 sm:p-6">
         <p className="flex items-center gap-2 text-neutral-700">
           Estado: <BookingStatusBadge status={booking.status} />
         </p>
@@ -108,9 +93,8 @@ export function BookingDetailView({ booking }: { booking: BookingDetail }) {
           </Button>
         )}
         {booking.canLinkEvent && (
-          //! Open the event linking when events exist
-          <Button type="button" variant="gradient" disabled>
-            Vincular evento
+          <Button asChild variant="gradient">
+            <Link href={`/client/bookings/${booking.id}/link-event`}>Vincular evento</Link>
           </Button>
         )}
         {booking.canRate && (

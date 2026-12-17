@@ -99,6 +99,12 @@ export function CancelBookingDialog({ bookingId, onClose }: CancelBookingDialogP
                     <li>La cancelación es irreversible.</li>
                   </ul>
                 </div>
+                {current.kind === "confirmed" && current.confirmedEventName && (
+                  <p>
+                    El evento &quot;{current.confirmedEventName}&quot; está confirmado: se cancela y se avisa por correo
+                    a sus invitados confirmados.
+                  </p>
+                )}
                 {current.kind === "confirmed" && (
                   <div className="space-y-1">
                     <p className="font-semibold text-neutral-900">Sobre el reintegro:</p>

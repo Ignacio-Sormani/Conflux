@@ -2,12 +2,13 @@
 
 import { useActionState, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, CalendarClock, Star } from "lucide-react";
 import { FormMessage } from "@/components/profile/form-message";
 import { FormField } from "@/components/space-management/form-field";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { SectionCard } from "@/components/work-screen/section-card";
 import { registerRating } from "@/lib/actions/bookings";
 import type { BookingDetail } from "@/lib/data/bookings";
 import { formatTimeRange, formatWeekdayDate } from "@/lib/date-format";
@@ -21,15 +22,6 @@ const SCORES = [
   { value: "4", label: "4 - Muy bueno" },
   { value: "5", label: "5 - Excelente" },
 ];
-
-function Block({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="rounded-2xl bg-white p-5 ring-1 ring-neutral-200">
-      <h2 className="font-heading text-xs font-bold tracking-[0.14em] text-neutral-500 uppercase">{title}</h2>
-      <div className="mt-3 text-sm text-neutral-700">{children}</div>
-    </section>
-  );
-}
 
 // CU-002-006, prototype P-006.
 export function RatingForm({ booking }: { booking: BookingDetail }) {
@@ -46,7 +38,7 @@ export function RatingForm({ booking }: { booking: BookingDetail }) {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
+    <div className="mx-auto max-w-3xl space-y-5 md:space-y-6">
       <Link
         href={detailHref}
         className="inline-flex min-h-12 items-center gap-1.5 text-sm font-medium text-neutral-600 hover:text-primary-600 md:min-h-8"
@@ -56,16 +48,18 @@ export function RatingForm({ booking }: { booking: BookingDetail }) {
       </Link>
       <h1 className="font-heading text-2xl font-bold text-neutral-900 sm:text-3xl">Calificar Espacio</h1>
 
-      <Block title="Reserva">
-        <p className="font-medium text-neutral-900">{booking.space.name}</p>
-        <p className="tabular-nums">
-          {formatWeekdayDate(booking.slot.startsAt, true)} | {formatTimeRange(booking.slot.startsAt, booking.slot.endsAt).replace(" a ", " - ")}
-        </p>
-      </Block>
+      <SectionCard icon={CalendarClock} title="Reserva">
+        <div className="text-sm text-neutral-700">
+          <p className="font-medium text-neutral-900">{booking.space.name}</p>
+          <p className="tabular-nums">
+            {formatWeekdayDate(booking.slot.startsAt, true)} | {formatTimeRange(booking.slot.startsAt, booking.slot.endsAt).replace(" a ", " - ")}
+          </p>
+        </div>
+      </SectionCard>
 
-      <form action={formAction} onSubmit={validateFields} noValidate className="space-y-5">
+      <form action={formAction} onSubmit={validateFields} noValidate className="space-y-5 md:space-y-6">
         <input type="hidden" name="bookingId" value={booking.id} />
-        <Block title="Calificación">
+        <SectionCard icon={Star} title="Calificación">
           <div className="space-y-4">
             <FormField id="score" label="Puntuación" required error={errors.score}>
               <Select name="score" value={score} onValueChange={setScore}>
@@ -96,7 +90,7 @@ export function RatingForm({ booking }: { booking: BookingDetail }) {
               />
             </FormField>
           </div>
-        </Block>
+        </SectionCard>
 
         {!state?.errors && <FormMessage state={state} />}
 

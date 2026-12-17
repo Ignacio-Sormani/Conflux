@@ -4,3 +4,6 @@ export * from "./administrations";
 export * from "./profile";
 export * from "./spaces";
 export * from "./bookings";
+export * from "./events";
+export * from "./guests";
+export * from "./mailings";

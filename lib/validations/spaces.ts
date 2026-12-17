@@ -2,11 +2,14 @@ import { z as zod } from "zod";
 import { SpaceCategory } from "@/lib/enums";
 import { ARGENTINE_PROVINCES } from "@/lib/provinces";
 import {
+  argentinaDateTime,
+  DATE_FORMAT,
   objectIdSchema,
   optionalDescriptionSchema,
   packDiscountSchema,
   requiredPriceSchema,
   requiredTextSchema,
+  TIME_FORMAT,
 } from "./fields";
 
 export const SPACE_NUMBER_MAX = 10;
@@ -34,14 +37,6 @@ export const spaceSchema = zod.object({
 });
 
 export type SpaceInput = zod.infer<typeof spaceSchema>;
-
-const DATE_FORMAT = /^\d{4}-\d{2}-\d{2}$/;
-const TIME_FORMAT = /^([01]\d|2[0-3]):[0-5]\d$/;
-
-// The administrator enters Argentine dates and times, which are always UTC-3.
-function argentinaDateTime(date: string, time: string) {
-  return new Date(`${date}T${time}:00-03:00`);
-}
 
 export const slotSchema = zod
   .object({

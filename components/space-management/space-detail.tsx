@@ -5,6 +5,7 @@ import { SlotStatusBadge } from "@/components/space-management/space-badges";
 import { SpaceStatusButton } from "@/components/space-management/space-status-button";
 import { SPACE_CATEGORY_LABELS } from "@/components/spaces/space-labels";
 import { Button } from "@/components/ui/button";
+import { DETAIL_TABLE, InfoRow } from "@/components/work-screen/info-row";
 import { SectionCard } from "@/components/work-screen/section-card";
 import { StatusBadge } from "@/components/work-screen/status-badge";
 import type { SpaceDetail as SpaceDetailData } from "@/lib/data/spaces";
@@ -20,17 +21,6 @@ function SectionEditButton({ href }: { href: string }) {
     </Button>
   );
 }
-
-function InfoRow({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="grid grid-cols-[7rem_1fr] gap-3 py-2">
-      <dt className="text-sm text-neutral-500">{label}</dt>
-      <dd className="text-sm font-medium text-neutral-900">{children}</dd>
-    </div>
-  );
-}
-
-const TABLE = "w-full text-sm [&_td]:px-3 [&_td]:py-2.5 [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:text-xs [&_th]:font-medium [&_th]:text-neutral-500";
 
 
 function formatRating(value: number) {
@@ -125,7 +115,7 @@ export function SpaceDetail({ space, moderation }: SpaceDetailProps) {
         aside={sectionEdit("availability")}
       >
         <div className="overflow-x-auto">
-          <table className={TABLE}>
+          <table className={DETAIL_TABLE}>
             <thead className="border-b border-neutral-200">
               <tr>
                 <th>Inicio</th>
@@ -154,7 +144,7 @@ export function SpaceDetail({ space, moderation }: SpaceDetailProps) {
 
       <SectionCard icon={Layers} title="Servicios" aside={sectionEdit("services")}>
         <div className="overflow-x-auto">
-          <table className={TABLE}>
+          <table className={DETAIL_TABLE}>
             <thead className="border-b border-neutral-200">
               <tr>
                 <th>Nombre</th>
