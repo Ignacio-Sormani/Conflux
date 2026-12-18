@@ -319,7 +319,7 @@ export function GuestsView({ eventId, list, filter, text }: GuestsViewProps) {
               <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-neutral-400" />
               <input
                 type="search"
-                placeholder="Buscar por nombre o descripción"
+                placeholder="Buscar por nombre o descripción..."
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 className={cn(FIELD, "w-full pl-9")}

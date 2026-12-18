@@ -63,9 +63,10 @@ export function SupportQueryDetail({ query }: { query: Detail }) {
   const closeResolution = useCallback(() => setResolving(false), []);
   const closeCancel = useCallback(() => setCancelling(false), []);
 
-  const inProgress = query.status === SupportQueryStatus.IN_PROGRESS;
+  // Only the Super Admin who took the query attends it; the rest only read it.
+  const canAttend = query.status === SupportQueryStatus.IN_PROGRESS && query.attendedByMe;
   const isClosed = query.status === SupportQueryStatus.CLOSED;
-  const canCancelBooking = inProgress && query.booking?.status === BookingStatus.CONFIRMED;
+  const canCancelBooking = canAttend &&query.booking?.status === BookingStatus.CONFIRMED;
 
   function run(action: () => Promise<{ success: boolean; message?: string }>) {
     startChanging(async () => {
@@ -110,7 +111,7 @@ export function SupportQueryDetail({ query }: { query: Detail }) {
             Atender consulta
           </Button>
         )}
-        {inProgress && (
+        {canAttend && (
           <Button type="button" variant="success" onClick={() => setResolving(true)} className="w-full sm:w-auto">
             <CheckCircle2 className="size-4" />
             Registrar resolución
@@ -137,7 +138,7 @@ export function SupportQueryDetail({ query }: { query: Detail }) {
               </li>
             ))}
           </ol>
-          {inProgress && <ReplyForm queryId={query.id} />}
+          {canAttend && <ReplyForm queryId={query.id} />}
         </SectionCard>
 
         <div className="space-y-5">

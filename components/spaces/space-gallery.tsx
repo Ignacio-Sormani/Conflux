@@ -2,12 +2,12 @@
 
 import * as React from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { SpaceImageView } from "@/components/spaces/space-illustration";
-import type { ImageAsset } from "@/lib/mocks/types";
+import { SpaceImageView } from "@/components/spaces/space-image";
+import type { PublicImage } from "@/lib/data/spaces";
 import { cn } from "@/lib/utils";
 
 interface SpaceGalleryProps {
-  images: ImageAsset[];
+  images: PublicImage[];
   spaceName: string;
 }
 

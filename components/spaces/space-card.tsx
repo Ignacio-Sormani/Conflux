@@ -4,7 +4,7 @@ import { FinalPriceTag } from "@/components/price-tag";
 import type { PublicAccount } from "@/components/public/public-header";
 import { FavoriteButton } from "@/components/spaces/favorite-button";
 import { RatingBadge } from "@/components/spaces/rating-badge";
-import { SpaceImageView } from "@/components/spaces/space-illustration";
+import { SpaceImageView } from "@/components/spaces/space-image";
 import { SPACE_CATEGORY_LABELS } from "@/components/spaces/space-labels";
 import type { PublicSpaceCard } from "@/lib/data/spaces";
 import { UserRole } from "@/lib/enums";

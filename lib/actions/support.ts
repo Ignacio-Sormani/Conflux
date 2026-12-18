@@ -185,23 +185,14 @@ export async function requestOutOfTermCancellation(bookingId: string): Promise<A
     const lapsed = currentBookingStatus(booking, booking.slot) === BookingStatus.CONFIRMED && !booking.canBeCancelled();
     if (!lapsed) return { success: false, message: "La reserva no está fuera del plazo de arrepentimiento" };
 
-    // A second request for the same booking goes to the query already open.
-    const existing = await SupportQuery.findOne({
+    const query = await SupportQuery.create({
+      client: client.id,
       booking: booking._id,
-      status: { $ne: SupportQueryStatus.CLOSED },
-    }).select("_id");
-    if (existing) {
-      queryId = existing._id.toString();
-    } else {
-      const query = await SupportQuery.create({
-        client: client.id,
-        booking: booking._id,
-        number: await nextCounterValue("supportQuery"),
-        subject: OUT_OF_TERM_SUBJECT,
-      });
-      queryId = query._id.toString();
-      await escalateQuery(queryId, client.id, EscalationReason.OUT_OF_TERM_CANCELLATION);
-    }
+      number: await nextCounterValue("supportQuery"),
+      subject: OUT_OF_TERM_SUBJECT,
+    }); // new(idCliente, asunto, idReserva)
+    queryId = query._id.toString();
+    await escalateQuery(queryId, client.id, EscalationReason.OUT_OF_TERM_CANCELLATION);
   } catch {
     return { success: false, message: "No se pudo enviar la solicitud" };
   }
@@ -280,9 +271,10 @@ export async function rateAttention(prevState: unknown, formData: FormData): Pro
 }
 
 const QUERY_NOT_IN_PROGRESS: ActionResponse = { success: false, message: "La consulta no está en atención" };
+const QUERY_NOT_ASSIGNED: ActionResponse = { success: false, message: "La consulta la atiende otro Super Admin" };
 
 // The Super Admin takes an escalated query: it is now in progress and assigned
-// to them. Any Super Admin can then act on it.
+// to them. Only they act on it from then on.
 export async function takeQuery(queryId: string): Promise<ActionResponse> {
   const superadmin = await requireRole(UserRole.SUPERADMIN);
   if (!superadmin) return UNAUTHORIZED;
@@ -324,6 +316,7 @@ export async function replyToQuery(prevState: unknown, formData: FormData): Prom
     const query = await SupportQuery.findById(queryId);
     if (!query) return { ...QUERY_NOT_FOUND, fields };
     if (query.status !== SupportQueryStatus.IN_PROGRESS) return { ...QUERY_NOT_IN_PROGRESS, fields };
+    if (query.superadmin?.toString() !== superadmin.id) return { ...QUERY_NOT_ASSIGNED, fields };
 
     await SupportMessage.create({ query: query._id, author: MessageAuthor.TEAM, text: validated.data.text });
 
@@ -358,6 +351,7 @@ export async function registerResolution(prevState: unknown, formData: FormData)
     const query = await SupportQuery.findById(queryId);
     if (!query) return { ...QUERY_NOT_FOUND, fields };
     if (query.status !== SupportQueryStatus.IN_PROGRESS) return { ...QUERY_NOT_IN_PROGRESS, fields };
+    if (query.superadmin?.toString() !== superadmin.id) return { ...QUERY_NOT_ASSIGNED, fields };
 
     query.status = SupportQueryStatus.CLOSED;
     query.resolution = validated.data.resolution;
@@ -385,9 +379,10 @@ export async function cancelOutOfTermBooking(queryId: string): Promise<ActionRes
 
   try {
     await connectToDB();
-    const query = await SupportQuery.findById(queryId).select("status booking").lean();
+    const query = await SupportQuery.findById(queryId).select("status booking superadmin").lean();
     if (!query) return QUERY_NOT_FOUND;
     if (query.status !== SupportQueryStatus.IN_PROGRESS) return QUERY_NOT_IN_PROGRESS;
+    if (query.superadmin?.toString() !== superadmin.id) return QUERY_NOT_ASSIGNED;
 
     const booking = query.booking && (await Booking.findById(query.booking).populate<{ slot: LoadedSlot }>("slot"));
     if (!booking || currentBookingStatus(booking, booking.slot) !== BookingStatus.CONFIRMED) {

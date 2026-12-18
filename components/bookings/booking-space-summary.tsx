@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CalendarDays, Clock, MapPin } from "lucide-react";
-import { SpaceImageView } from "@/components/spaces/space-illustration";
+import { SpaceImageView } from "@/components/spaces/space-image";
 import type { BookingSlot, BookingSpace } from "@/lib/data/bookings";
 import { formatDay, formatTimeRange } from "@/lib/date-format";
 

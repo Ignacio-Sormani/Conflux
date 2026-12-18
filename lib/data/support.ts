@@ -61,6 +61,7 @@ export interface SupportQueryDetail {
   escalationReason?: EscalationReason;
   escalatedAt?: string;
   superadminName?: string;
+  attendedByMe: boolean;
   booking?: {
     spaceName: string;
     startsAt: string;
@@ -148,8 +149,7 @@ export async function getClientQueryDetail(queryId: string): Promise<ClientQuery
   const query = await SupportQuery.findOne({ _id: queryId, client: client.id }).lean<LeanQuery>(); // buscarPorId
   if (!query) return null;
   const messages = await SupportMessage.find({ query: query._id }).sort({ createdAt: 1 }).lean(); // buscarPorConsulta
-  // The titles of the articles the assistant cited, to link them.
-  const articles = await HelpArticle.find({ _id: { $in: messages.flatMap((message) => message.helpArticles) } })
+  const articles = await HelpArticle.find({ _id: { $in: messages.flatMap((message) => message.helpArticles) } }) // buscarPorMensajes
     .select("title")
     .lean();
 
@@ -226,6 +226,7 @@ export async function getSupportQueryDetail(queryId: string): Promise<SupportQue
     escalationReason: query.escalationReason,
     escalatedAt: query.escalatedAt?.toISOString(),
     superadminName: assigned ? fullName(assigned) : undefined,
+    attendedByMe: query.superadmin?.toString() === superadmin.id,
     booking: query.booking ? await linkedBooking(query.booking) : undefined,
     messages: messages.map((message) => ({
       id: message._id.toString(),
