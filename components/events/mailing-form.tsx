@@ -27,21 +27,20 @@ import { SectionCard } from "@/components/work-screen/section-card";
 import { prepareMailing, sendCommunication, sendInvitations, type ReviewData } from "@/lib/actions/mailings";
 import type { TemplateOption } from "@/lib/data/mailings";
 import { formatNumericDate, formatTime } from "@/lib/date-format";
-import { CommunicationType } from "@/lib/enums";
-import { DESCRIPTION_MAX_LENGTH, fieldErrors, mailingMessageSchema, TEXT_MAX_LENGTH, type MailingKind } from "@/lib/validations";
+import {
+  DESCRIPTION_MAX_LENGTH,
+  fieldErrors,
+  MAILING_TEMPLATE_TYPE,
+  mailingMessageSchema,
+  TEXT_MAX_LENGTH,
+  type MailingKind,
+} from "@/lib/validations";
 
 export interface MailingGroup {
   kind: MailingKind;
   label: string;
   count: number;
 }
-
-const TEMPLATE_TYPE: Record<MailingKind, CommunicationType> = {
-  INVITATION: CommunicationType.INVITATION,
-  RESEND: CommunicationType.INVITATION,
-  REMINDER: CommunicationType.REMINDER,
-  UPDATE: CommunicationType.UPDATE,
-};
 
 const REVIEW_TYPE_LABELS: Record<MailingKind, string> = {
   INVITATION: "Invitación a los invitados sin invitación",
@@ -75,7 +74,7 @@ export function MailingForm({
   const router = useRouter();
   const listHref = `/client/events/${eventId}/guests`;
 
-  const templatesOf = (kind: MailingKind) => templates.filter((template) => template.type === TEMPLATE_TYPE[kind]);
+  const templatesOf = (kind: MailingKind) => templates.filter((template) => template.type === MAILING_TEMPLATE_TYPE[kind]);
   const firstKind = (groups.find((group) => group.count > 0) ?? groups[0]).kind;
   const [kind, setKind] = useState<MailingKind>(firstKind);
   const [template, setTemplate] = useState<TemplateOption | undefined>(templatesOf(firstKind)[0]);
@@ -95,7 +94,7 @@ export function MailingForm({
 
   function chooseKind(next: MailingKind) {
     setKind(next);
-    if (TEMPLATE_TYPE[next] !== TEMPLATE_TYPE[kind]) chooseTemplate(templatesOf(next)[0]);
+    if (MAILING_TEMPLATE_TYPE[next] !== MAILING_TEMPLATE_TYPE[kind]) chooseTemplate(templatesOf(next)[0]);
   }
 
   function prepare() {
@@ -104,7 +103,7 @@ export function MailingForm({
     if (!validated.success || !template) return;
 
     startPreparing(async () => {
-      const result = await prepareMailing(eventId, kind, template.id, subject, message);
+      const result = await prepareMailing(eventId, MAILING_TEMPLATE_TYPE[kind], kind === "RESEND", template.id, subject, message);
       if (result.success) {
         setReview(result.review);
       } else if (result.updateSentAt) {
@@ -122,7 +121,7 @@ export function MailingForm({
     startSending(async () => {
       const result = isInvitation
         ? await sendInvitations(eventId, kind === "RESEND", template.id, subject, message)
-        : await sendCommunication(eventId, kind, template.id, subject, message);
+        : await sendCommunication(eventId, MAILING_TEMPLATE_TYPE[kind], template.id, subject, message);
       if (!result.success) {
         toast.error(result.message);
         return;

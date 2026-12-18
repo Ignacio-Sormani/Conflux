@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import type { z as zod } from "zod";
 import type { ActionResponse } from "@/lib/actions/types";
 import { requireRole } from "@/lib/auth-guard";
 import { guestListAccess, type GuestListAccess } from "@/lib/data/guests";
@@ -13,7 +14,15 @@ import { ReminderMailing } from "@/lib/guest-mailing/reminder-mailing";
 import { UpdateMailing } from "@/lib/guest-mailing/update-mailing";
 import { generateCode } from "@/lib/invitation-code";
 import { findCurrentSubscription, planIncludes } from "@/lib/plan-access";
-import { fieldErrors, mailingKindSchema, mailingMessageSchema, objectIdSchema, type MailingKind } from "@/lib/validations";
+import {
+  fieldErrors,
+  guestCommunicationTypeSchema,
+  guestMailingTypeSchema,
+  MAILING_TEMPLATE_TYPE,
+  mailingMessageSchema,
+  objectIdSchema,
+  type MailingKind,
+} from "@/lib/validations";
 import { Communication, Event, MessageTemplate, type EventDocument } from "@/models";
 
 // EventosController: the guest mailings of an event (cu3). It picks the
@@ -34,12 +43,7 @@ export type SendResponse = ActionResponse & { sent?: number };
 
 const NOT_ALLOWED = "No autorizado";
 
-const TEMPLATE_TYPE: Record<MailingKind, CommunicationType> = {
-  INVITATION: CommunicationType.INVITATION,
-  RESEND: CommunicationType.INVITATION,
-  REMINDER: CommunicationType.REMINDER,
-  UPDATE: CommunicationType.UPDATE,
-};
+type GuestMailingType = zod.infer<typeof guestMailingTypeSchema>;
 
 const ACCESS: Record<MailingKind, keyof GuestListAccess> = {
   INVITATION: "canSendInvitations",
@@ -58,6 +62,11 @@ const MAILINGS: Record<
   UPDATE: (event, template) => new UpdateMailing(event, template),
 };
 
+function mailingKind(type: GuestMailingType, resend: boolean): MailingKind {
+  if (type === CommunicationType.INVITATION) return resend ? "RESEND" : "INVITATION";
+  return type === CommunicationType.REMINDER ? "REMINDER" : "UPDATE";
+}
+
 // The mailing the client asked for, on an event of theirs that allows it.
 async function loadMailing(clientId: string, eventId: string, kind: MailingKind, templateId: string) {
   const event = await Event.findOne({ _id: eventId, client: clientId });
@@ -65,7 +74,7 @@ async function loadMailing(clientId: string, eventId: string, kind: MailingKind,
   const subscription = await findCurrentSubscription(clientId);
   if (!guestListAccess(event, subscription, new Date())[ACCESS[kind]]) return null;
 
-  const template = await MessageTemplate.findOne({ _id: templateId, type: TEMPLATE_TYPE[kind] }).lean();
+  const template = await MessageTemplate.findOne({ _id: templateId, type: MAILING_TEMPLATE_TYPE[kind] }).lean();
   if (!template) return null;
   const mailingTemplate = { id: template._id.toString(), name: template.name };
   return { event, mailing: MAILINGS[kind](event, mailingTemplate, planIncludes(subscription, "checkIn")) };
@@ -74,27 +83,29 @@ async function loadMailing(clientId: string, eventId: string, kind: MailingKind,
 // prepararEnvio(idEvento, tipo, reenvio, idPlantilla, asunto, mensaje): stores nothing.
 export async function prepareMailing(
   eventId: string,
-  kind: string,
+  type: CommunicationType,
+  resend: boolean,
   templateId: string,
   subject: string,
   message: string
 ): Promise<PrepareResponse> {
   const client = await requireRole(UserRole.CLIENT);
-  const parsedKind = mailingKindSchema.safeParse(kind);
-  if (!client || !parsedKind.success || !objectIdSchema.safeParse(eventId).success || !objectIdSchema.safeParse(templateId).success) {
+  const parsedType = guestMailingTypeSchema.safeParse(type);
+  if (!client || !parsedType.success || !objectIdSchema.safeParse(eventId).success || !objectIdSchema.safeParse(templateId).success) {
     return { success: false, message: NOT_ALLOWED };
   }
   const validated = mailingMessageSchema.safeParse({ subject, message });
   if (!validated.success) return { success: false, errors: fieldErrors(validated.error) };
 
+  const kind = mailingKind(parsedType.data, resend === true);
   await connectToDB();
-  const loaded = await loadMailing(client.id, eventId, parsedKind.data, templateId);
+  const loaded = await loadMailing(client.id, eventId, kind, templateId);
   if (!loaded) return { success: false, message: NOT_ALLOWED };
 
   const review = await loaded.mailing.prepare(validated.data.subject, validated.data.message);
   if (!review) {
     // buscarUltimaNovedad: only the update has a limit the client is told about.
-    if (parsedKind.data === "UPDATE") {
+    if (kind === "UPDATE") {
       const last = await Communication.findOne({ event: loaded.event._id, type: CommunicationType.UPDATE })
         .sort({ sentAt: -1 })
         .lean();
@@ -120,13 +131,13 @@ export async function prepareMailing(
 // guests who can receive it at that moment.
 async function confirmMailing(
   eventId: string,
-  kind: MailingKind,
+  kind: MailingKind | null,
   templateId: string,
   subject: string,
   message: string
 ): Promise<SendResponse> {
   const client = await requireRole(UserRole.CLIENT);
-  if (!client || !objectIdSchema.safeParse(eventId).success || !objectIdSchema.safeParse(templateId).success) {
+  if (!client || !kind || !objectIdSchema.safeParse(eventId).success || !objectIdSchema.safeParse(templateId).success) {
     return { success: false, message: NOT_ALLOWED };
   }
   const validated = mailingMessageSchema.safeParse({ subject, message });
@@ -156,18 +167,18 @@ export async function sendInvitations(
   subject: string,
   message: string
 ): Promise<SendResponse> {
-  return confirmMailing(eventId, resend ? "RESEND" : "INVITATION", templateId, subject, message);
+  return confirmMailing(eventId, resend === true ? "RESEND" : "INVITATION", templateId, subject, message);
 }
 
 // enviarComunicacion(idEvento, tipo, idPlantilla, asunto, mensaje)
 export async function sendCommunication(
   eventId: string,
-  type: string,
+  type: CommunicationType,
   templateId: string,
   subject: string,
   message: string
 ): Promise<SendResponse> {
-  const kind = type === CommunicationType.REMINDER ? "REMINDER" : type === CommunicationType.UPDATE ? "UPDATE" : null;
-  if (!kind) return { success: false, message: NOT_ALLOWED };
+  const parsedType = guestCommunicationTypeSchema.safeParse(type);
+  const kind = parsedType.success ? mailingKind(parsedType.data, false) : null;
   return confirmMailing(eventId, kind, templateId, subject, message);
 }
