@@ -8,7 +8,7 @@ import { requireRole } from "@/lib/auth-guard";
 import { earliestBookableStart, releaseSlot, reserveSlot } from "@/lib/availability";
 import { connectToDB } from "@/lib/database";
 import { BookingStatus, SlotStatus, UserRole } from "@/lib/enums";
-import { cancelConfirmedEvent } from "@/lib/event-cancellation";
+import { resolveLinkedEvent } from "@/lib/event-cancellation";
 import { getFormFields } from "@/lib/form-fields";
 import { subscribeNotifiers } from "@/lib/notifications/subscribers";
 import { calculateBookingTotal, type BookingBreakdown } from "@/lib/pricing/booking-pricing";
@@ -252,13 +252,7 @@ export async function cancelBooking(bookingId: string): Promise<ActionResponse> 
     await booking.save();
     await releaseSlot(booking.slot._id.toString());
 
-    const event = await Event.findOne({ booking: booking._id });
-    if (event?.acceptsLinking()) {
-      event.booking = undefined;
-      await event.save();
-    } else if (event?.acceptsMailings()) {
-      await cancelConfirmedEvent(event);
-    }
+    await resolveLinkedEvent(booking._id);
 
     booking.depopulate("slot");
     subscribeNotifiers(booking);

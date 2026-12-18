@@ -15,6 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { DialogIcon } from "@/components/work-screen/dialog-icon";
 import { cancelBooking, checkCancellation, type CancellationCheck } from "@/lib/actions/bookings";
+import { requestOutOfTermCancellation } from "@/lib/actions/support";
 import { formatArs } from "@/lib/currency";
 import { formatNumericDate, formatTime } from "@/lib/date-format";
 
@@ -58,6 +59,16 @@ export function CancelBookingDialog({ bookingId, onClose }: CancelBookingDialogP
       } else {
         toast.error(result.message);
       }
+    });
+  }
+
+  // The action ends in the escalated conversation; it only comes back on an error.
+  function requestTeam() {
+    if (!bookingId) return;
+    startTransition(async () => {
+      const result = await requestOutOfTermCancellation(bookingId);
+      onClose();
+      toast.error(result.message);
     });
   }
 
@@ -125,9 +136,8 @@ export function CancelBookingDialog({ bookingId, onClose }: CancelBookingDialogP
         <AlertDialogFooter>
           {current?.kind === "lapsed" ? (
             <>
-              <AlertDialogCancel>Cerrar</AlertDialogCancel>
-              {/* //! Create the escalated support query with the booking when support exists */}
-              <Button type="button" variant="gradient" disabled>
+              <AlertDialogCancel disabled={isPending}>Cerrar</AlertDialogCancel>
+              <Button type="button" variant="gradient" disabled={isPending} loading={isPending} onClick={requestTeam}>
                 Solicitar la cancelación al equipo
               </Button>
             </>

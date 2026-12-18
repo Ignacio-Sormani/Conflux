@@ -1,7 +1,20 @@
+import type { Types } from "mongoose";
 import { sendEmail } from "@/lib/email";
 import { CommunicationType, InvitationStatus } from "@/lib/enums";
 import { emailText, fillTemplate, guestMessage } from "@/lib/guest-mailing/guest-message";
-import { Communication, Guest, MessageTemplate, type EventDocument } from "@/models";
+import { Communication, Event, Guest, MessageTemplate, type EventDocument } from "@/models";
+
+// When a booking is cancelled, its created event is left without it and keeps
+// its status, and its confirmed event is cancelled.
+export async function resolveLinkedEvent(bookingId: Types.ObjectId): Promise<void> {
+  const event = await Event.findOne({ booking: bookingId });
+  if (event?.acceptsLinking()) {
+    event.booking = undefined;
+    await event.save();
+  } else if (event?.acceptsMailings()) {
+    await cancelConfirmedEvent(event);
+  }
+}
 
 // Cancels a confirmed event and emails the platform's cancellation notice to its
 // confirmed guests with an email. Used when the client cancels the event and
