@@ -26,11 +26,11 @@ export function AuthShell({ width = "md", children }: AuthShellProps) {
 
           <p className="mt-6 text-center text-xs text-neutral-400">
             Al continuar, aceptás nuestros{" "}
-            <Link href="#" className="font-medium text-primary-400 hover:text-primary-300">
+            <Link href="/terms" className="font-medium text-primary-400 hover:text-primary-300">
               Términos de Servicio
             </Link>{" "}
             y{" "}
-            <Link href="#" className="font-medium text-primary-400 hover:text-primary-300">
+            <Link href="/privacy" className="font-medium text-primary-400 hover:text-primary-300">
               Políticas de Privacidad
             </Link>
           </p>

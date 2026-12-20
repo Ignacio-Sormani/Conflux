@@ -59,7 +59,7 @@ export interface BookingSpace {
   cover?: { id: string; name: string; url: string; order: number };
 }
 
-async function bookingSpace(space: { _id: Types.ObjectId; name: string; street: string; number: string; city: string }): Promise<BookingSpace> {
+export async function bookingSpace(space: { _id: Types.ObjectId; name: string; street: string; number: string; city: string }): Promise<BookingSpace> {
   const cover = await Image.findOne({ space: space._id }).select("url").sort({ order: 1 }).lean();
   return {
     id: space._id.toString(),

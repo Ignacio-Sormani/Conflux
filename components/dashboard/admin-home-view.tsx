@@ -53,14 +53,13 @@ export function AdminHomeView({ home }: { home: AdministrationHome }) {
                 <p className="text-xs text-neutral-400">Recibís</p>
                 <p className="font-heading text-2xl font-bold text-white tabular-nums">{formatArs(newBooking.received)}</p>
               </div>
-              {/* //! Link to the booking detail once the administration's bookings page exists */}
-              <span
-                aria-disabled="true"
-                className="inline-flex min-h-10 cursor-not-allowed items-center gap-1.5 rounded-lg bg-white/10 px-3 text-sm font-medium text-white/60 ring-1 ring-white/15"
+              <Link
+                href={`/admin/bookings/${newBooking.id}`}
+                className="inline-flex min-h-12 items-center gap-1.5 rounded-lg bg-white/10 px-3 text-sm font-medium text-white ring-1 ring-white/15 transition-colors hover:bg-white/20 md:min-h-10"
               >
                 Ver la reserva
                 <ArrowRight className="size-4" />
-              </span>
+              </Link>
             </div>
           </div>
         </section>

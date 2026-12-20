@@ -20,9 +20,9 @@ export function PublicFooter({ links }: PublicFooterProps) {
     {
       title: "Legales",
       links: [
-        { label: "Términos y condiciones", href: "#" },
-        { label: "Política de reservas y cancelación", href: "#" },
-        { label: "Privacidad", href: "#" },
+        { label: "Términos y condiciones", href: "/terms" },
+        { label: "Política de reservas y cancelación", href: "/cancellation-policy" },
+        { label: "Privacidad", href: "/privacy" },
       ],
     },
   ];
