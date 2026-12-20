@@ -9,7 +9,7 @@ export function WithdrawalNotice({ className }: { className?: string }) {
         className
       )}
     >
-      <RotateCcw className="mt-0.5 size-3.5 shrink-0" />
+      <RotateCcw className="size-4 shrink-0" />
       Tenés 10 días corridos desde el pago para arrepentirte sin costo, desde tu reserva o con el botón de arrepentimiento.
     </p>
   );

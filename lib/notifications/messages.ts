@@ -1,8 +1,11 @@
 import type { Types } from "mongoose";
+import { formatArs } from "@/lib/currency";
 import { formatLongDate } from "@/lib/date-format";
 import { CHANGE_TYPE, type Change } from "@/lib/notifications/changes";
-import { NotificationType } from "@/lib/enums";
+import { NotificationType, UserRole } from "@/lib/enums";
+import { withdrawalLimit } from "@/lib/state/booking-state";
 import { Booking } from "@/models/booking";
+import { Payment } from "@/models/payment";
 import { Guest } from "@/models/guest";
 import { SupportQuery } from "@/models/support-query";
 
@@ -11,10 +14,40 @@ interface ChangeMessage {
   message: string;
 }
 
-async function describeBookingChange(change: Change, bookingId: Types.ObjectId) {
+// The client's confirmation is the proof of a distance purchase, so it carries
+// the proof of payment and the withdrawal deadline.
+async function describePaidBookingForClient(
+  booking: { _id: Types.ObjectId; totalAmount: number; confirmedAt?: Date; slot: { startsAt: Date } },
+  space: string,
+  date: string
+) {
+  const payment = await Payment.findOne({ booking: booking._id }).lean();
+  if (!payment || !booking.confirmedAt) throw new Error(`Booking ${booking._id} has no payment`);
+
+  const deadline = formatLongDate(withdrawalLimit(booking.confirmedAt, booking.slot.startsAt).toISOString());
+  return {
+    title: "Reserva confirmada",
+    message: [
+      `Tu reserva de ${space} para el ${date} quedó confirmada.`,
+      "",
+      `Comprobante de pago: ${payment.reference}`,
+      `Medio de pago: ${payment.paymentMethod}`,
+      `Total pagado: ${formatArs(payment.amount)}`,
+      "",
+      `Podés arrepentirte sin costo hasta el ${deadline}, con el reintegro total, desde Mis Reservas o con el botón de arrepentimiento del pie de la página.`,
+    ].join("\n"),
+  };
+}
+
+async function describeBookingChange(change: Change, bookingId: Types.ObjectId, recipientRole?: UserRole) {
   const booking = await Booking.findById(bookingId)
     .populate({ path: "slot", select: "startsAt", populate: { path: "space", select: "name" } })
-    .lean<{ slot: { startsAt: Date; space: { name: string } } }>();
+    .lean<{
+      _id: Types.ObjectId;
+      totalAmount: number;
+      confirmedAt?: Date;
+      slot: { startsAt: Date; space: { name: string } };
+    }>();
   if (!booking) throw new Error(`Booking ${bookingId} not found`);
 
   const space = booking.slot.space.name;
@@ -22,6 +55,7 @@ async function describeBookingChange(change: Change, bookingId: Types.ObjectId) 
 
   switch (change) {
     case "PAID":
+      if (recipientRole === UserRole.CLIENT) return describePaidBookingForClient(booking, space, date);
       return { title: "Reserva confirmada", message: `Se pagó la reserva de ${space} para el ${date}.` };
     case "CANCELLED":
       return {
@@ -76,10 +110,10 @@ async function describeGuestChange(change: Change, guestId: Types.ObjectId) {
 }
 
 // The same text is the notification in the platform and the email.
-export function describeChange(change: Change, entityId: Types.ObjectId): Promise<ChangeMessage> {
+export function describeChange(change: Change, entityId: Types.ObjectId, recipientRole?: UserRole): Promise<ChangeMessage> {
   switch (CHANGE_TYPE[change]) {
     case NotificationType.BOOKING:
-      return describeBookingChange(change, entityId);
+      return describeBookingChange(change, entityId, recipientRole);
     case NotificationType.SUPPORT_QUERY:
       return describeSupportQueryChange(change, entityId);
     case NotificationType.GUEST:

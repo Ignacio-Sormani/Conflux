@@ -33,7 +33,7 @@ export function BookingConfirmedView({ booking }: { booking: BookingConfirmation
       <BookingSpaceSummary space={booking.space} slot={booking.slot} />
 
       <section className="rounded-2xl bg-white p-5 ring-1 ring-neutral-200">
-        <div className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+        <div className="grid gap-x-6 gap-y-2 px-3 text-sm sm:grid-cols-2">
           <p>
             <span className="text-neutral-500">Servicios: </span>
             <span className="text-neutral-900">

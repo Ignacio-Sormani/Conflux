@@ -1,5 +1,5 @@
 import mongoose, { Schema, model, Types, type Model } from "mongoose";
-import { NotificationType } from "@/lib/enums";
+import { NotificationType, UserRole } from "@/lib/enums";
 import type { Change } from "@/lib/notifications/changes";
 import { describeChange } from "@/lib/notifications/messages";
 import { applySoftDelete } from "@/lib/soft-delete";
@@ -17,7 +17,7 @@ export interface INotificationSchema {
 
 interface NotificationModel extends Model<INotificationSchema> {
   createNotification(
-    recipientId: Types.ObjectId,
+    recipient: { _id: Types.ObjectId; role: UserRole },
     type: NotificationType,
     change: Change,
     entityId: Types.ObjectId
@@ -43,13 +43,13 @@ const NotificationSchema = new Schema<INotificationSchema>(
 // The entity id only builds the text: the notification does not keep it.
 NotificationSchema.statics.createNotification = async function (
   this: Model<INotificationSchema>,
-  recipientId: Types.ObjectId,
+  recipient: { _id: Types.ObjectId; role: UserRole },
   type: NotificationType,
   change: Change,
   entityId: Types.ObjectId
 ) {
-  const { title, message } = await describeChange(change, entityId);
-  return this.create({ user: recipientId, title, message, type });
+  const { title, message } = await describeChange(change, entityId, recipient.role);
+  return this.create({ user: recipient._id, title, message, type });
 };
 
 NotificationSchema.index({ user: 1, read: 1, createdAt: -1 });

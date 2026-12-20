@@ -25,10 +25,10 @@ import { formatDay, formatTime } from "@/lib/date-format";
 
 // CU-002-003, prototypes P-004 and P-004v, with the look of its mockup. The method and
 // the installments are chosen on the gateway checkout, so this screen only informs them.
-export function BookingPaymentView({ booking }: { booking: BookingDetail }) {
+export function BookingPaymentView({ booking, rejected }: { booking: BookingDetail; rejected: boolean }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState(rejected ? "El pago fue rechazado. Podés intentar de nuevo con otro medio de pago." : undefined);
   const [expiredSpaceId, setExpiredSpaceId] = useState<string>();
 
   function pay() {
@@ -84,10 +84,10 @@ export function BookingPaymentView({ booking }: { booking: BookingDetail }) {
         </div>
 
         <aside className="rounded-2xl bg-white p-5 shadow-lg ring-1 shadow-brand-night/5 ring-neutral-200 lg:sticky lg:top-6">
-          <h2 className="font-heading text-xs font-bold tracking-[0.14em] text-neutral-500 uppercase">Desglose del precio</h2>
+          <h2 className="px-3 font-heading text-xs font-bold tracking-[0.14em] text-neutral-500 uppercase">Desglose del precio</h2>
           <BookingBreakdown breakdown={booking.breakdown} totalLabel="Total a pagar" className="mt-2" />
           <p className="mt-4 flex items-start gap-2 rounded-lg bg-warning-50 p-3 text-xs text-warning-800 ring-1 ring-warning-200">
-            <Clock className="mt-0.5 size-4 shrink-0" />
+            <Clock className="size-4 shrink-0" />
             <span>
               <span className="font-semibold">
                 Vence el {formatDay(booking.paymentDueAt).toLowerCase()} a las {formatTime(booking.paymentDueAt)}.

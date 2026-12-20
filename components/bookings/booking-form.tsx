@@ -188,7 +188,7 @@ export function BookingForm({ form, initialBreakdown, spaceHref }: BookingFormPr
         </div>
 
         <aside className="rounded-2xl bg-white p-5 shadow-lg ring-1 shadow-brand-night/5 ring-neutral-200 lg:sticky lg:top-6">
-          <h2 className="font-heading text-xs font-bold tracking-[0.14em] text-neutral-500 uppercase">Resumen</h2>
+          <h2 className="px-3 font-heading text-xs font-bold tracking-[0.14em] text-neutral-500 uppercase">Resumen</h2>
           <BookingBreakdown breakdown={breakdown} totalLabel="Total" className="mt-2" />
           <p className="mt-4 rounded-lg bg-neutral-50 p-3 text-xs text-neutral-600 ring-1 ring-neutral-200">
             Al confirmar, la reserva queda pendiente de pago. Podés pagarla ahora o más tarde: tenés 24 horas, o menos si

@@ -75,7 +75,7 @@ function NotificationRow({
             {date}
           </time>
         </span>
-        <span className={cn("block text-sm", unread ? "text-neutral-700" : "text-neutral-500")}>
+        <span className={cn("block text-sm whitespace-pre-line", unread ? "text-neutral-700" : "text-neutral-500")}>
           {notification.message}
         </span>
         <time dateTime={notification.createdAt} className="block text-xs text-neutral-500 tabular-nums sm:hidden">

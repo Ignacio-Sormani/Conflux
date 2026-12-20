@@ -29,6 +29,9 @@ export interface AssistantReply {
   resolved: boolean;
 }
 
+const CLARIFICATION_REPLY =
+  "No terminé de entender tu consulta. Puedo ayudarte con el pago de tus reservas, con su cancelación y reintegro, o con tu plan y tus eventos. ¿Me contás con más detalle qué necesitás?";
+
 // The minimum text search relevance for an article to answer by itself.
 const MIN_ARTICLE_SCORE = 1;
 
@@ -104,7 +107,8 @@ const INTENT_REPLIES: Record<Intent, (context: AssistantRequest["context"]) => s
 
 //! Ask Claude Haiku 5.5 through the Anthropic API instead: this mock answers a few
 //! known intents with the client's data, or with the first paragraph of the most
-//! relevant article, and otherwise reports it could not solve the query.
+//! relevant article, and otherwise asks back once and then reports it could not
+//! solve the query.
 export async function elaborateReply({ messages, articles, context }: AssistantRequest): Promise<AssistantReply> {
   const lastMessage = messages.findLast((message) => message.author === MessageAuthor.CLIENT)?.text ?? "";
   const [topArticle] = articles;
@@ -118,6 +122,12 @@ export async function elaborateReply({ messages, articles, context }: AssistantR
     const [firstParagraph] = topArticle.content.split(/\n\s*\n/);
     return { text: firstParagraph.trim(), articleIds: [topArticle.id], resolved: true };
   }
+
+  // A real model asks back once before giving up on a vague message.
+  const alreadyAsked = messages.some(
+    (message) => message.author === MessageAuthor.ASSISTANT && message.text === CLARIFICATION_REPLY
+  );
+  if (!alreadyAsked) return { text: CLARIFICATION_REPLY, articleIds: [], resolved: true };
 
   return { text: "", articleIds: [], resolved: false };
 }

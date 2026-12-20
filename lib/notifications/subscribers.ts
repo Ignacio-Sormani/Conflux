@@ -73,7 +73,7 @@ export class NotificationGenerator extends NotificationSubscriber {
   async update(publisher: Document<Types.ObjectId>, change: Change) {
     const recipients = await this.resolveRecipients(publisher, change);
     for (const recipient of recipients) {
-      await Notification.createNotification(recipient._id, CHANGE_TYPE[change], change, publisher._id);
+      await Notification.createNotification(recipient, CHANGE_TYPE[change], change, publisher._id);
     }
   }
 }
@@ -89,8 +89,8 @@ export class EmailNotifier extends NotificationSubscriber {
     );
     if (emailRecipients.length === 0) return;
 
-    const { title, message } = await describeChange(change, publisher._id);
     for (const recipient of emailRecipients) {
+      const { title, message } = await describeChange(change, publisher._id, recipient.role);
       await sendEmail({ to: recipient.email, subject: title, text: message });
     }
   }

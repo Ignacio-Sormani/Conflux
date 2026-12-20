@@ -1,16 +1,16 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
 import mongoose from "mongoose";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth-guard";
-import { earliestBookableStart, releaseSlot, reserveSlot } from "@/lib/availability";
+import { earliestBookableStart, releaseSlot } from "@/lib/availability";
 import { connectToDB } from "@/lib/database";
 import { BookingStatus, SlotStatus, UserRole } from "@/lib/enums";
 import { resolveLinkedEvent } from "@/lib/event-cancellation";
 import { getFormFields } from "@/lib/form-fields";
 import { subscribeNotifiers } from "@/lib/notifications/subscribers";
+import { createCheckout } from "@/lib/payments/gateway";
 import { calculateBookingTotal, type BookingBreakdown } from "@/lib/pricing/booking-pricing";
 import { buildServiceTree, type ServiceComponent as PricedComponent } from "@/lib/pricing/service-component";
 import { bookingState, currentBookingStatus, paymentDeadline, withdrawalLimit } from "@/lib/state/booking-state";
@@ -23,7 +23,6 @@ import {
   BookingItem,
   Event,
   Pack,
-  Payment,
   Rating,
   Service,
   Space,
@@ -165,11 +164,12 @@ async function loadOwnBooking(bookingId: string) {
 export type PaymentResult = ActionResponse & { expired?: boolean; spaceId?: string };
 
 // CU-002-003: confirmarPago(idReserva). A booking past its payment deadline no
-// longer accepts the payment, even before the scheduled job cancels it.
+// longer accepts the payment, even before the scheduled job cancels it. The
+// approved payment is registered by registerApprovedPayment.
 export async function confirmPayment(bookingId: string): Promise<PaymentResult> {
-  let booking;
+  let checkoutUrl;
   try {
-    booking = await loadOwnBooking(bookingId);
+    const booking = await loadOwnBooking(bookingId);
     if (!booking) return BOOKING_NOT_FOUND;
 
     const status = currentBookingStatus(booking, booking.slot);
@@ -180,29 +180,12 @@ export async function confirmPayment(bookingId: string): Promise<PaymentResult> 
         : { success: false, message: "La reserva no está pendiente de pago" };
     }
 
-    //! Send the client to the Mercado Pago checkout with the total and the commission, split with the administration's linked account; this mock approves the payment at once
-    const result = { paymentMethod: "Mercado Pago", reference: `MP-${randomUUID().slice(0, 8).toUpperCase()}` };
-
-    await Payment.create({
-      booking: booking._id,
-      amount: booking.totalAmount,
-      paymentMethod: result.paymentMethod,
-      reference: result.reference,
-      date: new Date(),
-    });
-    booking.confirm();
-    await booking.save();
-    await reserveSlot(booking.slot._id.toString());
-
-    booking.depopulate("slot");
-    subscribeNotifiers(booking);
-    await booking.notifySubscribers("PAID");
+    checkoutUrl = createCheckout({ bookingId, amount: booking.totalAmount, commission: booking.commission });
   } catch {
     return { success: false, message: "No se pudo procesar el pago" };
   }
 
-  revalidateBookings(bookingId);
-  redirect(`/client/bookings/${bookingId}/confirmed`);
+  redirect(checkoutUrl);
 }
 
 export type CancellationCheck =

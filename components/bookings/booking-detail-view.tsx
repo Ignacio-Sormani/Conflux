@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ShieldCheck } from "lucide-react";
+import { ChevronLeft, CreditCard, ShieldCheck } from "lucide-react";
 import { BookingBreakdown } from "@/components/bookings/booking-breakdown";
 import { BookingSpaceSummary } from "@/components/bookings/booking-space-summary";
 import { BookingStatusBadge } from "@/components/bookings/booking-status-badge";
@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { formatArs } from "@/lib/currency";
 import type { BookingDetail } from "@/lib/data/bookings";
 import { formatNumericDate } from "@/lib/date-format";
+import { cn } from "@/lib/utils";
 
 const SECTION_TITLE = "font-heading text-xs font-bold tracking-[0.14em] text-neutral-500 uppercase";
 
@@ -63,25 +64,28 @@ export function BookingDetailView({ booking }: { booking: BookingDetail }) {
         </div>
 
         <aside className="rounded-2xl bg-white p-5 shadow-lg ring-1 shadow-brand-night/5 ring-neutral-200 lg:sticky lg:top-6">
-          <h2 className={SECTION_TITLE}>Resumen de pago</h2>
+          <h2 className={cn(SECTION_TITLE, "px-3")}>Resumen de pago</h2>
           <BookingBreakdown breakdown={booking.breakdown} totalLabel="TOTAL" className="mt-2" />
 
           {booking.payment && (
-            <dl className="mt-4 space-y-2 border-t border-neutral-100 pt-4 text-sm">
-              <div className="flex justify-between gap-3">
-                <dt className="text-neutral-500">Método de pago</dt>
-                <dd className="text-right text-neutral-900">{booking.payment.method}</dd>
-              </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-neutral-500">Comprobante</dt>
-                <dd className="text-right text-neutral-900 tabular-nums">#{booking.payment.reference}</dd>
-              </div>
-            </dl>
+            <div className="mt-4 flex items-start gap-2 rounded-lg bg-success-50 p-3 ring-1 ring-success-200">
+              <CreditCard className="size-4 shrink-0 text-success-600" />
+              <dl className="min-w-0 space-y-2 text-sm">
+                <div>
+                  <dt className="text-xs text-neutral-500">Método de pago</dt>
+                  <dd className="font-medium text-neutral-900">{booking.payment.method}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-neutral-500">Comprobante</dt>
+                  <dd className="font-medium break-all text-neutral-900 tabular-nums">{booking.payment.reference}</dd>
+                </div>
+              </dl>
+            </div>
           )}
 
           {booking.canWithdraw && booking.withdrawalDeadline && (
             <p className="mt-4 flex items-start gap-2 rounded-lg bg-primary-50 p-3 text-xs text-primary-900 ring-1 ring-primary-200">
-              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary-600" />
+              <ShieldCheck className="size-4 shrink-0 text-primary-600" />
               <span>
                 Podés arrepentirte sin costo hasta el{" "}
                 <span className="font-semibold">{formatNumericDate(booking.withdrawalDeadline)}</span> (10 días desde el

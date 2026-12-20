@@ -12,7 +12,7 @@ export type BookingSelection = zod.infer<typeof bookingSelectionSchema>;
 
 export const ratingSchema = zod.object({
   score: zod
-    .string()
+    .string({ error: "La puntuación es obligatoria" })
     .min(1, { error: "La puntuación es obligatoria" })
     .transform(Number)
     .pipe(
