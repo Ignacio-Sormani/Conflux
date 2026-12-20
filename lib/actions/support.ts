@@ -4,7 +4,7 @@ import type { Types } from "mongoose";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth-guard";
-import { releaseSlot } from "@/lib/availability";
+import { endBooking } from "@/lib/booking-cancellation";
 import { connectToDB } from "@/lib/database";
 import { findPublishedArticles } from "@/lib/data/help-articles";
 import {
@@ -16,7 +16,6 @@ import {
   SupportQueryStatus,
   UserRole,
 } from "@/lib/enums";
-import { resolveLinkedEvent } from "@/lib/event-cancellation";
 import { getFormFields } from "@/lib/form-fields";
 import { subscribeNotifiers } from "@/lib/notifications/subscribers";
 import { activeEventLimit, countActiveEvents, findCurrentSubscription } from "@/lib/plan-access";
@@ -389,14 +388,7 @@ export async function cancelOutOfTermBooking(queryId: string): Promise<ActionRes
       return { success: false, message: "La reserva ya no está confirmada" };
     }
 
-    booking.cancelOutOfTerm();
-    await booking.save();
-    await releaseSlot(booking.slot._id.toString());
-    await resolveLinkedEvent(booking._id);
-
-    booking.depopulate("slot");
-    subscribeNotifiers(booking);
-    await booking.notifySubscribers("CANCELLED_OUT_OF_TERM");
+    await endBooking(booking, "cancelOutOfTerm", "CANCELLED_OUT_OF_TERM");
   } catch (error) {
     if (error instanceof StateError) return { success: false, message: error.message };
     return { success: false, message: "No se pudo cancelar la reserva" };

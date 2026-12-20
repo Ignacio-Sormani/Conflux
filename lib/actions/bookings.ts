@@ -4,12 +4,11 @@ import mongoose from "mongoose";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth-guard";
-import { earliestBookableStart, releaseSlot } from "@/lib/availability";
+import { earliestBookableStart } from "@/lib/availability";
+import { endBooking } from "@/lib/booking-cancellation";
 import { connectToDB } from "@/lib/database";
 import { BookingStatus, SlotStatus, UserRole } from "@/lib/enums";
-import { resolveLinkedEvent } from "@/lib/event-cancellation";
 import { getFormFields } from "@/lib/form-fields";
-import { subscribeNotifiers } from "@/lib/notifications/subscribers";
 import { createCheckout } from "@/lib/payments/gateway";
 import { calculateBookingTotal, type BookingBreakdown } from "@/lib/pricing/booking-pricing";
 import { buildServiceTree, type ServiceComponent as PricedComponent } from "@/lib/pricing/service-component";
@@ -231,15 +230,7 @@ export async function cancelBooking(bookingId: string): Promise<ActionResponse> 
     }
 
     const wasConfirmed = booking.status === BookingStatus.CONFIRMED;
-    booking.cancel();
-    await booking.save();
-    await releaseSlot(booking.slot._id.toString());
-
-    await resolveLinkedEvent(booking._id);
-
-    booking.depopulate("slot");
-    subscribeNotifiers(booking);
-    await booking.notifySubscribers(wasConfirmed ? "WITHDRAWN" : "CANCELLED");
+    await endBooking(booking, "cancel", wasConfirmed ? "WITHDRAWN" : "CANCELLED");
   } catch (error) {
     if (error instanceof StateError) return { success: false, message: error.message };
     return { success: false, message: "No se pudo cancelar la reserva" };
