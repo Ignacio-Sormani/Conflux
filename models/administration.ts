@@ -12,22 +12,6 @@ export interface IAdministrationSchema {
   updatedAt: Date;
 }
 
-export interface IAdministration {
-  id: string;
-  name: string;
-  address: string;
-  phone: string;
-  isActive: boolean;
-  createdAt: Date;
-  updatedAt: Date;
-  admins?: {
-    id: string;
-    firstname: string;
-    lastname: string;
-    email: string;
-  }[];
-}
-
 const AdministrationSchema = new Schema<IAdministrationSchema>(
   {
     name: { type: String, required: true, unique: true },

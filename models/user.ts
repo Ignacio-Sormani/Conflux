@@ -23,23 +23,6 @@ export interface IUserSchema {
   updatedAt: Date;
 }
 
-export interface IUser {
-  id: string;
-  firstname: string;
-  lastname: string;
-  email: string;
-  role: UserRole;
-  administration?: {
-    id: string;
-    name: string;
-  };
-  isActive: boolean;
-  emailNotifications: boolean;
-  phone?: string;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
 const UserSchema = new Schema<IUserSchema>(
   {
     firstname: { type: String, required: true },

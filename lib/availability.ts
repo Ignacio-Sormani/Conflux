@@ -1,4 +1,4 @@
-import { DAY_MS, startOfArgentinaDay } from "@/lib/argentina-time";
+import { DAY_MS } from "@/lib/argentina-time";
 import { SlotStatus } from "@/lib/enums";
 import { AvailabilitySlot, type IAvailabilitySlotSchema } from "@/models";
 
@@ -55,17 +55,4 @@ export function expireSlots() {
     { status: SlotStatus.AVAILABLE, startsAt: { $lte: earliestBookableStart() } },
     { status: SlotStatus.EXPIRED }
   );
-}
-
-export function findAvailableSlots(spaceId: string, day?: Date) {
-  const startsAt: { $gt: Date; $gte?: Date; $lt?: Date } = { $gt: earliestBookableStart() };
-  if (day) {
-    const dayStart = startOfArgentinaDay(day);
-    startsAt.$gte = dayStart;
-    startsAt.$lt = new Date(dayStart.getTime() + DAY_MS);
-  }
-
-  return AvailabilitySlot.find({ space: spaceId, status: SlotStatus.AVAILABLE, startsAt })
-    .sort({ startsAt: 1 })
-    .lean();
 }

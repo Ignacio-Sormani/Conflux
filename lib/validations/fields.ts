@@ -52,15 +52,6 @@ export const objectIdSchema = zod
   .string()
   .regex(/^[0-9a-f]{24}$/i, { error: "Identificador inválido" });
 
-export const positiveAmountSchema = zod.coerce
-  .number({ error: "Ingresá un monto válido" })
-  .positive({ error: "El monto debe ser mayor a cero" });
-
-export const positiveIntegerSchema = zod.coerce
-  .number({ error: "Ingresá un número válido" })
-  .int({ error: "Debe ser un número entero" })
-  .positive({ error: "Debe ser mayor a cero" });
-
 export const PACK_DISCOUNT_MAX = 50;
 
 export const packDiscountSchema = zod.coerce
@@ -76,12 +67,6 @@ export const scoreSchema = zod.coerce
   .min(1, { error: "El puntaje va de 1 a 5" })
   .max(5, { error: "El puntaje va de 1 a 5" });
 
-// A missing field must not coerce to 1970, so the text is required first.
-export const dateTimeSchema = zod
-  .string({ error: "La fecha es requerida" })
-  .min(1, { error: "La fecha es requerida" })
-  .pipe(zod.coerce.date({ error: "Ingresá una fecha válida" }));
-
 export const DATE_FORMAT = /^\d{4}-\d{2}-\d{2}$/;
 export const TIME_FORMAT = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -89,16 +74,6 @@ export const TIME_FORMAT = /^([01]\d|2[0-3]):[0-5]\d$/;
 export function argentinaDateTime(date: string, time: string) {
   return new Date(`${date}T${time}:00-03:00`);
 }
-
-const PAGE_SIZE_DEFAULT = 20;
-const PAGE_SIZE_MAX = 100;
-
-// Read from the query string, so invalid values fall back to the defaults
-// instead of failing the page.
-export const paginationSchema = zod.object({
-  page: zod.coerce.number().int().min(1).catch(1),
-  pageSize: zod.coerce.number().int().min(1).max(PAGE_SIZE_MAX).catch(PAGE_SIZE_DEFAULT),
-});
 
 export function getFieldError(schema: zod.ZodType, value: unknown): string | undefined {
   return schema.safeParse(value).error?.issues[0]?.message;
