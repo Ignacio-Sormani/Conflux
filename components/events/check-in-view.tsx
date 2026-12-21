@@ -78,7 +78,7 @@ function LastEntry({ guest }: { guest: CheckedInGuest }) {
   );
 }
 
-// CU-003-009 and CU-003-013, prototypes P-008 and P-009.
+// Prototypes P-008 and P-009.
 export function CheckInView({ panel }: { panel: CheckInPanel }) {
   const [code, setCode] = useState("");
   const [codeError, setCodeError] = useState<string>();

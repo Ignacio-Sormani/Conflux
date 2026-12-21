@@ -4,7 +4,7 @@ import { ResultToast } from "@/components/work-screen/result-toast";
 import { getBookingDetail } from "@/lib/data/bookings";
 import { objectIdSchema } from "@/lib/validations";
 
-// The rating (CU-002-006, step 5) and the event linking (CU-002-009, step 5) end here.
+// The rating (step 5) and the event linking (step 5) end here.
 const SAVED_MESSAGES: Record<string, string> = {
   rated: "Calificación registrada",
   linked: "Evento vinculado",

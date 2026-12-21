@@ -19,7 +19,7 @@ export default async function ClientBookingsPage({
   const { status, created } = paramsSchema.parse(await searchParams);
   const bookings = status ? await filterClientBookings(status) : await getClientBookings();
 
-  // CU-002-002, step 8: the booking was left pending, with the date and time it can be paid until.
+  // Step 8: the booking was left pending, with the date and time it can be paid until.
   const createdBooking = created ? await getBookingSummary(created) : null;
   const createdMessage =
     createdBooking && `Tu reserva quedó pendiente de pago. Podés pagarla hasta el ${formatDeadline(createdBooking.paymentDueAt)}.`;

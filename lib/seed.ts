@@ -23,7 +23,6 @@ import { CHANGE_TYPE, type Change } from "@/lib/notifications/changes";
 import { describeChange } from "@/lib/notifications/messages";
 import { PLANS } from "@/lib/plans";
 import { calculateBookingTotal } from "@/lib/pricing/booking-pricing";
-import { Pack as PricedPack, Service as PricedService } from "@/lib/pricing/service-component";
 import {
   BookingStatus,
   CommunicationType,
@@ -137,12 +136,9 @@ async function seed() {
     ]);
     const fiesta = await Pack.create({ space: salonImperial._id, name: "Pack Fiesta", discount: 10, components: [catering._id, dj._id] });
 
-    console.log("Spaces created");
+    await fiesta.populate("components");
 
-    const pricedFiesta = new PricedPack(fiesta._id.toString(), fiesta.name, fiesta.discount, [
-      new PricedService(catering._id.toString(), catering.name, catering.price),
-      new PricedService(dj._id.toString(), dj.name, dj.price),
-    ]);
+    console.log("Spaces created");
 
     // With a payment reference the booking is confirmed, paid the day it was
     // created; without one it is pending payment.
@@ -171,7 +167,7 @@ async function seed() {
         basePrice,
         status: reference ? SlotStatus.RESERVED : SlotStatus.BLOCKED,
       });
-      const total = calculateBookingTotal(basePrice, withPack ? [pricedFiesta] : []);
+      const total = calculateBookingTotal(basePrice, withPack ? [fiesta] : []);
       const createdAt = daysAgo(createdDaysAgo);
       const booking = await Booking.create({
         client: client._id,

@@ -1,5 +1,4 @@
 import { EventStatus, SubscriptionPlan, SubscriptionStatus } from "@/lib/enums";
-import { PLANS } from "@/lib/plans";
 import { Event, Subscription, type ISubscriptionSchema } from "@/models";
 
 export type PlanFeature = "events" | "mailings" | "checkIn";
@@ -15,15 +14,11 @@ export function findCurrentSubscription(clientId: string) {
   return Subscription.findOne({
     client: clientId,
     status: { $in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.CANCELLATION_SCHEDULED] },
-  }).lean();
+  });
 }
 
 export function planIncludes(subscription: ISubscriptionSchema | null, feature: PlanFeature) {
   return subscription !== null && PLAN_FEATURES[subscription.plan].includes(feature);
-}
-
-export function activeEventLimit(subscription: ISubscriptionSchema) {
-  return PLANS[subscription.plan].maxActiveEvents;
 }
 
 export function countActiveEvents(clientId: string) {

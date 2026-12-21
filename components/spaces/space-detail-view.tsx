@@ -67,7 +67,7 @@ function RatingItem({ rating }: { rating: PublicSpaceDetail["ratings"][number] }
   );
 }
 
-// CU-002-008: the public detail of a space, with final prices.
+// The public detail of a space, with final prices.
 export function SpaceDetailView({
   space,
   links,

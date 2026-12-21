@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 
 const SECTION_TITLE = "font-heading text-xs font-bold tracking-[0.14em] text-neutral-500 uppercase";
 
-// CU-002-005, prototype P-005, with the look of the booking flow.
+// Prototype P-005, with the look of the booking flow.
 export function BookingDetailView({ booking }: { booking: BookingDetail }) {
   const [cancelling, setCancelling] = useState<string | null>(null);
   const closeCancel = useCallback(() => setCancelling(null), []);

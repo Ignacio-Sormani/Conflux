@@ -5,7 +5,7 @@ import { getBookingForm } from "@/lib/data/bookings";
 import { SPACE_DETAIL_HREF } from "@/lib/routes";
 import { objectIdSchema } from "@/lib/validations";
 
-// CU-002-002: the client chose "Reservar" on a slot of the space detail.
+// The client chose "Reservar" on a slot of the space detail.
 export default async function BookSpacePage({
   searchParams,
 }: {

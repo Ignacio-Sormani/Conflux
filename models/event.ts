@@ -33,6 +33,9 @@ export interface IEventMethods {
   availablePlaces(confirmed: number): number;
   acceptsCheckIn(date: Date): boolean;
   changeState(state: EventState): void;
+  linkBooking(booking: Types.ObjectId, place: string, date: Date): void;
+  unlinkBooking(): void;
+  adjustMaxCapacity(spaceCapacity: number): void;
 }
 
 type EventModel = Model<IEventSchema, object, IEventMethods>;
@@ -60,38 +63,59 @@ const EventSchema = new Schema<IEventSchema, EventModel, IEventMethods>(
   { timestamps: true }
 );
 
+// confirmar
 EventSchema.methods.confirm = function () {
   eventState(this.status).confirm(this);
 };
+// cancelar
 EventSchema.methods.cancel = function () {
   eventState(this.status).cancel(this);
 };
+// vencer
 EventSchema.methods.expire = function () {
   eventState(this.status).expire(this);
 };
+// finalizar
 EventSchema.methods.finalize = function () {
   eventState(this.status).finalize(this);
 };
+// admiteVinculacion
 EventSchema.methods.acceptsLinking = function () {
   return eventState(this.status).acceptsLinking();
 };
+// admiteConvocatoria
 EventSchema.methods.acceptsMailings = function () {
   return eventState(this.status).acceptsMailings();
 };
-// Confirmed and checked-in guests take a place; adding guests above it is allowed.
+// admiteConfirmacion: confirmed and checked-in guests take a place; adding guests above it is allowed.
 EventSchema.methods.acceptsConfirmation = function (confirmed: number) {
   return confirmed < this.maxCapacity;
 };
-// Guests added above the capacity do not make it negative.
+// calcularLugaresDisponibles: guests added above the capacity do not make it negative.
 EventSchema.methods.availablePlaces = function (confirmed: number) {
   return Math.max(0, this.maxCapacity - confirmed);
 };
-// From 24 hours before the start, which also closes the guest list.
+// admiteAcreditacion: from 24 hours before the start, which also closes the guest list.
 EventSchema.methods.acceptsCheckIn = function (date: Date) {
   return this.status === EventStatus.CONFIRMED && date.getTime() >= this.date.getTime() - DAY_MS;
 };
+// cambiarEstado
 EventSchema.methods.changeState = function (state: EventState) {
   this.status = state.status;
+};
+// vincularReserva
+EventSchema.methods.linkBooking = function (booking: Types.ObjectId, place: string, date: Date) {
+  this.booking = booking;
+  this.place = place;
+  this.date = date;
+};
+// desvincularReserva
+EventSchema.methods.unlinkBooking = function () {
+  this.booking = undefined;
+};
+// ajustarCapacidadMaxima
+EventSchema.methods.adjustMaxCapacity = function (spaceCapacity: number) {
+  this.maxCapacity = Math.min(this.maxCapacity, spaceCapacity);
 };
 
 EventSchema.index(

@@ -15,7 +15,7 @@ import { findCurrentSubscription } from "@/lib/plan-access";
 import { fieldErrors, guestResponseSchema, guestSchema, objectIdSchema } from "@/lib/validations";
 import { Communication, Event, Guest, MessageTemplate, type EventDocument } from "@/models";
 
-// EventosController: the changes to the guest list of an event (cu3).
+// EventosController: the changes to the guest list of an event.
 
 export type ResponseActionResponse = ActionResponse & { capacityReached?: { confirmed: number } };
 
@@ -114,7 +114,7 @@ export async function updateGuest(prevState: unknown, formData: FormData): Promi
     if (await emailTaken(found.event, validated.data.email, parsedGuestId.data)) {
       return { success: false, errors: { email: DUPLICATE_EMAIL }, fields };
     }
-    found.guest.set(validated.data);
+    found.guest.updateData(validated.data);
     await found.guest.save();
   } catch {
     return { success: false, message: "No se pudieron guardar los cambios", fields };

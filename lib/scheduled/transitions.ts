@@ -1,13 +1,10 @@
-import type { Types } from "mongoose";
 import { DAY_MS, startOfArgentinaDay } from "@/lib/argentina-time";
-import { expireSlots } from "@/lib/availability";
+import { earliestBookableStart } from "@/lib/availability";
 import { endBooking } from "@/lib/booking-cancellation";
 import { connectToDB } from "@/lib/database";
-import { BookingStatus, EventStatus } from "@/lib/enums";
+import { BookingStatus, EventStatus, SlotStatus } from "@/lib/enums";
 import { StateError } from "@/lib/state/state-error";
-import { AvailabilitySlot, Booking, Event, type IAvailabilitySlotSchema } from "@/models";
-
-type LoadedSlot = IAvailabilitySlotSchema & { _id: Types.ObjectId };
+import { AvailabilitySlot, Booking, Event, type AvailabilitySlotDocument } from "@/models";
 
 export interface TransitionsResult {
   expiredBookings: number;
@@ -41,14 +38,14 @@ export async function runScheduledTransitions(): Promise<TransitionsResult> {
   const unpaidBookings = await Booking.find({
     status: BookingStatus.PENDING_PAYMENT,
     paymentDueAt: { $lte: now },
-  }).populate<{ slot: LoadedSlot }>("slot");
+  }).populate<{ slot: AvailabilitySlotDocument }>("slot");
   const expiredBookings = await applyEach(unpaidBookings, (booking) => endBooking(booking, "expire", "EXPIRED"));
 
   const endedSlots = await AvailabilitySlot.find({ endsAt: { $lte: now } }).distinct("_id");
   const heldBookings = await Booking.find({
     status: BookingStatus.CONFIRMED,
     slot: { $in: endedSlots },
-  }).populate<{ slot: LoadedSlot }>("slot");
+  }).populate<{ slot: AvailabilitySlotDocument }>("slot");
   const completedBookings = await applyEach(heldBookings, async (booking) => {
     booking.complete();
     await booking.save();
@@ -59,7 +56,7 @@ export async function runScheduledTransitions(): Promise<TransitionsResult> {
 
   const unconfirmedEvents = await Event.find({ ...pastEvents, status: EventStatus.CREATED });
   const expiredEvents = await applyEach(unconfirmedEvents, async (event) => {
-    event.booking = undefined;
+    event.unlinkBooking();
     event.expire();
     await event.save();
   });
@@ -70,7 +67,15 @@ export async function runScheduledTransitions(): Promise<TransitionsResult> {
     await event.save();
   });
 
-  const { modifiedCount: expiredSlots } = await expireSlots();
+  // Available slots that entered their last 24 hours.
+  const dueSlots = await AvailabilitySlot.find({
+    status: SlotStatus.AVAILABLE,
+    startsAt: { $lte: earliestBookableStart() },
+  });
+  let expiredSlots = 0;
+  for (const slot of dueSlots) {
+    if (await slot.expire()) expiredSlots++;
+  }
 
   return { expiredBookings, completedBookings, expiredEvents, finalizedEvents, expiredSlots };
 }

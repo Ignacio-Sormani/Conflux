@@ -6,7 +6,7 @@ import { getCheckInPanel } from "@/lib/data/check-in";
 import { getEventHeader } from "@/lib/data/events";
 import { objectIdSchema } from "@/lib/validations";
 
-// CU-003-009: the client chose the "Acreditación" tab of a confirmed event.
+// The client chose the "Acreditación" tab of a confirmed event.
 export default async function EventCheckInPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!objectIdSchema.safeParse(id).success) notFound();

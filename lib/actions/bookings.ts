@@ -4,15 +4,13 @@ import mongoose from "mongoose";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth-guard";
-import { earliestBookableStart } from "@/lib/availability";
 import { endBooking } from "@/lib/booking-cancellation";
 import { connectToDB } from "@/lib/database";
-import { BookingStatus, SlotStatus, UserRole } from "@/lib/enums";
+import { BookingStatus, UserRole } from "@/lib/enums";
 import { getFormFields } from "@/lib/form-fields";
 import { createCheckout } from "@/lib/payments/gateway";
 import { calculateBookingTotal, type BookingBreakdown } from "@/lib/pricing/booking-pricing";
-import { buildServiceTree, type ServiceComponent as PricedComponent } from "@/lib/pricing/service-component";
-import { bookingState, currentBookingStatus, paymentDeadline, withdrawalLimit } from "@/lib/state/booking-state";
+import { currentBookingStatus, paymentDeadline, withdrawalLimit } from "@/lib/state/booking-state";
 import { StateError } from "@/lib/state/state-error";
 import { bookingSelectionSchema, fieldErrors, objectIdSchema, ratingSchema, type BookingSelection } from "@/lib/validations";
 import {
@@ -25,11 +23,12 @@ import {
   Rating,
   Service,
   Space,
-  type IAvailabilitySlotSchema,
+  type AvailabilitySlotDocument,
+  type ServiceDocument,
 } from "@/models";
 import type { ActionResponse } from "./types";
 
-// ReservasController: the client's bookings (cu2). Each exported function is one
+// ReservasController: the client's bookings. Each exported function is one
 // message of the sequences.
 
 const UNAUTHORIZED: ActionResponse = { success: false, message: "No autorizado" };
@@ -37,7 +36,6 @@ const BOOKING_NOT_FOUND: ActionResponse = { success: false, message: "Reserva no
 const SLOT_NOT_AVAILABLE = "El slot ya no está disponible. Seleccioná otro horario.";
 
 type ObjectId = mongoose.Types.ObjectId;
-type LoadedSlot = IAvailabilitySlotSchema & { _id: ObjectId };
 
 class SlotTakenError extends Error {}
 
@@ -51,44 +49,41 @@ function revalidateBookings(bookingId?: string) {
 // The services and packs of the slot's space, chosen by the client. A service
 // already inside a chosen pack cannot be added again.
 async function chosenComponents(spaceId: ObjectId, { serviceIds, packIds }: BookingSelection) {
-  const [services, packs] = await Promise.all([Service.find({ space: spaceId }).lean(), Pack.find({ space: spaceId }).lean()]);
-  const tree = buildServiceTree(
-    services.map((service) => ({ id: service._id.toString(), name: service.name, price: service.price })),
-    packs.map((pack) => ({
-      id: pack._id.toString(),
-      name: pack.name,
-      discount: pack.discount,
-      componentIds: pack.components.map((id) => id.toString()),
-    }))
-  );
+  const [services, packs] = await Promise.all([
+    Service.find({ space: spaceId }),
+    Pack.find({ space: spaceId }).populate<{ components: ServiceDocument[] }>("components"),
+  ]);
   const inChosenPacks = new Set(
-    packs.filter((pack) => packIds.includes(pack._id.toString())).flatMap((pack) => pack.components.map(String))
+    packs
+      .filter((pack) => packIds.includes(pack._id.toString()))
+      .flatMap((pack) => pack.components.map((service) => service._id.toString()))
   );
   if (serviceIds.some((id) => inChosenPacks.has(id))) return null;
 
-  const components: PricedComponent[] = [];
+  const available = [...services, ...packs];
+  const components: typeof available = [];
   for (const id of [...packIds, ...serviceIds]) {
-    const component = tree.get(id);
+    const component = available.find((item) => item._id.toString() === id);
     if (!component) return null;
     components.push(component);
   }
   return components;
 }
 
-// CU-002-007: calcularPrecioTotal(idSlot, serviciosIds, packsIds), for the summary of the form.
+// calcularPrecioTotal(idSlot, serviciosIds, packsIds), for the summary of the form.
 export async function calculateBookingPrice(selection: BookingSelection): Promise<BookingBreakdown | null> {
   if (!(await requireRole(UserRole.CLIENT))) return null;
   const validated = bookingSelectionSchema.safeParse(selection);
   if (!validated.success) return null;
 
   await connectToDB();
-  const slot = await AvailabilitySlot.findById(validated.data.slotId).lean();
+  const slot = await AvailabilitySlot.findById(validated.data.slotId).lean(); // buscarPorId
   if (!slot) return null;
   const components = await chosenComponents(slot.space, validated.data);
   return components && calculateBookingTotal(slot.basePrice, components);
 }
 
-// CU-002-002: registrarReserva(idCliente, idSlot, serviciosIds, packsIds). The
+// registrarReserva(idCliente, idSlot, serviciosIds, packsIds). The
 // amounts are calculated here, never taken from the screen, and stored as they are.
 export async function registerBooking(selection: BookingSelection, payNow: boolean): Promise<ActionResponse> {
   const client = await requireRole(UserRole.CLIENT);
@@ -99,7 +94,7 @@ export async function registerBooking(selection: BookingSelection, payNow: boole
   let bookingId: string;
   try {
     await connectToDB();
-    const slot = await AvailabilitySlot.findById(validated.data.slotId).lean<LoadedSlot>();
+    const slot = await AvailabilitySlot.findById(validated.data.slotId); // buscarPorId
     if (!slot) return { success: false, message: SLOT_NOT_AVAILABLE };
     const space = await Space.findOne({ _id: slot.space, isActive: true }).select("administration").lean();
     if (!space || !(await Administration.exists({ _id: space.administration, isActive: true }))) {
@@ -133,12 +128,7 @@ export async function registerBooking(selection: BookingSelection, payNow: boole
           breakdown.items.map((item) => ({ booking: booking._id, component: item.componentId, price: item.price })),
           { session, ordered: true }
         );
-        const blocked = await AvailabilitySlot.findOneAndUpdate(
-          { _id: slot._id, status: SlotStatus.AVAILABLE, startsAt: { $gt: earliestBookableStart() } },
-          { status: SlotStatus.BLOCKED },
-          { session }
-        );
-        if (!blocked) throw new SlotTakenError();
+        if (!(await slot.block(session))) throw new SlotTakenError();
         return booking._id.toString();
       });
     } finally {
@@ -157,12 +147,12 @@ async function loadOwnBooking(bookingId: string) {
   const client = await requireRole(UserRole.CLIENT);
   if (!client || !objectIdSchema.safeParse(bookingId).success) return null;
   await connectToDB();
-  return Booking.findOne({ _id: bookingId, client: client.id }).populate<{ slot: LoadedSlot }>("slot");
+  return Booking.findOne({ _id: bookingId, client: client.id }).populate<{ slot: AvailabilitySlotDocument }>("slot");
 }
 
 export type PaymentResult = ActionResponse & { expired?: boolean; spaceId?: string };
 
-// CU-002-003: confirmarPago(idReserva). A booking past its payment deadline no
+// confirmarPago(idReserva). A booking past its payment deadline no
 // longer accepts the payment, even before the scheduled job cancels it. The
 // approved payment is registered by registerApprovedPayment.
 export async function confirmPayment(bookingId: string): Promise<PaymentResult> {
@@ -171,8 +161,8 @@ export async function confirmPayment(bookingId: string): Promise<PaymentResult> 
     const booking = await loadOwnBooking(bookingId);
     if (!booking) return BOOKING_NOT_FOUND;
 
-    const status = currentBookingStatus(booking, booking.slot);
-    if (!bookingState(status).acceptsPayment()) {
+    if (!booking.acceptsPayment()) {
+      const status = currentBookingStatus(booking, booking.slot);
       const expired = booking.status === BookingStatus.PENDING_PAYMENT && status === BookingStatus.CANCELLED;
       return expired
         ? { success: false, expired: true, spaceId: booking.slot.space.toString() }
@@ -193,7 +183,7 @@ export type CancellationCheck =
   | { kind: "lapsed"; spaceName: string; paidAt: string; deadline: string }
   | { kind: "unavailable" };
 
-// CU-002-004: verificarReglasCancelacion(idReserva), which picks the dialog.
+// verificarReglasCancelacion(idReserva), which picks the dialog.
 export async function checkCancellation(bookingId: string): Promise<CancellationCheck> {
   const booking = await loadOwnBooking(bookingId);
   if (!booking) return { kind: "unavailable" };
@@ -219,7 +209,7 @@ export async function checkCancellation(bookingId: string): Promise<Cancellation
   };
 }
 
-// CU-002-004: cancelarReserva(idReserva). A confirmed booking is cancelled only
+// cancelarReserva(idReserva). A confirmed booking is cancelled only
 // within the withdrawal period; the refund is handled outside the platform.
 export async function cancelBooking(bookingId: string): Promise<ActionResponse> {
   try {
@@ -241,7 +231,7 @@ export async function cancelBooking(bookingId: string): Promise<ActionResponse> 
   return { success: true, message: "Reserva cancelada" };
 }
 
-// CU-002-006: registrarCalificacion(idReserva, puntaje, comentario). One rating
+// registrarCalificacion(idReserva, puntaje, comentario). One rating
 // per completed booking; the space keeps its average.
 export async function registerRating(prevState: unknown, formData: FormData): Promise<ActionResponse> {
   const bookingId = String(formData.get("bookingId") ?? "");
@@ -254,7 +244,7 @@ export async function registerRating(prevState: unknown, formData: FormData): Pr
   try {
     const booking = await loadOwnBooking(bookingId);
     if (!booking) return { ...BOOKING_NOT_FOUND, fields };
-    if (!bookingState(currentBookingStatus(booking, booking.slot)).acceptsRating()) {
+    if (!booking.acceptsRating()) {
       return { success: false, message: "Solo se califica una reserva completada", fields };
     }
     if (await Rating.exists({ booking: booking._id })) {
@@ -264,10 +254,11 @@ export async function registerRating(prevState: unknown, formData: FormData): Pr
     const spaceId = booking.slot.space;
     await Rating.create({ client: booking.client, space: spaceId, booking: booking._id, ...validated.data });
     const ratings = await Rating.find({ space: spaceId }).select("score").lean();
-    await Space.updateOne(
-      { _id: spaceId },
-      { ratingAverage: calculateAverage(ratings.map((rating) => rating.score)), ratingCount: ratings.length }
-    );
+    const space = await Space.findById(spaceId);
+    if (space) {
+      space.updateAverage(calculateAverage(ratings.map((rating) => rating.score)), ratings.length);
+      await space.save();
+    }
   } catch {
     return { success: false, message: "No se pudo registrar la calificación", fields };
   }

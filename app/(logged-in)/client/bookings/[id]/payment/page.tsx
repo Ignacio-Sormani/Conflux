@@ -3,7 +3,7 @@ import { BookingPaymentView } from "@/components/bookings/booking-payment-view";
 import { getBookingSummary } from "@/lib/data/bookings";
 import { objectIdSchema } from "@/lib/validations";
 
-// CU-002-003: the client chose "Pagar" on a booking pending payment, or came back
+// The client chose "Pagar" on a booking pending payment, or came back
 // from the gateway with the payment rejected.
 export default async function BookingPaymentPage({
   params,

@@ -10,7 +10,7 @@ import { connectToDB } from "@/lib/database";
 import { InvitationStatus, UserRole } from "@/lib/enums";
 import { cancelConfirmedEvent } from "@/lib/event-cancellation";
 import { getFormFields } from "@/lib/form-fields";
-import { activeEventLimit, countActiveEvents, findCurrentSubscription, planIncludes } from "@/lib/plan-access";
+import { countActiveEvents, findCurrentSubscription, planIncludes } from "@/lib/plan-access";
 import { PLANS } from "@/lib/plans";
 import { StateError } from "@/lib/state/state-error";
 import { isDuplicateKeyError } from "@/lib/mongo-errors";
@@ -49,7 +49,7 @@ export async function createEvent(prevState: unknown, formData: FormData): Promi
     if (!subscription || !planIncludes(subscription, "events")) return { success: false, message: NO_PLAN, fields };
 
     const activeEvents = await countActiveEvents(client.id);
-    if (activeEvents >= activeEventLimit(subscription)) {
+    if (activeEvents >= subscription.activeEventLimit()) {
       return {
         success: false,
         activeEventLimit: { count: activeEvents, planName: PLANS[subscription.plan].name },
@@ -86,7 +86,7 @@ async function changeEventStatus(eventId: string, transition: EventTransition): 
     if (!event) return { success: false, message: "Evento no encontrado" };
     if (!planIncludes(await findCurrentSubscription(client.id), "events")) return { success: false, message: NO_PLAN };
 
-    if (transition === "cancel") event.booking = undefined;
+    if (transition === "cancel") event.unlinkBooking();
 
     if (transition === "cancel" && event.acceptsMailings()) {
       await cancelConfirmedEvent(event);
@@ -205,10 +205,8 @@ export async function linkBooking(eventId: string, bookingId: string): Promise<A
     if (!linkable) return { success: false, message: BOOKING_NOT_LINKABLE };
     const { booking, slot, space } = linkable;
 
-    event.booking = booking._id;
-    event.place = spacePlace(space);
-    event.date = slot.startsAt;
-    event.maxCapacity = Math.min(event.maxCapacity, space.capacity);
+    event.linkBooking(booking._id, spacePlace(space), slot.startsAt);
+    event.adjustMaxCapacity(space.capacity);
     await event.save();
   } catch (error) {
     if (isDuplicateKeyError(error)) return { success: false, message: BOOKING_NOT_LINKABLE };
@@ -238,7 +236,7 @@ export async function createEventAndLink(prevState: unknown, formData: FormData)
     if (!subscription || !planIncludes(subscription, "events")) return { success: false, message: NO_PLAN, fields };
 
     const activeEvents = await countActiveEvents(client.id);
-    if (activeEvents >= activeEventLimit(subscription)) {
+    if (activeEvents >= subscription.activeEventLimit()) {
       return {
         success: false,
         activeEventLimit: { count: activeEvents, planName: PLANS[subscription.plan].name },

@@ -21,7 +21,7 @@ interface HumanAttentionDialogProps {
   onClose: () => void;
 }
 
-// CU-004-004, prototype P-003.
+// Prototype P-003.
 export function HumanAttentionDialog({ number, open, isPending, onConfirm, onClose }: HumanAttentionDialogProps) {
   return (
     <AlertDialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>

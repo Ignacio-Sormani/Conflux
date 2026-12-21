@@ -14,7 +14,7 @@ import {
   type ISubscriptionSchema,
 } from "@/models";
 
-// EventosController: the reads of the guest list of an event (cu3).
+// EventosController: the reads of the guest list of an event.
 
 type LeanGuest = IGuestSchema & { _id: Types.ObjectId };
 

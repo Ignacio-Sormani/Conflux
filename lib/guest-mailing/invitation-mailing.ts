@@ -6,7 +6,6 @@ import {
   type MailingTemplate,
 } from "@/lib/guest-mailing/guest-mailing";
 import type { MessagePreview } from "@/lib/guest-mailing/guest-message";
-import { generateMissingCodes } from "@/lib/invitation-code";
 import { Guest, type EventDocument, type GuestDocument } from "@/models";
 
 // EnvioInvitacion: the first invitation to the guests not sent yet, or a resend
@@ -40,22 +39,14 @@ export class InvitationMailing extends GuestMailing {
     return { ...preview, withCode: true, withCheckInNote: this.withCheckInNote };
   }
 
-  // The codes are generated only now, so preparing leaves no changes.
+  // The codes are generated only now, so preparing leaves no changes. The used
+  // ones include those of the removed guests.
   protected async beforeSending(recipients: GuestDocument[]) {
-    const used = await Guest.distinct("code", { event: this.event._id, code: { $exists: true } });
-    const withoutCode = recipients.filter((guest) => !guest.code);
-    generateMissingCodes(withoutCode, new Set(used));
-    await Promise.all(withoutCode.map((guest) => guest.save()));
+    const used = await Guest.distinct("code", { event: this.event._id, code: { $exists: true } }); // buscarCodigosPorEvento
+    await Guest.generateMissingCodes(recipients, used);
   }
 
-  // marcarInvitacionEnviada
   protected async afterSending(recipients: GuestDocument[]) {
-    const ids = recipients.map((guest) => guest._id);
-    const sentAt = new Date();
-    await Guest.updateMany(
-      { _id: { $in: ids }, status: InvitationStatus.NOT_SENT },
-      { status: InvitationStatus.PENDING }
-    );
-    await Guest.updateMany({ _id: { $in: ids } }, { lastSentAt: sentAt });
+    await Guest.markInvitationSent(recipients.map((guest) => guest._id));
   }
 }

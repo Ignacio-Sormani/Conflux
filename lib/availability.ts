@@ -1,9 +1,7 @@
 import { DAY_MS } from "@/lib/argentina-time";
 import { SlotStatus } from "@/lib/enums";
-import { AvailabilitySlot, type IAvailabilitySlotSchema } from "@/models";
-
-// Each change only applies if the slot is still in the expected status, so two
-// changes at once never overwrite each other.
+// Only types: the slot model imports this file.
+import type { IAvailabilitySlotSchema } from "@/models/availability-slot";
 
 // A slot is booked more than 24 hours before its start; from then on it expires.
 export function earliestBookableStart() {
@@ -20,30 +18,4 @@ export function currentSlotStatus(slot: Pick<IAvailabilitySlotSchema, "status" |
   return slot.status === SlotStatus.AVAILABLE && slot.startsAt <= earliestBookableStart()
     ? SlotStatus.EXPIRED
     : slot.status;
-}
-
-export function reserveSlot(slotId: string) {
-  return AvailabilitySlot.findOneAndUpdate(
-    { _id: slotId, status: SlotStatus.BLOCKED },
-    { status: SlotStatus.RESERVED },
-    { returnDocument: "after" }
-  );
-}
-
-// A slot released within its last 24 hours can no longer be booked, so it expires.
-export async function releaseSlot(slotId: string) {
-  const heldStatuses = { $in: [SlotStatus.BLOCKED, SlotStatus.RESERVED] };
-  const slot = await AvailabilitySlot.findOne({ _id: slotId, status: heldStatuses }).select("startsAt").lean();
-  if (!slot) return null;
-
-  const status = slot.startsAt > earliestBookableStart() ? SlotStatus.AVAILABLE : SlotStatus.EXPIRED;
-  return AvailabilitySlot.findOneAndUpdate({ _id: slotId, status: heldStatuses }, { status }, { returnDocument: "after" });
-}
-
-// For the scheduled job: stores the expiration of the slots that entered their last 24 hours.
-export function expireSlots() {
-  return AvailabilitySlot.updateMany(
-    { status: SlotStatus.AVAILABLE, startsAt: { $lte: earliestBookableStart() } },
-    { status: SlotStatus.EXPIRED }
-  );
 }

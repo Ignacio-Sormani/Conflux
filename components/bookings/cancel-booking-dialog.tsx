@@ -26,7 +26,7 @@ interface CancelBookingDialogProps {
   onClose: () => void;
 }
 
-// CU-002-004: verificarReglasCancelacion picks the dialog (P-007, P-007c or P-007p).
+// verificarReglasCancelacion picks the dialog (P-007, P-007c or P-007p).
 export function CancelBookingDialog({ bookingId, onClose }: CancelBookingDialogProps) {
   const [check, setCheck] = useState<{ bookingId: string; result: CancellationCheck } | null>(null);
   const [isPending, startTransition] = useTransition();

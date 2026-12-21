@@ -23,7 +23,7 @@ import { confirmPayment } from "@/lib/actions/bookings";
 import type { BookingDetail } from "@/lib/data/bookings";
 import { formatDay, formatTime } from "@/lib/date-format";
 
-// CU-002-003, prototypes P-004 and P-004v, with the look of its mockup. The method and
+// Prototypes P-004 and P-004v, with the look of its mockup. The method and
 // the installments are chosen on the gateway checkout, so this screen only informs them.
 export function BookingPaymentView({ booking, rejected }: { booking: BookingDetail; rejected: boolean }) {
   const router = useRouter();

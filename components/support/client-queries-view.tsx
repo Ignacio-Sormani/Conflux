@@ -32,7 +32,7 @@ function QueryIcon({ className }: { className?: string }) {
   );
 }
 
-// CU-004-001, prototypes P-001 and P-001v.
+// Prototypes P-001 and P-001v.
 export function ClientQueriesView({ queries, status }: ClientQueriesViewProps) {
   const router = useRouter();
   const pathname = usePathname();

@@ -5,13 +5,11 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth-guard";
 import { connectToDB } from "@/lib/database";
-import { currentSlotStatus, earliestBookableStart } from "@/lib/availability";
 import type { ServiceItem } from "@/lib/data/spaces";
-import { SlotStatus, UserRole } from "@/lib/enums";
+import { UserRole } from "@/lib/enums";
 import { uploadFile } from "@/lib/file-storage";
 import { getFormFields } from "@/lib/form-fields";
 import { isDuplicateKeyError } from "@/lib/mongo-errors";
-import { buildServiceTree } from "@/lib/pricing/service-component";
 import {
   fieldErrors,
   IMAGE_ERROR,
@@ -30,26 +28,13 @@ import {
   Image,
   Pack,
   Service,
-  ServiceComponent,
   Space,
-  SPACE_NAME_COLLATION,
-  type IServiceComponentSchema,
 } from "@/models";
 import type { ActionResponse } from "./types";
 
 const SPACE_FIELDS = ["name", "description", "category", "capacity", "street", "number", "city", "province"];
 const DUPLICATE_NAME = "Ya existe un espacio con ese nombre en tu administración";
 const DUPLICATE_NAME_ON_MODIFY = "Ya existe otro espacio con ese nombre en tu administración";
-
-// The unique index is the real guard; this check gives the usual message first.
-async function nameTaken(administrationId: Types.ObjectId, name: string, excludeSpaceId?: string) {
-  const space = await Space.exists({
-    administration: administrationId,
-    name,
-    ...(excludeSpaceId && { _id: { $ne: excludeSpaceId } }),
-  }).collation(SPACE_NAME_COLLATION);
-  return space !== null;
-}
 
 // The space page and the pages below it: edit form and configuration panels.
 function revalidateSpace(spaceId: string) {
@@ -78,10 +63,10 @@ export async function createSpace(prevState: unknown, formData: FormData): Promi
   let spaceId: string;
   try {
     await connectToDB();
-    const administration = await Administration.findById(admin.administration).lean();
+    const administration = await Administration.findById(admin.administration);
     if (!administration) return { success: false, message: "No autorizado", fields };
 
-    if (await nameTaken(administration._id, validated.data.name)) {
+    if (await administration.hasSpaceNamed(validated.data.name)) {
       return { success: false, errors: { name: DUPLICATE_NAME }, fields };
     }
 
@@ -115,14 +100,14 @@ export async function modifySpace(prevState: unknown, formData: FormData): Promi
     const space = await Space.findOne({ _id: spaceId, administration: admin.administration });
     if (!space) return { success: false, message: "Espacio no encontrado", fields };
 
-    const administration = await Administration.findById(admin.administration).lean();
+    const administration = await Administration.findById(admin.administration);
     if (!administration) return { success: false, message: "No autorizado", fields };
 
-    if (await nameTaken(administration._id, validated.data.name, spaceId)) {
+    if (await administration.hasSpaceNamed(validated.data.name, spaceId)) {
       return { success: false, errors: { name: DUPLICATE_NAME_ON_MODIFY }, fields };
     }
 
-    space.set(validated.data);
+    space.updateData(validated.data);
     await space.save();
   } catch (error) {
     if (isDuplicateKeyError(error)) return { success: false, errors: { name: DUPLICATE_NAME_ON_MODIFY }, fields };
@@ -147,7 +132,8 @@ async function changeSpaceStatus(spaceId: string, active: boolean): Promise<Acti
     const space = await Space.findOne({ _id: spaceId, ...(!isSuperadmin && { administration: user.administration }) });
     if (!space) return { success: false, message: "Espacio no encontrado" };
 
-    space.isActive = active;
+    if (active) space.activate();
+    else space.deactivate();
     await space.save();
   } catch {
     return { success: false, message: "No se pudo cambiar el estado del espacio" };
@@ -213,9 +199,9 @@ export async function checkSlotStatus(slotId: string): Promise<boolean> {
   if (!admin?.administration || !objectIdSchema.safeParse(slotId).success) return false;
 
   await connectToDB();
-  const slot = await AvailabilitySlot.findById(slotId).lean();
+  const slot = await AvailabilitySlot.findById(slotId); // buscarPorId
   if (!slot || !(await ownsSpace(admin.administration, slot.space))) return false;
-  return currentSlotStatus(slot) === SlotStatus.AVAILABLE;
+  return slot.isAvailable();
 }
 
 export async function deleteSlot(slotId: string): Promise<ActionResponse> {
@@ -226,18 +212,14 @@ export async function deleteSlot(slotId: string): Promise<ActionResponse> {
   let spaceId: string;
   try {
     await connectToDB();
-    const slot = await AvailabilitySlot.findById(slotId).lean();
+    const slot = await AvailabilitySlot.findById(slotId); // buscarPorId
     if (!slot || !(await ownsSpace(admin.administration, slot.space))) {
       return { success: false, message: "Slot no encontrado" };
     }
     spaceId = slot.space.toString();
 
     // A client may have blocked the slot, or it may have expired, since it was checked.
-    const deleted = await AvailabilitySlot.updateOne(
-      { _id: slotId, status: SlotStatus.AVAILABLE, startsAt: { $gt: earliestBookableStart() } },
-      { deletedAt: new Date() }
-    );
-    if (deleted.modifiedCount === 0) return { success: false, message: SLOT_NOT_AVAILABLE };
+    if (!(await slot.softDelete())) return { success: false, message: SLOT_NOT_AVAILABLE };
   } catch {
     return { success: false, message: "No se pudo eliminar el slot" };
   }
@@ -296,7 +278,7 @@ export async function modifyService(prevState: unknown, formData: FormData): Pro
     }
     spaceId = service.space.toString();
 
-    service.set({ ...validated.data, description: validated.data.description ?? null });
+    service.updateData(validated.data);
     await service.save();
   } catch {
     return { success: false, message: "No se pudieron guardar los cambios", fields };
@@ -338,8 +320,7 @@ export async function deleteService(serviceId: string): Promise<ActionResponse> 
       return { success: false, message: "No se puede eliminar el servicio" };
     }
 
-    service.deletedAt = new Date();
-    await service.save();
+    await service.softDelete();
   } catch {
     return { success: false, message: "No se pudo eliminar el servicio" };
   }
@@ -365,7 +346,7 @@ export async function getAvailableServices(spaceId: string): Promise<ServiceItem
   }));
 }
 
-// The price of a pack with these services and discount, from the Composite.
+// The price of a pack with these services and discount, from a pack that is never saved.
 export async function calculatePackPreview(componentIds: string[], discount: number): Promise<number | null> {
   const admin = await requireRole(UserRole.ADMIN);
   if (!admin?.administration) return null;
@@ -374,22 +355,14 @@ export async function calculatePackPreview(componentIds: string[], discount: num
   if (!validated.success) return null;
 
   await connectToDB();
-  // A pack offers only individual services, so a pack among the ids is rejected below.
-  const components = await ServiceComponent.find({ _id: { $in: validated.data.components } }).lean<
-    (IServiceComponentSchema & { _id: Types.ObjectId; price?: number })[]
-  >();
-  const services = components.flatMap((component) =>
-    component.kind === "Service" && component.price !== undefined ? [{ ...component, price: component.price }] : []
-  );
+  // A pack groups only individual services, so a pack among the ids is not found and is rejected below.
+  const services = await Service.find({ _id: { $in: validated.data.components } });
   const spaceIds = new Set(services.map((service) => service.space.toString()));
   if (services.length !== validated.data.components.length || spaceIds.size !== 1) return null;
   if (!(await ownsSpace(admin.administration, [...spaceIds][0]))) return null;
 
-  const tree = buildServiceTree(
-    services.map((service) => ({ id: service._id.toString(), name: service.name, price: service.price })),
-    [{ id: "preview", name: "", discount: validated.data.discount, componentIds: validated.data.components }]
-  );
-  return tree.get("preview")?.calculatePrice().round(2).toNumber() ?? null;
+  const pack = new Pack({ discount: validated.data.discount, components: services });
+  return pack.calculatePrice().round(2).toNumber();
 }
 
 const PACK_FIELDS = ["name", "description", "discount"];
@@ -458,7 +431,7 @@ export async function registerPackChanges(prevState: unknown, formData: FormData
       return { success: false, message: "No se pudieron guardar los cambios", fields };
     }
 
-    pack.set({ ...validated.data, description: validated.data.description ?? null });
+    pack.updateData(validated.data);
     await pack.save();
   } catch {
     return { success: false, message: "No se pudieron guardar los cambios", fields };
@@ -482,8 +455,7 @@ export async function deletePack(packId: string): Promise<ActionResponse> {
     }
     spaceId = pack.space.toString();
 
-    pack.deletedAt = new Date();
-    await pack.save();
+    await pack.softDelete();
   } catch {
     return { success: false, message: "No se pudo eliminar el pack" };
   }
@@ -545,9 +517,7 @@ export async function reorderImages(spaceId: string, newOrder: string[]): Promis
       return { success: false, message: "No se pudo actualizar el orden" };
     }
 
-    await Image.bulkWrite(
-      newOrder.map((id, order) => ({ updateOne: { filter: { _id: id, space: spaceId }, update: { order } } }))
-    );
+    await Image.updateOrder(spaceId, newOrder);
   } catch {
     return { success: false, message: "No se pudo actualizar el orden" };
   }
@@ -570,8 +540,7 @@ export async function deleteImage(imageId: string): Promise<ActionResponse> {
     }
     spaceId = image.space.toString();
 
-    image.deletedAt = new Date();
-    await image.save();
+    await image.softDelete();
   } catch {
     return { success: false, message: "No se pudo eliminar la imagen" };
   }

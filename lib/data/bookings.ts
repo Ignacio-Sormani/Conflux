@@ -5,7 +5,6 @@ import { connectToDB } from "@/lib/database";
 import { BookingStatus, UserRole } from "@/lib/enums";
 import { findCurrentSubscription, planIncludes } from "@/lib/plan-access";
 import { applyCharge, buildBreakdown, type BookingBreakdown } from "@/lib/pricing/booking-pricing";
-import { buildServiceTree } from "@/lib/pricing/service-component";
 import { bookingState, currentBookingStatus, withdrawalLimit } from "@/lib/state/booking-state";
 import {
   Administration,
@@ -23,9 +22,10 @@ import {
   User,
   type IAvailabilitySlotSchema,
   type IBookingSchema,
+  type ServiceDocument,
 } from "@/models";
 
-// ReservasController: the reads of the client's bookings (cu2). Every amount is
+// ReservasController: the reads of the client's bookings. Every amount is
 // the one stored at booking time, never recalculated.
 
 type LeanBooking = IBookingSchema & { _id: Types.ObjectId };
@@ -157,7 +157,7 @@ async function buildListItems(clientId: string, bookings: LeanBooking[]): Promis
   });
 }
 
-// CU-002-001: obtenerReservasCliente(idCliente).
+// obtenerReservasCliente(idCliente).
 export async function getClientBookings(): Promise<BookingListItem[]> {
   const client = await requireRole(UserRole.CLIENT);
   if (!client) return [];
@@ -166,14 +166,14 @@ export async function getClientBookings(): Promise<BookingListItem[]> {
   return buildListItems(client.id, bookings);
 }
 
-// CU-002-001, 3.A-B: filtrarReservas(idCliente, estado). The status is the current
+// filtrarReservas(idCliente, estado). The status is the current
 // one, so an unpaid booking past its deadline is listed as cancelled.
 export async function filterClientBookings(status: BookingStatus): Promise<BookingListItem[]> {
   const bookings = await getClientBookings();
   return bookings.filter((booking) => booking.status === status);
 }
 
-// CU-002-002: prepararFormularioReserva(idSlot, idEspacio), with aplicarCargo on its prices.
+// prepararFormularioReserva(idSlot, idEspacio), with aplicarCargo on its prices.
 export async function getBookingForm(slotId: string, spaceId: string): Promise<BookingFormData | null> {
   if (!(await requireRole(UserRole.CLIENT))) return null;
   await connectToDB();
@@ -184,19 +184,12 @@ export async function getBookingForm(slotId: string, spaceId: string): Promise<B
   if (!space || !(await Administration.exists({ _id: space.administration, isActive: true }))) return null;
 
   const [services, packs] = await Promise.all([
-    Service.find({ space: spaceId }).collation({ locale: "es" }).sort({ name: 1 }).lean(),
-    Pack.find({ space: spaceId }).collation({ locale: "es" }).sort({ name: 1 }).lean(),
+    Service.find({ space: spaceId }).collation({ locale: "es" }).sort({ name: 1 }),
+    Pack.find({ space: spaceId })
+      .populate<{ components: ServiceDocument[] }>("components")
+      .collation({ locale: "es" })
+      .sort({ name: 1 }),
   ]);
-  const tree = buildServiceTree(
-    services.map((service) => ({ id: service._id.toString(), name: service.name, price: service.price })),
-    packs.map((pack) => ({
-      id: pack._id.toString(),
-      name: pack.name,
-      discount: pack.discount,
-      componentIds: pack.components.map((id) => id.toString()),
-    }))
-  );
-  const finalPrice = (id: string) => applyCharge(tree.get(id)?.calculatePrice() ?? 0);
 
   return {
     space: await bookingSpace(space),
@@ -211,15 +204,15 @@ export async function getBookingForm(slotId: string, spaceId: string): Promise<B
       id: service._id.toString(),
       name: service.name,
       description: service.description,
-      finalPrice: finalPrice(service._id.toString()),
+      finalPrice: applyCharge(service.calculatePrice()),
     })),
     packs: packs.map((pack) => {
-      const componentIds = pack.components.map((id) => id.toString());
+      const componentIds = pack.components.map((service) => service._id.toString());
       return {
         id: pack._id.toString(),
         name: pack.name,
         discount: pack.discount,
-        finalPrice: finalPrice(pack._id.toString()),
+        finalPrice: applyCharge(pack.calculatePrice()),
         componentIds,
         componentNames: services.filter((service) => componentIds.includes(service._id.toString())).map(({ name }) => name),
       };
@@ -270,7 +263,7 @@ async function buildDetail(clientId: string, booking: LeanBooking): Promise<Book
   };
 }
 
-// CU-002-003: obtenerResumenReserva(idReserva), for the payment.
+// obtenerResumenReserva(idReserva), for the payment.
 export async function getBookingSummary(bookingId: string): Promise<BookingDetail | null> {
   const own = await ownBooking(bookingId);
   return own && buildDetail(own.client.id, own.booking);
@@ -294,7 +287,7 @@ export async function getBookingConfirmation(bookingId: string): Promise<Booking
   return { ...detail, payment: detail.payment, withdrawalDeadline: detail.withdrawalDeadline, clientEmail: client.email };
 }
 
-// CU-002-005: obtenerDetalleReserva(idReserva).
+// obtenerDetalleReserva(idReserva).
 export async function getBookingDetail(bookingId: string): Promise<BookingDetail | null> {
   const own = await ownBooking(bookingId);
   return own && buildDetail(own.client.id, own.booking);

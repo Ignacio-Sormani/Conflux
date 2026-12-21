@@ -8,7 +8,7 @@ interface Counter {
   color?: string;
 }
 
-// CU-003-008, prototype P-010.
+// Prototype P-010.
 export function OutreachStatusView({ status }: { status: OutreachStatus }) {
   const counters: Counter[] = [
     { label: "Invitados", value: status.invited },

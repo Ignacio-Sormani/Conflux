@@ -16,7 +16,7 @@ import {
   type ISupportQuerySchema,
 } from "@/models";
 
-// SoporteController: the client's reads of their own support queries (cu4), and
+// SoporteController: the client's reads of their own support queries, and
 // the Super Admin's reads of every query of the platform.
 
 type LeanQuery = ISupportQuerySchema & { _id: Types.ObjectId };
@@ -118,7 +118,7 @@ function toClientListItem(query: LeanQuery): ClientQueryListItem {
   };
 }
 
-// CU-004-001: obtenerConsultas(idCliente).
+// obtenerConsultas(idCliente).
 export async function getClientQueries(): Promise<ClientQueryListItem[]> {
   const client = await requireRole(UserRole.CLIENT);
   if (!client) return [];
@@ -128,7 +128,7 @@ export async function getClientQueries(): Promise<ClientQueryListItem[]> {
   return queries.map(toClientListItem);
 }
 
-// CU-004-001, 3.A: filtrarConsultas(idCliente, estado).
+// 3.A: filtrarConsultas(idCliente, estado).
 export async function filterClientQueries(status: SupportQueryStatus): Promise<ClientQueryListItem[]> {
   const client = await requireRole(UserRole.CLIENT);
   if (!client) return [];
@@ -140,7 +140,7 @@ export async function filterClientQueries(status: SupportQueryStatus): Promise<C
   return queries.map(toClientListItem);
 }
 
-// CU-004-007: obtenerDetalleConsulta(idConsulta). Only a query of the client.
+// obtenerDetalleConsulta(idConsulta). Only a query of the client.
 export async function getClientQueryDetail(queryId: string): Promise<ClientQueryDetail | null> {
   const client = await requireRole(UserRole.CLIENT);
   if (!client) return null;

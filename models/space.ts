@@ -20,12 +20,21 @@ export interface ISpaceSchema {
   updatedAt: Date;
 }
 
+export interface ISpaceMethods {
+  updateData(data: Partial<ISpaceSchema>): void;
+  activate(): void;
+  deactivate(): void;
+  updateAverage(average: number, count: number): void;
+}
+
+type SpaceModel = Model<ISpaceSchema, object, ISpaceMethods>;
+
 export type LeanSpace = ISpaceSchema & { _id: Types.ObjectId };
 
 // Names compare without case or accents: "Salón" and "salon" are the same name.
 export const SPACE_NAME_COLLATION = { locale: "es", strength: 1 };
 
-const SpaceSchema = new Schema<ISpaceSchema>(
+const SpaceSchema = new Schema<ISpaceSchema, SpaceModel, ISpaceMethods>(
   {
     administration: {
       type: Schema.Types.ObjectId,
@@ -52,6 +61,24 @@ const SpaceSchema = new Schema<ISpaceSchema>(
   { timestamps: true }
 );
 
+// actualizarDatos
+SpaceSchema.methods.updateData = function (data: Partial<ISpaceSchema>) {
+  this.set(data);
+};
+// activar
+SpaceSchema.methods.activate = function () {
+  this.isActive = true;
+};
+// desactivar
+SpaceSchema.methods.deactivate = function () {
+  this.isActive = false;
+};
+// actualizarPromedio
+SpaceSchema.methods.updateAverage = function (average: number, count: number) {
+  this.ratingAverage = average;
+  this.ratingCount = count;
+};
+
 SpaceSchema.index({ administration: 1, name: 1 }, { unique: true, collation: SPACE_NAME_COLLATION });
 SpaceSchema.index({ category: 1 });
 SpaceSchema.index({ city: 1 });
@@ -61,4 +88,4 @@ SpaceSchema.index({ deletedAt: 1 });
 applySoftDelete(SpaceSchema);
 
 export const Space =
-  (mongoose.models.Space as Model<ISpaceSchema> | undefined) ?? model<ISpaceSchema>("Space", SpaceSchema);
+  (mongoose.models.Space as SpaceModel | undefined) ?? model<ISpaceSchema, SpaceModel>("Space", SpaceSchema);

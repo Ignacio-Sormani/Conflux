@@ -5,7 +5,7 @@ import { OutreachStatusView } from "@/components/events/outreach-status-view";
 import { getEventHeader, getOutreachStatus } from "@/lib/data/events";
 import { objectIdSchema } from "@/lib/validations";
 
-// CU-003-008: the client chose the "Convocatoria" tab of the event.
+// The client chose the "Convocatoria" tab of the event.
 export default async function EventOutreachPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!objectIdSchema.safeParse(id).success) notFound();

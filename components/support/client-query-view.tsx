@@ -42,7 +42,7 @@ export function QueryHeading({ query }: { query: Pick<ClientQueryDetail, "number
   );
 }
 
-// CU-004-007: the query in the screen of its status, open (P-002), escalated or
+// The query in the screen of its status, open (P-002), escalated or
 // in progress (P-002d) or closed (P-006).
 export function ClientQueryView({ query }: { query: ClientQueryDetail }) {
   const router = useRouter();
@@ -58,7 +58,7 @@ export function ClientQueryView({ query }: { query: ClientQueryDetail }) {
   const assistantOffers =
     isOpen && lastMessage?.author === MessageAuthor.ASSISTANT && offersHumanHelp(lastMessage.text);
 
-  // CU-004-004: prepararAtencionHumana, then the confirmation dialog.
+  // prepararAtencionHumana, then the confirmation dialog.
   function askForPerson(reason: EscalationReason) {
     startChanging(async () => {
       const result = await prepareHumanAttention(query.id);
@@ -79,7 +79,7 @@ export function ClientQueryView({ query }: { query: ClientQueryDetail }) {
     });
   }
 
-  // CU-004-005: closing leads to the rating screen.
+  // Closing leads to the rating screen.
   function close() {
     startChanging(async () => {
       const result = await confirmResolution(query.id);

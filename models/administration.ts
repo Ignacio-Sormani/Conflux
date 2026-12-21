@@ -1,5 +1,6 @@
 import mongoose, { Schema, model, type Model } from "mongoose";
 import { applySoftDelete } from "@/lib/soft-delete";
+import { Space, SPACE_NAME_COLLATION } from "@/models/space";
 
 export interface IAdministrationSchema {
   name: string;
@@ -12,7 +13,13 @@ export interface IAdministrationSchema {
   updatedAt: Date;
 }
 
-const AdministrationSchema = new Schema<IAdministrationSchema>(
+export interface IAdministrationMethods {
+  hasSpaceNamed(name: string, excludeSpaceId?: string): Promise<boolean>;
+}
+
+type AdministrationModel = Model<IAdministrationSchema, object, IAdministrationMethods>;
+
+const AdministrationSchema = new Schema<IAdministrationSchema, AdministrationModel, IAdministrationMethods>(
   {
     name: { type: String, required: true, unique: true },
     address: { type: String, required: true },
@@ -31,11 +38,21 @@ AdministrationSchema.virtual("admins", {
   foreignField: "administration",
 });
 
+// tieneEspacioConNombre. The unique index is the real guard; this check gives the usual message first.
+AdministrationSchema.methods.hasSpaceNamed = async function (name: string, excludeSpaceId?: string) {
+  const space = await Space.exists({
+    administration: this._id,
+    name,
+    ...(excludeSpaceId && { _id: { $ne: excludeSpaceId } }),
+  }).collation(SPACE_NAME_COLLATION);
+  return space !== null;
+};
+
 AdministrationSchema.index({ isActive: 1 });
 AdministrationSchema.index({ deletedAt: 1 });
 
 applySoftDelete(AdministrationSchema);
 
 export const Administration =
-  (mongoose.models.Administration as Model<IAdministrationSchema> | undefined) ??
-  model<IAdministrationSchema>("Administration", AdministrationSchema);
+  (mongoose.models.Administration as AdministrationModel | undefined) ??
+  model<IAdministrationSchema, AdministrationModel>("Administration", AdministrationSchema);

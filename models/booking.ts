@@ -2,7 +2,7 @@ import mongoose, { Schema, model, Types, type HydratedDocument, type Model } fro
 import { BookingStatus } from "@/lib/enums";
 import { applyPublisher, type IPublisherMethods } from "@/lib/notifications/publisher";
 import { applySoftDelete } from "@/lib/soft-delete";
-import { bookingState, type BookingState } from "@/lib/state/booking-state";
+import { bookingState, currentBookingStatus, slotOf, type BookingState } from "@/lib/state/booking-state";
 
 // Amounts are stored as they were at booking time and never recalculated.
 export interface IBookingSchema {
@@ -79,11 +79,13 @@ BookingSchema.methods.complete = function () {
 BookingSchema.methods.canBeCancelled = function () {
   return bookingState(this.status).canBeCancelled(this);
 };
+// admitePago: by the status as of now, so it needs the slot loaded.
 BookingSchema.methods.acceptsPayment = function () {
-  return bookingState(this.status).acceptsPayment();
+  return bookingState(currentBookingStatus(this, slotOf(this))).acceptsPayment();
 };
+// admiteCalificacion
 BookingSchema.methods.acceptsRating = function () {
-  return bookingState(this.status).acceptsRating();
+  return bookingState(currentBookingStatus(this, slotOf(this))).acceptsRating();
 };
 BookingSchema.methods.changeState = function (state: BookingState) {
   this.status = state.status;

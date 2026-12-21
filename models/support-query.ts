@@ -24,9 +24,20 @@ export interface ISupportQuerySchema {
   updatedAt: Date;
 }
 
-type SupportQueryModel = Model<ISupportQuerySchema, object, IPublisherMethods>;
+interface ISupportQueryMethods {
+  acceptsMessages(): boolean;
+  isOpen(): boolean;
+  isEscalated(): boolean;
+  escalate(reason: EscalationReason): void;
+  close(resolvedAt: Date): void;
+  acceptsRating(): boolean;
+  rate(score: number, comment?: string): void;
+}
 
-const SupportQuerySchema = new Schema<ISupportQuerySchema, SupportQueryModel, IPublisherMethods>(
+type SupportQueryMethods = IPublisherMethods & ISupportQueryMethods;
+type SupportQueryModel = Model<ISupportQuerySchema, object, SupportQueryMethods>;
+
+const SupportQuerySchema = new Schema<ISupportQuerySchema, SupportQueryModel, SupportQueryMethods>(
   {
     client: { type: Schema.Types.ObjectId, ref: "User", required: true },
     booking: { type: Schema.Types.ObjectId, ref: "Booking" },
@@ -57,6 +68,45 @@ const SupportQuerySchema = new Schema<ISupportQuerySchema, SupportQueryModel, IP
 SupportQuerySchema.index({ client: 1, status: 1 });
 SupportQuerySchema.index({ status: 1, escalatedAt: 1 });
 SupportQuerySchema.index({ deletedAt: 1 });
+
+// admiteMensajes
+SupportQuerySchema.methods.acceptsMessages = function (this: ISupportQuerySchema) {
+  return this.status !== SupportQueryStatus.CLOSED;
+};
+
+// estaAbierta
+SupportQuerySchema.methods.isOpen = function (this: ISupportQuerySchema) {
+  return this.status === SupportQueryStatus.OPEN;
+};
+
+// estaDerivada: escalated or in progress.
+SupportQuerySchema.methods.isEscalated = function (this: ISupportQuerySchema) {
+  return this.status === SupportQueryStatus.ESCALATED || this.status === SupportQueryStatus.IN_PROGRESS;
+};
+
+// derivar
+SupportQuerySchema.methods.escalate = function (this: ISupportQuerySchema, reason: EscalationReason) {
+  this.status = SupportQueryStatus.ESCALATED;
+  this.escalationReason = reason;
+  this.escalatedAt = new Date();
+};
+
+// cerrar
+SupportQuerySchema.methods.close = function (this: ISupportQuerySchema, resolvedAt: Date) {
+  this.status = SupportQueryStatus.CLOSED;
+  this.resolvedAt = resolvedAt;
+};
+
+// admiteCalificacion: a closed query is rated once.
+SupportQuerySchema.methods.acceptsRating = function (this: ISupportQuerySchema) {
+  return this.status === SupportQueryStatus.CLOSED && this.score === undefined;
+};
+
+// calificar
+SupportQuerySchema.methods.rate = function (this: ISupportQuerySchema, score: number, comment?: string) {
+  this.score = score;
+  this.ratingComment = comment;
+};
 
 applySoftDelete(SupportQuerySchema);
 applyPublisher(SupportQuerySchema);

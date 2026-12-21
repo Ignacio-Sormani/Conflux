@@ -18,7 +18,7 @@ import {
 } from "@/lib/enums";
 import { getFormFields } from "@/lib/form-fields";
 import { subscribeNotifiers } from "@/lib/notifications/subscribers";
-import { activeEventLimit, countActiveEvents, findCurrentSubscription } from "@/lib/plan-access";
+import { countActiveEvents, findCurrentSubscription } from "@/lib/plan-access";
 import { PLANS } from "@/lib/plans";
 import { currentBookingStatus, withdrawalLimit } from "@/lib/state/booking-state";
 import { StateError } from "@/lib/state/state-error";
@@ -41,6 +41,7 @@ import {
   SupportMessage,
   SupportQuery,
   User,
+  type AvailabilitySlotDocument,
   type IAvailabilitySlotSchema,
 } from "@/models";
 import type { ActionResponse } from "./types";
@@ -51,8 +52,6 @@ const RELATED_ARTICLES = 3;
 const UNAUTHORIZED: ActionResponse = { success: false, message: "No autorizado" };
 const QUERY_NOT_FOUND: ActionResponse = { success: false, message: "Consulta no encontrada" };
 const QUERY_NOT_OPEN: ActionResponse = { success: false, message: "La consulta ya no está abierta" };
-
-type LoadedSlot = IAvailabilitySlotSchema & { _id: Types.ObjectId };
 
 // The subject is the first line of the first message, cut to the length of a stored name.
 function subjectOf(text: string): string {
@@ -67,7 +66,7 @@ function revalidateQuery(queryId: string) {
   revalidatePath("/superadmin/support");
 }
 
-// CU-004-002: iniciarConsulta(idCliente, texto).
+// iniciarConsulta(idCliente, texto).
 export async function startQuery(prevState: unknown, formData: FormData): Promise<ActionResponse> {
   const client = await requireRole(UserRole.CLIENT);
   if (!client) return UNAUTHORIZED;
@@ -98,7 +97,7 @@ export async function startQuery(prevState: unknown, formData: FormData): Promis
   redirect(`/client/support/${queryId}`);
 }
 
-// CU-004-003: enviarMensaje(idConsulta, texto).
+// enviarMensaje(idConsulta, texto).
 export async function sendMessage(prevState: unknown, formData: FormData): Promise<ActionResponse> {
   const client = await requireRole(UserRole.CLIENT);
   if (!client) return UNAUTHORIZED;
@@ -118,13 +117,13 @@ export async function sendMessage(prevState: unknown, formData: FormData): Promi
     const query = await SupportQuery.findOne({ _id: queryId, client: client.id }); // buscarPorId
     if (!query) return { ...QUERY_NOT_FOUND, fields };
     // admiteMensajes
-    if (query.status === SupportQueryStatus.CLOSED) {
+    if (!query.acceptsMessages()) {
       return { success: false, message: "La consulta está cerrada: para recibir ayuda, iniciá una nueva.", fields };
     }
 
     await SupportMessage.create({ query: query._id, author: MessageAuthor.CLIENT, text: validated.data.text });
     // estaDerivada: an escalated query waits for the team, the assistant no longer answers.
-    if (query.status === SupportQueryStatus.OPEN) await elaborateAssistantReply(query._id);
+    if (!query.isEscalated()) await elaborateAssistantReply(query._id);
   } catch {
     return { success: false, message: "No se pudo enviar el mensaje", fields };
   }
@@ -133,22 +132,22 @@ export async function sendMessage(prevState: unknown, formData: FormData): Promi
   return { success: true };
 }
 
-// CU-004-004: prepararAtencionHumana(idConsulta). The dialog opens only for an open query.
+// prepararAtencionHumana(idConsulta). The dialog opens only for an open query.
 export async function prepareHumanAttention(queryId: string): Promise<ActionResponse> {
   const client = await requireRole(UserRole.CLIENT);
   if (!client) return UNAUTHORIZED;
   if (!objectIdSchema.safeParse(queryId).success) return QUERY_NOT_FOUND;
 
   await connectToDB();
-  const query = await SupportQuery.findOne({ _id: queryId, client: client.id }).select("status").lean(); // buscarPorId
+  const query = await SupportQuery.findOne({ _id: queryId, client: client.id }); // buscarPorId
   if (!query) return QUERY_NOT_FOUND;
-  return query.status === SupportQueryStatus.OPEN ? { success: true } : QUERY_NOT_OPEN; // estaAbierta
+  return query.isOpen() ? { success: true } : QUERY_NOT_OPEN; // estaAbierta
 }
 
 // The client asks for a person, by themselves or from the assistant's offer.
 const HUMAN_ATTENTION_REASONS = [EscalationReason.CLIENT_REQUEST, EscalationReason.ASSISTANT_UNRESOLVED];
 
-// CU-004-004: solicitarAtencionHumana(idConsulta, motivo).
+// solicitarAtencionHumana(idConsulta, motivo).
 export async function requestHumanAttention(queryId: string, reason: EscalationReason): Promise<ActionResponse> {
   const client = await requireRole(UserRole.CLIENT);
   if (!client) return UNAUTHORIZED;
@@ -167,7 +166,7 @@ export async function requestHumanAttention(queryId: string, reason: EscalationR
   return { success: true };
 }
 
-// CU-004-002, 1.A: solicitarCancelacionFueraDePlazo(idCliente, idReserva). The
+// solicitarCancelacionFueraDePlazo(idCliente, idReserva). The
 // query is registered with the booking and escalated at once, without the assistant.
 export async function requestOutOfTermCancellation(bookingId: string): Promise<ActionResponse> {
   const client = await requireRole(UserRole.CLIENT);
@@ -200,7 +199,7 @@ export async function requestOutOfTermCancellation(bookingId: string): Promise<A
   redirect(`/client/support/${queryId}`);
 }
 
-// CU-004-005: confirmarResolucion(idConsulta). The client closes the query from
+// confirmarResolucion(idConsulta). The client closes the query from
 // any status but closed; the team hears of it if the query was already theirs.
 export async function confirmResolution(queryId: string): Promise<ActionResponse> {
   const client = await requireRole(UserRole.CLIENT);
@@ -213,10 +212,8 @@ export async function confirmResolution(queryId: string): Promise<ActionResponse
     if (!query) return QUERY_NOT_FOUND;
     if (query.status === SupportQueryStatus.CLOSED) return { success: false, message: "La consulta ya está cerrada" };
 
-    const wasEscalated = query.status !== SupportQueryStatus.OPEN;
-    // cerrar(fechaResolucion)
-    query.status = SupportQueryStatus.CLOSED;
-    query.resolvedAt = new Date();
+    const wasEscalated = query.isEscalated(); // estaDerivada
+    query.close(new Date()); // cerrar(fechaResolucion)
     query.closedByClient = true;
     await query.save();
 
@@ -232,7 +229,7 @@ export async function confirmResolution(queryId: string): Promise<ActionResponse
   return { success: true };
 }
 
-// CU-004-006: calificarAtencion(idConsulta, puntaje, comentario). A closed query
+// calificarAtencion(idConsulta, puntaje, comentario). A closed query
 // is rated once.
 export async function rateAttention(prevState: unknown, formData: FormData): Promise<ActionResponse> {
   const client = await requireRole(UserRole.CLIENT);
@@ -253,13 +250,11 @@ export async function rateAttention(prevState: unknown, formData: FormData): Pro
     const query = await SupportQuery.findOne({ _id: queryId, client: client.id }); // buscarPorId
     if (!query) return { ...QUERY_NOT_FOUND, fields };
     // admiteCalificacion
-    if (query.status !== SupportQueryStatus.CLOSED || query.score !== undefined) {
+    if (!query.acceptsRating()) {
       return { success: false, message: "La consulta ya no admite calificación", fields };
     }
 
-    // calificar(puntaje, comentario)
-    query.score = validated.data.score;
-    query.ratingComment = validated.data.comment;
+    query.rate(validated.data.score, validated.data.comment); // calificar(puntaje, comentario)
     await query.save();
   } catch {
     return { success: false, message: "No se pudo registrar la calificación", fields };
@@ -352,9 +347,8 @@ export async function registerResolution(prevState: unknown, formData: FormData)
     if (query.status !== SupportQueryStatus.IN_PROGRESS) return { ...QUERY_NOT_IN_PROGRESS, fields };
     if (query.superadmin?.toString() !== superadmin.id) return { ...QUERY_NOT_ASSIGNED, fields };
 
-    query.status = SupportQueryStatus.CLOSED;
+    query.close(new Date()); // cerrar(fechaResolucion)
     query.resolution = validated.data.resolution;
-    query.resolvedAt = new Date();
     query.closedByClient = false;
     await query.save();
 
@@ -383,7 +377,7 @@ export async function cancelOutOfTermBooking(queryId: string): Promise<ActionRes
     if (query.status !== SupportQueryStatus.IN_PROGRESS) return QUERY_NOT_IN_PROGRESS;
     if (query.superadmin?.toString() !== superadmin.id) return QUERY_NOT_ASSIGNED;
 
-    const booking = query.booking && (await Booking.findById(query.booking).populate<{ slot: LoadedSlot }>("slot"));
+    const booking = query.booking && (await Booking.findById(query.booking).populate<{ slot: AvailabilitySlotDocument }>("slot"));
     if (!booking || currentBookingStatus(booking, booking.slot) !== BookingStatus.CONFIRMED) {
       return { success: false, message: "La reserva ya no está confirmada" };
     }
@@ -402,17 +396,14 @@ export async function cancelOutOfTermBooking(queryId: string): Promise<ActionRes
   return { success: true, message: "Reserva cancelada" };
 }
 
-// CU-004-009: derivarConsulta(idConsulta, motivo). The query keeps the whole
+// derivarConsulta(idConsulta, motivo). The query keeps the whole
 // conversation; the assistant notice and the Super Admin notification follow.
 async function escalateQuery(queryId: string, clientId: string, reason: EscalationReason): Promise<ActionResponse> {
   const query = await SupportQuery.findOne({ _id: queryId, client: clientId }); // buscarPorId
   if (!query) return QUERY_NOT_FOUND;
-  if (query.status !== SupportQueryStatus.OPEN) return QUERY_NOT_OPEN;
+  if (!query.isOpen()) return QUERY_NOT_OPEN; // estaAbierta
 
-  // derivar(motivo)
-  query.status = SupportQueryStatus.ESCALATED;
-  query.escalationReason = reason;
-  query.escalatedAt = new Date();
+  query.escalate(reason); // derivar(motivo)
   await query.save();
 
   await SupportMessage.create({ query: query._id, author: MessageAuthor.ASSISTANT, text: ESCALATION_NOTICE });
@@ -429,7 +420,7 @@ interface LeanSlot {
   endsAt: Date;
 }
 
-// CU-004-008: elaborarRespuesta(idConsulta). The conversation, the related
+// elaborarRespuesta(idConsulta). The conversation, the related
 // published articles and the context of the client (read from each owning
 // entity, and only this client's) go to the provider; its reply is stored with
 // the articles it used. When it cannot solve the query, or does not answer, the
@@ -458,7 +449,7 @@ async function elaborateAssistantReply(queryId: Types.ObjectId) {
       endDate: subscription.endDate,
       cancellationScheduled: subscription.status === SubscriptionStatus.CANCELLATION_SCHEDULED,
       activeEvents: await countActiveEvents(clientId),
-      activeEventLimit: activeEventLimit(subscription),
+      activeEventLimit: subscription.activeEventLimit(),
     },
     bookings: bookings
       .flatMap((booking) => {

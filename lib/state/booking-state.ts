@@ -41,7 +41,7 @@ export abstract class BookingState {
 }
 
 // The state reads the slot dates through the booking, so it must be loaded with them.
-function slotOf(booking: BookingDocument) {
+export function slotOf(booking: BookingDocument) {
   if (!booking.populated("slot")) {
     throw new Error("Load the booking with its slot before changing its state");
   }

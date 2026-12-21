@@ -7,7 +7,7 @@ import { fillTemplate } from "@/lib/guest-mailing/guest-message";
 import { findCurrentSubscription } from "@/lib/plan-access";
 import { Event, Guest, MessageTemplate, type EventDocument, type IMessageTemplateSchema } from "@/models";
 
-// EventosController: the reads of the guest mailings (cu3).
+// EventosController: the reads of the guest mailings.
 
 type LeanTemplate = IMessageTemplateSchema & { _id: Types.ObjectId };
 

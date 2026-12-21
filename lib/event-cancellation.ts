@@ -7,9 +7,10 @@ import { Communication, Event, Guest, MessageTemplate, type EventDocument } from
 // When a booking is cancelled, its created event is left without it and keeps
 // its status, and its confirmed event is cancelled.
 export async function resolveLinkedEvent(bookingId: Types.ObjectId): Promise<void> {
+  // buscarPorReserva
   const event = await Event.findOne({ booking: bookingId });
   if (event?.acceptsLinking()) {
-    event.booking = undefined;
+    event.unlinkBooking();
     await event.save();
   } else if (event?.acceptsMailings()) {
     await cancelConfirmedEvent(event);

@@ -33,7 +33,7 @@ import { DESCRIPTION_MAX_LENGTH, formErrors, linkedEventSchema, TEXT_MAX_LENGTH 
 const CARD = "rounded-2xl bg-white p-5 ring-1 ring-neutral-200";
 const SECTION_TITLE = "font-heading text-xs font-bold tracking-[0.14em] text-neutral-500 uppercase";
 
-// CU-002-009, prototypes P-009 and P-009v, with the look of the booking flow.
+// Prototypes P-009 and P-009v, with the look of the booking flow.
 export function LinkBookingView({ data }: { data: LinkingData }) {
   const [state, formAction, isCreating] = useActionState(createEventAndLink, null);
   const [clientErrors, setClientErrors] = useState<Record<string, string>>({});

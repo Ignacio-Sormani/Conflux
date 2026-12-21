@@ -25,7 +25,7 @@ import {
 } from "@/lib/validations";
 import { Communication, Event, MessageTemplate, type EventDocument } from "@/models";
 
-// EventosController: the guest mailings of an event (cu3). It picks the
+// EventosController: the guest mailings of an event. It picks the
 // mailing by the group the client chose and calls its template methods.
 
 export interface ReviewData {

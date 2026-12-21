@@ -23,7 +23,7 @@ const SCORES = [
   { value: "5", label: "5 - Excelente" },
 ];
 
-// CU-002-006, prototype P-006.
+// Prototype P-006.
 export function RatingForm({ booking }: { booking: BookingDetail }) {
   const [state, formAction, isPending] = useActionState(registerRating, null);
   const [clientErrors, setClientErrors] = useState<Record<string, string>>({});

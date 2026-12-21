@@ -17,7 +17,7 @@ import { DESCRIPTION_MAX_LENGTH, formErrors, ratingSchema } from "@/lib/validati
 
 const SCORES = ["1", "2", "3", "4", "5"];
 
-// CU-004-006, prototype P-005.
+// Prototype P-005.
 export function RateAttentionForm({ query }: { query: ClientQueryDetail }) {
   const [state, formAction, isPending] = useActionState(rateAttention, null);
   const [clientErrors, setClientErrors] = useState<Record<string, string>>({});

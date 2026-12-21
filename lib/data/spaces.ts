@@ -4,7 +4,6 @@ import { currentSlotStatus, earliestBookableStart } from "@/lib/availability";
 import { applyCharge } from "@/lib/pricing/booking-pricing";
 import { connectToDB } from "@/lib/database";
 import { SlotStatus, SpaceCategory, UserRole } from "@/lib/enums";
-import { buildServiceTree } from "@/lib/pricing/service-component";
 import { accentInsensitive } from "@/lib/text-search";
 import { IMAGES_MAX } from "@/lib/validations";
 import {
@@ -17,6 +16,7 @@ import {
   Space,
   User,
   type LeanSpace,
+  type ServiceDocument,
 } from "@/models";
 
 export interface SpaceFilters {
@@ -186,43 +186,24 @@ export async function getServices(spaceId: string): Promise<ServiceItem[] | null
   }));
 }
 
-interface LeanPackWithComponents {
-  _id: Types.ObjectId;
-  name: string;
-  description?: string;
-  discount: number;
-  components: { _id: Types.ObjectId; name: string; price: number }[];
-}
-
 // The price of each pack comes from its components (Composite), never from a stored value.
 export async function getPacks(spaceId: string): Promise<PackItem[] | null> {
   const space = await findOwnSpace(spaceId);
   if (!space) return null;
 
   const packs = await Pack.find({ space: space._id })
-    .populate("components", "name price")
+    .populate<{ components: ServiceDocument[] }>("components")
     .collation({ locale: "es" })
-    .sort({ name: 1 })
-    .lean<LeanPackWithComponents[]>();
+    .sort({ name: 1 });
 
-  return packs.map((pack) => {
-    const components = pack.components.map((component) => ({
-      id: component._id.toString(),
-      name: component.name,
-      price: component.price,
-    }));
-    const tree = buildServiceTree(components, [
-      { id: pack._id.toString(), name: pack.name, discount: pack.discount, componentIds: components.map(({ id }) => id) },
-    ]);
-    return {
-      id: pack._id.toString(),
-      name: pack.name,
-      description: pack.description,
-      discount: pack.discount,
-      components: components.map(({ id, name }) => ({ id, name })),
-      price: tree.get(pack._id.toString())?.calculatePrice().round(2).toNumber() ?? 0,
-    };
-  });
+  return packs.map((pack) => ({
+    id: pack._id.toString(),
+    name: pack.name,
+    description: pack.description,
+    discount: pack.discount,
+    components: pack.components.map((service) => ({ id: service._id.toString(), name: service.name })),
+    price: pack.calculatePrice().round(2).toNumber(),
+  }));
 }
 
 function hasReachedImageLimit(images: unknown[]) {
@@ -256,8 +237,11 @@ export async function getSpaceDetail(spaceId: string): Promise<SpaceDetail | nul
 async function buildSpaceDetail(space: LeanSpace): Promise<SpaceDetail> {
   const [slots, services, packs, ratings] = await Promise.all([
     AvailabilitySlot.find({ space: space._id }).sort({ startsAt: 1 }).lean(),
-    Service.find({ space: space._id }).collation({ locale: "es" }).sort({ name: 1 }).lean(),
-    Pack.find({ space: space._id }).collation({ locale: "es" }).sort({ name: 1 }).lean(),
+    Service.find({ space: space._id }).collation({ locale: "es" }).sort({ name: 1 }),
+    Pack.find({ space: space._id })
+      .populate<{ components: ServiceDocument[] }>("components")
+      .collation({ locale: "es" })
+      .sort({ name: 1 }),
     Rating.find({ space: space._id }).sort({ createdAt: -1 }).lean(),
   ]);
   const clients = await User.find({ _id: { $in: ratings.map((rating) => rating.client) } })
@@ -266,16 +250,6 @@ async function buildSpaceDetail(space: LeanSpace): Promise<SpaceDetail> {
   const images = await Image.find({ space: space._id }).select("url").sort({ order: 1 }).lean();
 
   const clientById = new Map(clients.map((client) => [client._id.toString(), client]));
-  const tree = buildServiceTree(
-    services.map((service) => ({ id: service._id.toString(), name: service.name, price: service.price })),
-    packs.map((pack) => ({
-      id: pack._id.toString(),
-      name: pack.name,
-      discount: pack.discount,
-      componentIds: pack.components.map((id) => id.toString()),
-    }))
-  );
-  const price = (id: string) => tree.get(id)?.calculatePrice().round(2).toNumber() ?? 0;
 
   return {
     id: space._id.toString(),
@@ -299,14 +273,18 @@ async function buildSpaceDetail(space: LeanSpace): Promise<SpaceDetail> {
       status: currentSlotStatus(slot),
     })),
     services: [
-      ...services.map((service) => ({ id: service._id.toString(), name: service.name, price: price(service._id.toString()) })),
+      ...services.map((service) => ({
+        id: service._id.toString(),
+        name: service.name,
+        price: service.calculatePrice().round(2).toNumber(),
+      })),
       ...packs.map((pack) => ({
         id: pack._id.toString(),
         name: pack.name,
-        price: price(pack._id.toString()),
+        price: pack.calculatePrice().round(2).toNumber(),
         discount: pack.discount,
         componentNames: services
-          .filter((service) => pack.components.some((id) => id.toString() === service._id.toString()))
+          .filter((service) => pack.components.some((component) => component._id.equals(service._id)))
           .map((service) => service.name),
       })),
     ],
@@ -401,7 +379,7 @@ export async function getPlatformSpaceDetail(spaceId: string): Promise<PlatformS
 }
 
 // ---------------------------------------------------------------------------
-// Public reads: the catalog, the public detail (CU-002-008) and the favorites.
+// Public reads: the catalog, the public detail and the favorites.
 // Only active spaces of active administrations are published. Prices are final:
 // with the service charge included (aplicarCargo).
 // ---------------------------------------------------------------------------
@@ -521,7 +499,7 @@ export async function getPublishedSpaces(): Promise<PublicSpaceCard[]> {
   return buildSpaceCards(spaces, favorites);
 }
 
-// CU-002-008: obtenerDetalleEspacio(idEspacio), public, with aplicarCargo on its prices.
+// obtenerDetalleEspacio(idEspacio), public, with aplicarCargo on its prices.
 export async function getPublicSpaceDetail(spaceId: string): Promise<PublicSpaceDetail | null> {
   await connectToDB();
   const space = await Space.findOne({ _id: spaceId, isActive: true }).lean<LeanSpace>();

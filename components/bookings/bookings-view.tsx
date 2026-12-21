@@ -79,7 +79,7 @@ interface BookingsViewProps {
   status?: BookingStatus;
 }
 
-// CU-002-001, prototypes P-001 and P-001v: the client's bookings in every status.
+// Prototypes P-001 and P-001v: the client's bookings in every status.
 export function BookingsView({ bookings, status }: BookingsViewProps) {
   const router = useRouter();
   const pathname = usePathname();

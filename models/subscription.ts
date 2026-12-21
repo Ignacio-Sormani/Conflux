@@ -1,5 +1,6 @@
 import mongoose, { Schema, model, Types, type Model } from "mongoose";
 import { SubscriptionPlan, SubscriptionStatus } from "@/lib/enums";
+import { PLANS } from "@/lib/plans";
 import { applySoftDelete } from "@/lib/soft-delete";
 
 // The price comes from the plan, and what was charged from each payment.
@@ -15,7 +16,13 @@ export interface ISubscriptionSchema {
   updatedAt: Date;
 }
 
-const SubscriptionSchema = new Schema<ISubscriptionSchema>(
+export interface ISubscriptionMethods {
+  activeEventLimit(): number;
+}
+
+type SubscriptionModel = Model<ISubscriptionSchema, object, ISubscriptionMethods>;
+
+const SubscriptionSchema = new Schema<ISubscriptionSchema, SubscriptionModel, ISubscriptionMethods>(
   {
     client: { type: Schema.Types.ObjectId, ref: "User", required: true },
     plan: {
@@ -37,6 +44,11 @@ const SubscriptionSchema = new Schema<ISubscriptionSchema>(
   { timestamps: true }
 );
 
+// limiteEventosActivos
+SubscriptionSchema.methods.activeEventLimit = function () {
+  return PLANS[this.plan as SubscriptionPlan].maxActiveEvents;
+};
+
 SubscriptionSchema.index({ client: 1, status: 1 });
 SubscriptionSchema.index({ status: 1, endDate: 1 });
 SubscriptionSchema.index({ deletedAt: 1 });
@@ -44,5 +56,5 @@ SubscriptionSchema.index({ deletedAt: 1 });
 applySoftDelete(SubscriptionSchema);
 
 export const Subscription =
-  (mongoose.models.Subscription as Model<ISubscriptionSchema> | undefined) ??
-  model<ISubscriptionSchema>("Subscription", SubscriptionSchema);
+  (mongoose.models.Subscription as SubscriptionModel | undefined) ??
+  model<ISubscriptionSchema, SubscriptionModel>("Subscription", SubscriptionSchema);

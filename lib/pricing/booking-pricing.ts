@@ -1,5 +1,5 @@
 import Big from "big.js";
-import type { ServiceComponent } from "@/lib/pricing/service-component";
+import type { ServiceComponentDocument } from "@/models";
 
 export const PLATFORM_COMMISSION_RATE = 0.15;
 
@@ -18,7 +18,10 @@ export function applyCharge(price: number | Big) {
   return roundToCents(new Big(price).times(1 + PLATFORM_COMMISSION_RATE));
 }
 
-export function calculateBookingTotal(basePrice: number, components: ServiceComponent[]) {
+export function calculateBookingTotal(
+  basePrice: number,
+  components: Pick<ServiceComponentDocument, "_id" | "calculatePrice">[]
+) {
   let servicesSubtotal = new Big(0);
   for (const component of components) {
     servicesSubtotal = servicesSubtotal.plus(component.calculatePrice());
@@ -34,7 +37,7 @@ export function calculateBookingTotal(basePrice: number, components: ServiceComp
     ...buildBreakdown(totalAmount, commission, applyCharge(basePrice)),
     bookingPrice,
     items: components.map((component) => ({
-      componentId: component.id,
+      componentId: component._id.toString(),
       price: applyCharge(component.calculatePrice()),
     })),
   };

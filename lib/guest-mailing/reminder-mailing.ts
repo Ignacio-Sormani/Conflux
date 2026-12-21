@@ -19,8 +19,7 @@ export class ReminderMailing extends GuestMailing {
     return excludeSentThisWeek(candidates, (guest, reason) => this.exclude(guest, reason));
   }
 
-  // registrarEnvio
   protected async afterSending(recipients: GuestDocument[]) {
-    await Guest.updateMany({ _id: { $in: recipients.map((guest) => guest._id) } }, { lastSentAt: new Date() });
+    await Guest.registerMailing(recipients.map((guest) => guest._id));
   }
 }

@@ -21,7 +21,7 @@ interface CloseQueryDialogProps {
   onClose: () => void;
 }
 
-// CU-004-005, prototype P-004.
+// Prototype P-004.
 export function CloseQueryDialog({ number, open, isPending, onConfirm, onClose }: CloseQueryDialogProps) {
   return (
     <AlertDialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>

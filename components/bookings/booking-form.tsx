@@ -23,7 +23,7 @@ interface BookingFormProps {
   spaceHref: string;
 }
 
-// CU-002-002 and CU-002-007, prototype P-003, with the look of its mockup.
+// Prototype P-003, with the look of its mockup.
 export function BookingForm({ form, initialBreakdown, spaceHref }: BookingFormProps) {
   const [serviceIds, setServiceIds] = useState<string[]>([]);
   const [packIds, setPackIds] = useState<string[]>([]);
