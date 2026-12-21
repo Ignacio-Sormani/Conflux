@@ -1,12 +1,11 @@
 import { connectToDB } from "@/lib/database";
-import mongoose from "mongoose";
+import mongoose, { type Types } from "mongoose";
 import {
   User,
   Administration,
   AvailabilitySlot,
   Booking,
   BookingItem,
-  Communication,
   Event,
   Guest,
   HelpArticle,
@@ -18,7 +17,10 @@ import {
   Space,
   Subscription,
 } from "@/models";
+import { DAY_MS } from "@/lib/argentina-time";
 import { usdToArs } from "@/lib/currency";
+import { CHANGE_TYPE, type Change } from "@/lib/notifications/changes";
+import { describeChange } from "@/lib/notifications/messages";
 import { PLANS } from "@/lib/plans";
 import { calculateBookingTotal } from "@/lib/pricing/booking-pricing";
 import { Pack as PricedPack, Service as PricedService } from "@/lib/pricing/service-component";
@@ -27,7 +29,6 @@ import {
   CommunicationType,
   EventStatus,
   InvitationStatus,
-  NotificationType,
   SlotStatus,
   SpaceCategory,
   SubscriptionPlan,
@@ -35,6 +36,16 @@ import {
   UserRole,
 } from "./enums";
 import bcrypt from "bcryptjs";
+
+// Every date is relative to the moment the seed runs.
+const daysAgo = (days: number) => new Date(Date.now() - days * DAY_MS);
+
+function daysFromNow(days: number, hour: number) {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  date.setHours(hour, 0, 0, 0);
+  return date;
+}
 
 async function seed() {
   const seedPassword = process.env.SEED_PASSWORD;
@@ -56,103 +67,28 @@ async function seed() {
     }
     console.log("Collections cleared");
 
-    const administration1 = await Administration.create({
-      name: "Grand Event Center",
-      address: "123 Main St, City",
-      phone: "+541112345678",
+    const administration = await Administration.create({
+      name: "Eventos del Litoral",
+      address: "Av. Pellegrini 1234, Rosario",
+      phone: "+543414567890",
       linkedPaymentAccount: "TEST-PAYMENT-ACCOUNT",
       isActive: true,
     });
 
-    // Without a linked payment account, so it stays inactive until one of its
-    // administrators links it.
-    const administration2 = await Administration.create({
-      name: "Quintas del Sur",
-      address: "Ruta 34 km 12, Funes",
-      phone: "+543414567890",
-      isActive: false,
-    });
-
-    console.log("Administrations created");
-
-    const password = await bcrypt.hash(seedPassword, 10);
-    // Every seed account is already activated, so it can be deactivated and activated again.
-    const activatedAt = new Date();
-
-    const client = await User.create({
-      firstname: "Alice",
-      lastname: "Client",
-      email: "alice@example.com",
-      password,
-      role: UserRole.CLIENT,
+    const account = {
+      password: await bcrypt.hash(seedPassword, 10),
       isActive: true,
-      activatedAt,
-    });
-
-    const admin = await User.create({
-      firstname: "Bob",
-      lastname: "Admin",
-      email: "bob@example.com",
-      password,
-      role: UserRole.ADMIN,
-      administration: administration1._id,
-      isActive: true,
-      activatedAt,
-    });
-
-    await User.create({
-      firstname: "Ana",
-      lastname: "Admin",
-      email: "ana@example.com",
-      password,
-      role: UserRole.ADMIN,
-      administration: administration1._id,
-      isActive: true,
-      activatedAt,
-    });
-
-    await User.create({
-      firstname: "Dana",
-      lastname: "Admin",
-      email: "dana@example.com",
-      password,
-      role: UserRole.ADMIN,
-      administration: administration2._id,
-      isActive: true,
-      activatedAt,
-    });
-
-    const superadmin = await User.create({
-      firstname: "Charlie",
-      lastname: "Superadmin",
-      email: "charlie@example.com",
-      password,
-      role: UserRole.SUPERADMIN,
-      isActive: true,
-      activatedAt,
-    });
+      activatedAt: new Date(),
+    };
+    const [professionalClient, premiumClient, , admin] = await User.create([
+      { ...account, firstname: "Laura", lastname: "Benítez", email: "cliente.profesional@example.com", role: UserRole.CLIENT },
+      { ...account, firstname: "Pablo", lastname: "Medina", email: "cliente.premium@example.com", role: UserRole.CLIENT },
+      { ...account, firstname: "Lucía", lastname: "Fernández", email: "cliente.sinplan@example.com", role: UserRole.CLIENT },
+      { ...account, firstname: "Martín", lastname: "Acosta", email: "admin@example.com", role: UserRole.ADMIN, administration: administration._id },
+      { ...account, firstname: "Carolina", lastname: "Vega", email: "superadmin@example.com", role: UserRole.SUPERADMIN },
+    ]);
 
     console.log("Users created");
-
-    const premiumClient = await User.create({
-      firstname: "Pablo",
-      lastname: "Premium",
-      email: "pablo@example.com",
-      password,
-      role: UserRole.CLIENT,
-      isActive: true,
-      activatedAt,
-    });
-
-    const professionalClient = await User.create({
-      firstname: "Laura",
-      lastname: "Profesional",
-      email: "laura@example.com",
-      password,
-      role: UserRole.CLIENT,
-      isActive: true,
-      activatedAt,
-    });
 
     const subscriptionStart = new Date();
     const subscriptionEnd = new Date(subscriptionStart);
@@ -162,9 +98,9 @@ async function seed() {
       { client: premiumClient, plan: SubscriptionPlan.PREMIUM, reference: "MP-SEEDSUB01" },
       { client: professionalClient, plan: SubscriptionPlan.PROFESSIONAL, reference: "MP-SEEDSUB02" },
     ];
-    for (const { client: subscriber, plan, reference } of subscribers) {
+    for (const { client, plan, reference } of subscribers) {
       const subscription = await Subscription.create({
-        client: subscriber._id,
+        client: client._id,
         plan,
         startDate: subscriptionStart,
         endDate: subscriptionEnd,
@@ -181,25 +117,16 @@ async function seed() {
 
     console.log("Subscriptions created");
 
-    const rosario = { city: "Rosario", province: "Santa Fe" };
+    const rosario = { administration: administration._id, city: "Rosario", province: "Santa Fe" };
     const [salonImperial, terrazaDelRio] = await Space.create([
-      { administration: administration1._id, name: "Salón Imperial", category: SpaceCategory.SOCIAL, capacity: 200, street: "Av. Pellegrini", number: "1234", ...rosario, description: "Salón de eventos con vista panorámica y terraza privada." },
-      { administration: administration1._id, name: "Terraza del Río", category: SpaceCategory.SOCIAL, capacity: 120, street: "Av. de la Costa", number: "450", ...rosario },
-      { administration: administration1._id, name: "Sala Ejecutiva", category: SpaceCategory.CORPORATE, capacity: 30, street: "Córdoba", number: "1650", ...rosario },
-      { administration: administration1._id, name: "Auditorio Central", category: SpaceCategory.CONFERENCE, capacity: 500, street: "Mitre", number: "830", ...rosario },
-      { administration: administration1._id, name: "Quincho del Parque", category: SpaceCategory.RECREATIONAL, capacity: 60, street: "Av. Belgrano", number: "2100", ...rosario, isActive: false },
-      { administration: administration2._id, name: "Quinta Los Aromos", category: SpaceCategory.RECREATIONAL, capacity: 150, street: "Los Aromos", number: "s/n", city: "Funes", province: "Santa Fe" },
+      { ...rosario, name: "Salón Imperial", category: SpaceCategory.SOCIAL, capacity: 200, street: "Av. Pellegrini", number: "1234", description: "Salón de eventos con vista panorámica y terraza privada." },
+      { ...rosario, name: "Terraza del Río", category: SpaceCategory.CORPORATE, capacity: 120, street: "Av. de la Costa", number: "450", description: "Terraza cubierta frente al río Paraná." },
+      { ...rosario, name: "Quincho del Parque", category: SpaceCategory.RECREATIONAL, capacity: 60, street: "Av. Belgrano", number: "2100", description: "Quincho con parrilla y parque arbolado.", isActive: false },
     ]);
 
-    const daysFromNow = (days: number, hour: number) => {
-      const date = new Date();
-      date.setDate(date.getDate() + days);
-      date.setHours(hour, 0, 0, 0);
-      return date;
-    };
     await AvailabilitySlot.create([
-      { space: salonImperial._id, startsAt: daysFromNow(10, 12), endsAt: daysFromNow(10, 17), basePrice: 450000 },
-      { space: salonImperial._id, startsAt: daysFromNow(10, 20), endsAt: daysFromNow(11, 2), basePrice: 780000 },
+      { space: salonImperial._id, startsAt: daysFromNow(12, 12), endsAt: daysFromNow(12, 17), basePrice: 450000 },
+      { space: salonImperial._id, startsAt: daysFromNow(12, 20), endsAt: daysFromNow(13, 2), basePrice: 780000 },
       { space: salonImperial._id, startsAt: daysFromNow(17, 20), endsAt: daysFromNow(18, 2), basePrice: 820000 },
     ]);
 
@@ -212,74 +139,79 @@ async function seed() {
 
     console.log("Spaces created");
 
-    // Alice's bookings, one in each case the screens handle. The amounts are
-    // calculated as the booking action does and stored as they are.
     const pricedFiesta = new PricedPack(fiesta._id.toString(), fiesta.name, fiesta.discount, [
       new PricedService(catering._id.toString(), catering.name, catering.price),
       new PricedService(dj._id.toString(), dj.name, dj.price),
     ]);
-    const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 
+    // With a payment reference the booking is confirmed, paid the day it was
+    // created; without one it is pending payment.
     async function seedBooking({
+      client,
       space,
       startsInDays,
       basePrice,
-      slotStatus,
-      status,
       createdDaysAgo,
       withPack = false,
-      confirmedDaysAgo,
       reference,
     }: {
+      client: typeof professionalClient;
       space: typeof salonImperial;
       startsInDays: number;
       basePrice: number;
-      slotStatus: SlotStatus;
-      status: BookingStatus;
       createdDaysAgo: number;
       withPack?: boolean;
-      confirmedDaysAgo?: number;
       reference?: string;
     }) {
       const startsAt = daysFromNow(startsInDays, 20);
-      const [slot] = await AvailabilitySlot.create([
-        { space: space._id, startsAt, endsAt: daysFromNow(startsInDays + 1, 2), basePrice, status: slotStatus },
-      ]);
+      const slot = await AvailabilitySlot.create({
+        space: space._id,
+        startsAt,
+        endsAt: daysFromNow(startsInDays + 1, 2),
+        basePrice,
+        status: reference ? SlotStatus.RESERVED : SlotStatus.BLOCKED,
+      });
       const total = calculateBookingTotal(basePrice, withPack ? [pricedFiesta] : []);
       const createdAt = daysAgo(createdDaysAgo);
       const booking = await Booking.create({
         client: client._id,
         slot: slot._id,
-        status,
+        status: reference ? BookingStatus.CONFIRMED : BookingStatus.PENDING_PAYMENT,
         spacePrice: total.spacePrice,
         totalAmount: total.totalAmount,
         commission: total.commission,
-        paymentDueAt: new Date(Math.min(createdAt.getTime() + 24 * 60 * 60 * 1000, startsAt.getTime() - 24 * 60 * 60 * 1000)),
-        confirmedAt: confirmedDaysAgo === undefined ? undefined : daysAgo(confirmedDaysAgo),
+        paymentDueAt: new Date(Math.min(createdAt.getTime() + DAY_MS, startsAt.getTime() - DAY_MS)),
+        confirmedAt: reference ? createdAt : undefined,
         createdAt,
       });
       await BookingItem.create(total.items.map((item) => ({ booking: booking._id, component: item.componentId, price: item.price })));
-      if (reference && confirmedDaysAgo !== undefined) {
+      if (reference) {
         await Payment.create({
           booking: booking._id,
           amount: total.totalAmount,
           paymentMethod: "Mercado Pago",
           reference,
-          date: daysAgo(confirmedDaysAgo),
+          date: createdAt,
         });
       }
+      return booking;
     }
 
-    // Pending payment, still within its deadline.
-    await seedBooking({ space: salonImperial, startsInDays: 20, basePrice: 700000, slotStatus: SlotStatus.BLOCKED, status: BookingStatus.PENDING_PAYMENT, createdDaysAgo: 0, withPack: true });
-    // Confirmed two days ago: it can still be withdrawn at no cost.
-    await seedBooking({ space: terrazaDelRio, startsInDays: 25, basePrice: 520000, slotStatus: SlotStatus.RESERVED, status: BookingStatus.CONFIRMED, createdDaysAgo: 2, confirmedDaysAgo: 2, reference: "MP-SEED0001" });
-    // Confirmed fifteen days ago: the withdrawal period is over.
-    await seedBooking({ space: salonImperial, startsInDays: 40, basePrice: 820000, slotStatus: SlotStatus.RESERVED, status: BookingStatus.CONFIRMED, createdDaysAgo: 15, withPack: true, confirmedDaysAgo: 15, reference: "MP-SEED0002" });
-    // Completed and not rated yet.
-    await seedBooking({ space: terrazaDelRio, startsInDays: -10, basePrice: 480000, slotStatus: SlotStatus.RESERVED, status: BookingStatus.COMPLETED, createdDaysAgo: 30, confirmedDaysAgo: 29, reference: "MP-SEED0003" });
-    // Cancelled before paying: its slot was released.
-    await seedBooking({ space: salonImperial, startsInDays: 30, basePrice: 650000, slotStatus: SlotStatus.AVAILABLE, status: BookingStatus.CANCELLED, createdDaysAgo: 5 });
+    const laura = { client: professionalClient };
+    // Still within its payment deadline.
+    await seedBooking({ ...laura, space: salonImperial, startsInDays: 20, basePrice: 700000, createdDaysAgo: 0, withPack: true });
+    // Within the withdrawal period, and it can be linked to an event.
+    const withdrawable = await seedBooking({ ...laura, space: terrazaDelRio, startsInDays: 25, basePrice: 520000, createdDaysAgo: 2, reference: "MP-SEED0001" });
+    // Out of the withdrawal period.
+    const outOfTerm = await seedBooking({ ...laura, space: salonImperial, startsInDays: 40, basePrice: 820000, createdDaysAgo: 15, withPack: true, reference: "MP-SEED0002" });
+    // Already held, so it can be rated. The screens show it as completed and the
+    // scheduled job stores that status.
+    await seedBooking({ ...laura, space: terrazaDelRio, startsInDays: -10, basePrice: 480000, createdDaysAgo: 30, reference: "MP-SEED0003" });
+    // Past its payment deadline. The screens show it as cancelled, and the
+    // scheduled job stores that status and releases the slot.
+    await seedBooking({ ...laura, space: terrazaDelRio, startsInDays: 15, basePrice: 500000, createdDaysAgo: 2 });
+    // Linking it to a new event shows the active event limit of the Premium plan.
+    await seedBooking({ client: premiumClient, space: terrazaDelRio, startsInDays: 32, basePrice: 520000, createdDaysAgo: 1, reference: "MP-SEED0004" });
 
     console.log("Bookings created");
 
@@ -287,7 +219,7 @@ async function seed() {
     // pending guest and a removed one, and another event of the same client.
     // Its maximum capacity is already reached, to try the capacity dialog.
     const wedding = await Event.create({
-      client: premiumClient._id,
+      client: professionalClient._id,
       name: "Casamiento de Lucía y Martín",
       description: "Ceremonia y fiesta",
       date: daysFromNow(10, 21),
@@ -296,18 +228,19 @@ async function seed() {
       pageText: "¡Nos casamos! Confirmá tu asistencia.",
       status: EventStatus.CONFIRMED,
     });
-    const sentAt = daysAgo(5);
-    await Guest.create([
-      { event: wedding._id, firstname: "Rosa", lastname: "Díaz", email: "rosa.diaz@mail.com", description: "Tía de la novia, mesa 3", code: "K7M4QX", status: InvitationStatus.PENDING, lastSentAt: sentAt },
-      { event: wedding._id, firstname: "Hugo", lastname: "Ríos", email: "hugo.rios@mail.com", code: "P3W8ZD", status: InvitationStatus.VOIDED, lastSentAt: sentAt },
-      { event: wedding._id, firstname: "Marta", lastname: "Suárez", email: "marta.suarez@mail.com", description: "Familia del novio, mesa 2", code: "R9T2HN", status: InvitationStatus.CONFIRMED, respondedAt: daysAgo(3), lastSentAt: sentAt },
+    // More than a week ago, so the pending guest can receive a reminder.
+    const lastSentAt = daysAgo(8);
+    const [, , marta, , sanchez] = await Guest.create([
+      { event: wedding._id, firstname: "Rosa", lastname: "Díaz", email: "rosa.diaz@mail.com", description: "Tía de la novia, mesa 3", code: "K7M4QX", status: InvitationStatus.PENDING, lastSentAt },
+      { event: wedding._id, firstname: "Hugo", lastname: "Ríos", email: "hugo.rios@mail.com", code: "P3W8ZD", status: InvitationStatus.VOIDED, lastSentAt },
+      { event: wedding._id, firstname: "Marta", lastname: "Suárez", email: "marta.suarez@mail.com", description: "Familia del novio, mesa 2", code: "R9T2HN", status: InvitationStatus.CONFIRMED, respondedAt: daysAgo(3), lastSentAt },
       { event: wedding._id, firstname: "Pedro", lastname: "Núñez", description: "Amigo del novio", status: InvitationStatus.CONFIRMED, responseByClient: true, respondedAt: daysAgo(2) },
-      { event: wedding._id, firstname: "Laura", lastname: "Sánchez", email: "laura.sanchez@mail.com", description: "Compañera de trabajo", code: "B6C5YJ", status: InvitationStatus.DECLINED, respondedAt: daysAgo(4), lastSentAt: sentAt },
+      { event: wedding._id, firstname: "Laura", lastname: "Sánchez", email: "laura.sanchez@mail.com", description: "Compañera de trabajo", code: "B6C5YJ", status: InvitationStatus.DECLINED, respondedAt: daysAgo(4), lastSentAt },
       { event: wedding._id, firstname: "Diego", lastname: "Ferreyra", email: "diego.ferreyra@mail.com", status: InvitationStatus.NOT_SENT },
     ]);
 
     const birthday = await Event.create({
-      client: premiumClient._id,
+      client: professionalClient._id,
       name: "Cumpleaños de Sofi",
       date: daysFromNow(30, 20),
       maxCapacity: 40,
@@ -315,49 +248,51 @@ async function seed() {
     });
     await Guest.create({ event: birthday._id, firstname: "Juan", lastname: "Sosa", email: "juan.sosa@mail.com", status: InvitationStatus.NOT_SENT });
 
-    // Starts within 24 hours: check-in is open and the guest list is closed.
+    // Starts within 24 hours: check-in is open and the guest list is closed, so
+    // the guests of each check-in case have to be here already.
+    const congressDate = new Date(Date.now() + DAY_MS / 2);
+    congressDate.setMinutes(0, 0, 0);
     const congress = await Event.create({
       client: professionalClient._id,
       name: "Congreso de Diseño",
-      date: new Date(Date.now() + 12 * 60 * 60 * 1000),
+      date: congressDate,
       maxCapacity: 100,
-      place: "Auditorio Central, Mitre 830, Rosario",
+      place: "Centro de Convenciones, Rosario",
       status: EventStatus.CONFIRMED,
     });
     await Guest.create([
-      { event: congress._id, firstname: "Valeria", lastname: "Gómez", email: "valeria.gomez@mail.com", code: "H4N7KD", status: InvitationStatus.CONFIRMED, respondedAt: daysAgo(6), lastSentAt: daysAgo(8) },
-      { event: congress._id, firstname: "Martín", lastname: "Paz", email: "martin.paz@mail.com", code: "W2X9RT", status: InvitationStatus.PENDING, lastSentAt: daysAgo(8) },
+      { event: congress._id, firstname: "Valeria", lastname: "Gómez", email: "valeria.gomez@mail.com", code: "H4N7KD", status: InvitationStatus.CONFIRMED, respondedAt: daysAgo(6), lastSentAt },
+      { event: congress._id, firstname: "Sofía", lastname: "Ledesma", email: "sofia.ledesma@mail.com", code: "T8J3VC", status: InvitationStatus.CONFIRMED, respondedAt: daysAgo(5), lastSentAt },
+      { event: congress._id, firstname: "Martín", lastname: "Paz", email: "martin.paz@mail.com", code: "W2X9RT", status: InvitationStatus.PENDING, lastSentAt },
+      { event: congress._id, firstname: "Bruno", lastname: "Costa", email: "bruno.costa@mail.com", code: "G6Y2MF", status: InvitationStatus.VOIDED, lastSentAt },
     ]);
+
+    // As many active events as the Premium plan allows.
+    const premiumEvents = ["Reunión de egresados", "Aniversario de la empresa", "Cena de fin de año", "Bautismo de Emma", "Fiesta de quince de Julieta"];
+    await Event.create(
+      premiumEvents.map((name, index) => ({
+        client: premiumClient._id,
+        name,
+        date: daysFromNow(35 + index, 20),
+        maxCapacity: 50,
+        status: EventStatus.CREATED,
+      }))
+    );
 
     console.log("Events created");
 
-    // Until bookings, support and guests publish real changes, these show the
-    // notifications page. The dates are set so the list has an order.
-    const hoursAgo = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000);
-    const booking = NotificationType.BOOKING;
-    const support = NotificationType.SUPPORT_QUERY;
-    const guest = NotificationType.GUEST;
-
-    await Notification.insertMany([
-      { user: client._id, type: booking, read: false, createdAt: hoursAgo(1), title: "Reserva confirmada", message: "Se pagó la reserva de Salón Imperial para el 19 de diciembre de 2026." },
-      { user: client._id, type: guest, read: false, createdAt: hoursAgo(3), title: "Respuesta de un invitado", message: "Andrea García confirmó su asistencia a Cumpleaños de Sofi." },
-      { user: client._id, type: support, read: false, createdAt: hoursAgo(20), title: "Nueva respuesta", message: "El equipo respondió tu consulta #128." },
-      { user: client._id, type: guest, read: true, createdAt: hoursAgo(26), title: "Respuesta de un invitado", message: "Martín López declinó su asistencia a Cumpleaños de Sofi." },
-      { user: client._id, type: guest, read: true, createdAt: hoursAgo(30), title: "Respuesta de un invitado", message: "Lucía Fernández confirmó su asistencia a Cumpleaños de Sofi." },
-      { user: client._id, type: support, read: true, createdAt: hoursAgo(48), title: "Consulta resuelta", message: "El equipo resolvió tu consulta #121." },
-      { user: client._id, type: booking, read: true, createdAt: hoursAgo(72), title: "Reserva vencida", message: "Tu reserva de Terraza del Río para el 12 de diciembre de 2026 se canceló porque no se pagó a tiempo." },
-      { user: client._id, type: guest, read: true, createdAt: hoursAgo(96), title: "Respuesta de un invitado", message: "Valeria Núñez confirmó su asistencia a Cumpleaños de Sofi." },
-      { user: client._id, type: guest, read: true, createdAt: hoursAgo(100), title: "Respuesta de un invitado", message: "Diego Pérez confirmó su asistencia a Cumpleaños de Sofi." },
-      { user: client._id, type: support, read: true, createdAt: hoursAgo(120), title: "Nueva respuesta", message: "El equipo respondió tu consulta #121." },
-      { user: client._id, type: booking, read: true, createdAt: hoursAgo(150), title: "Reserva confirmada", message: "Se pagó la reserva de Terraza del Río para el 5 de diciembre de 2026." },
-      { user: client._id, type: guest, read: true, createdAt: hoursAgo(170), title: "Respuesta de un invitado", message: "Camila Ruiz declinó su asistencia a Cumpleaños de Sofi." },
-      { user: admin._id, type: booking, read: false, createdAt: hoursAgo(1), title: "Reserva confirmada", message: "Se pagó la reserva de Salón Imperial para el 19 de diciembre de 2026." },
-      { user: admin._id, type: booking, read: false, createdAt: hoursAgo(5), title: "Reserva cancelada", message: "El cliente canceló la reserva de Terraza del Río para el 22 de diciembre de 2026 antes de pagarla." },
-      { user: admin._id, type: booking, read: true, createdAt: hoursAgo(150), title: "Reserva confirmada", message: "Se pagó la reserva de Terraza del Río para el 5 de diciembre de 2026." },
-      { user: superadmin._id, type: support, read: false, createdAt: hoursAgo(2), title: "Consulta derivada", message: "La consulta #130 necesita atención del equipo." },
-      { user: superadmin._id, type: booking, read: false, createdAt: hoursAgo(28), title: "Reserva cancelada por arrepentimiento", message: "El cliente se arrepintió de la reserva confirmada de Salón Imperial para el 30 de diciembre de 2026. Corresponde el reintegro total." },
-      { user: superadmin._id, type: support, read: true, createdAt: hoursAgo(80), title: "Consulta cerrada", message: "El cliente cerró la consulta #124." },
-    ]);
+    // The notifications of what the seeded data already went through, with the
+    // same texts the application writes.
+    async function seedNotification(recipient: typeof admin, change: Change, entityId: Types.ObjectId, createdAt: Date) {
+      const { title, message } = await describeChange(change, entityId, recipient.role);
+      await Notification.create({ user: recipient._id, type: CHANGE_TYPE[change], title, message, createdAt });
+    }
+    await seedNotification(professionalClient, "PAID", outOfTerm._id, daysAgo(15));
+    await seedNotification(professionalClient, "GUEST_DECLINED", sanchez._id, daysAgo(4));
+    await seedNotification(professionalClient, "GUEST_CONFIRMED", marta._id, daysAgo(3));
+    await seedNotification(professionalClient, "PAID", withdrawable._id, daysAgo(2));
+    await seedNotification(admin, "PAID", outOfTerm._id, daysAgo(15));
+    await seedNotification(admin, "PAID", withdrawable._id, daysAgo(2));
 
     console.log("Notifications created");
 
@@ -397,22 +332,7 @@ async function seed() {
 
     console.log("Message templates created");
 
-    // An update already sent today: another one is not available until tomorrow.
-    const updateTemplate = await MessageTemplate.findOne({ type: CommunicationType.UPDATE });
-    const [valeria] = await Guest.find({ event: congress._id, status: InvitationStatus.CONFIRMED });
-    if (updateTemplate && valeria) {
-      await Communication.create({
-        event: congress._id,
-        template: updateTemplate._id,
-        guests: [valeria._id],
-        type: CommunicationType.UPDATE,
-        subject: "Novedades de Congreso de Diseño",
-        message: "La acreditación abre una hora antes del inicio.",
-        sentAt: new Date(Date.now() - 60 * 60 * 1000),
-      });
-    }
-
-    // Plain text: a blank line starts a new paragraph. Two drafts are not published yet.
+    // What the support assistant answers with. Plain text: a blank line starts a new paragraph.
     await HelpArticle.create([
       {
         title: "Cómo pagar una reserva pendiente",
@@ -455,24 +375,6 @@ async function seed() {
         content:
           "La acreditación está incluida en el plan Profesional. Se habilita 24 horas antes del inicio del evento confirmado.\n\nEn la entrada, ingresá el código del invitado o buscalo por su nombre. Cada invitado confirmado se acredita una sola vez.\n\nDesde que se habilita la acreditación, la lista de invitados queda cerrada: no se suman ni se quitan invitados y no se registran respuestas.",
         isPublished: true,
-      },
-      {
-        title: "Cómo elegir qué notificaciones te llegan por correo",
-        content:
-          "Todas las notificaciones aparecen en la plataforma. Para recibirlas también por correo, activá la opción en Mi Perfil.\n\nEl comprobante de pago de una reserva te llega siempre por correo, porque es la constancia de la contratación.",
-        isPublished: true,
-      },
-      {
-        title: "Cómo vincular una reserva a un evento",
-        content:
-          "Una reserva confirmada se puede vincular a un evento creado. Desde Mis Reservas, seleccioná \"Vincular evento\" y elegí el evento.\n\nAl vincularla, la fecha, el horario y el lugar del evento pasan a ser los del espacio y el horario reservados.",
-        isPublished: false,
-      },
-      {
-        title: "Cómo hablar con una persona del equipo",
-        content:
-          "Desde una consulta con el asistente podés pedir la atención de una persona del equipo de Conflux.\n\nEl equipo atiende de lunes a viernes de 9 a 17 h y te responde en la misma consulta.",
-        isPublished: false,
       },
     ]);
 
