@@ -248,14 +248,14 @@ export async function createEventAndLink(prevState: unknown, formData: FormData)
     if (!linkable) return { success: false, message: BOOKING_NOT_LINKABLE, fields };
     const { booking, slot, space } = linkable;
 
-    await Event.create({
+    const event = new Event({
       ...validated.data,
       client: client.id,
       date: slot.startsAt,
       maxCapacity: space.capacity,
-      booking: booking._id,
-      place: spacePlace(space),
     });
+    event.linkBooking(booking._id, spacePlace(space), slot.startsAt); // vincularReserva
+    await event.save();
   } catch (error) {
     if (isDuplicateKeyError(error)) return { success: false, message: BOOKING_NOT_LINKABLE, fields };
     return { success: false, message: "No se pudo crear el evento", fields };

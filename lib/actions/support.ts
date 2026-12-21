@@ -18,7 +18,7 @@ import {
 } from "@/lib/enums";
 import { getFormFields } from "@/lib/form-fields";
 import { subscribeNotifiers } from "@/lib/notifications/subscribers";
-import { countActiveEvents, findCurrentSubscription } from "@/lib/plan-access";
+import { findCurrentSubscription } from "@/lib/plan-access";
 import { PLANS } from "@/lib/plans";
 import { currentBookingStatus, withdrawalLimit } from "@/lib/state/booking-state";
 import { StateError } from "@/lib/state/state-error";
@@ -48,6 +48,7 @@ import type { ActionResponse } from "./types";
 
 // The articles the assistant receives, the most relevant first.
 const RELATED_ARTICLES = 3;
+const ACTIVE_EVENT_STATUSES = [EventStatus.CREATED, EventStatus.CONFIRMED];
 
 const UNAUTHORIZED: ActionResponse = { success: false, message: "No autorizado" };
 const QUERY_NOT_FOUND: ActionResponse = { success: false, message: "Consulta no encontrada" };
@@ -448,7 +449,7 @@ async function elaborateAssistantReply(queryId: Types.ObjectId) {
       name: PLANS[subscription.plan].name,
       endDate: subscription.endDate,
       cancellationScheduled: subscription.status === SubscriptionStatus.CANCELLATION_SCHEDULED,
-      activeEvents: await countActiveEvents(clientId),
+      activeEvents: events.filter((event) => ACTIVE_EVENT_STATUSES.includes(event.status as EventStatus)).length,
       activeEventLimit: subscription.activeEventLimit(),
     },
     bookings: bookings

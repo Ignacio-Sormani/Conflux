@@ -1,11 +1,13 @@
 import type { Types } from "mongoose";
 import { requireRole } from "@/lib/auth-guard";
-import { countConfirmed, guestListAccess } from "@/lib/data/guests";
+import { guestListAccess } from "@/lib/data/guests";
 import { connectToDB } from "@/lib/database";
-import { CommunicationType, InvitationStatus, UserRole } from "@/lib/enums";
+import { CommunicationType, UserRole } from "@/lib/enums";
+import { createMailing } from "@/lib/guest-mailing/create-mailing";
 import { fillTemplate } from "@/lib/guest-mailing/guest-message";
 import { findCurrentSubscription } from "@/lib/plan-access";
-import { Event, Guest, MessageTemplate, type EventDocument, type IMessageTemplateSchema } from "@/models";
+import type { MailingKind } from "@/lib/validations";
+import { Event, MessageTemplate, type EventDocument, type IMessageTemplateSchema } from "@/models";
 
 // EventosController: the reads of the guest mailings.
 
@@ -58,9 +60,11 @@ async function findTemplates(event: EventDocument, types: CommunicationType[]): 
   }));
 }
 
-// contarPorEstado
-function countByStatus(event: EventDocument, status: InvitationStatus) {
-  return Guest.countDocuments({ event: event._id, status });
+// prepararEnvio: the recipients are those the mailing would reach, not every guest in its status.
+async function countRecipients(event: EventDocument, kind: MailingKind, template: TemplateOption | undefined) {
+  if (!template) return 0;
+  const review = await createMailing(kind, event, template, false).prepare(template.subject, template.message);
+  return review?.recipients.length ?? 0;
 }
 
 // obtenerOpcionesInvitacion(idEvento)
@@ -69,10 +73,10 @@ export async function getInvitationOptions(eventId: string): Promise<InvitationO
   if (!found?.access.canSendInvitations) return null;
   const { event } = found;
 
-  const [notSent, pending, templates] = await Promise.all([
-    countByStatus(event, InvitationStatus.NOT_SENT),
-    countByStatus(event, InvitationStatus.PENDING),
-    findTemplates(event, [CommunicationType.INVITATION]),
+  const templates = await findTemplates(event, [CommunicationType.INVITATION]);
+  const [notSent, pending] = await Promise.all([
+    countRecipients(event, "INVITATION", templates[0]),
+    countRecipients(event, "RESEND", templates[0]),
   ]);
   return { notSent, pending, templates };
 }
@@ -83,10 +87,10 @@ export async function getCommunicationOptions(eventId: string): Promise<Communic
   if (!found?.access.canSendCommunication) return null;
   const { event } = found;
 
-  const [pending, confirmed, templates] = await Promise.all([
-    countByStatus(event, InvitationStatus.PENDING),
-    countConfirmed(event._id),
-    findTemplates(event, [CommunicationType.REMINDER, CommunicationType.UPDATE]),
+  const templates = await findTemplates(event, [CommunicationType.REMINDER, CommunicationType.UPDATE]);
+  const [pending, confirmed] = await Promise.all([
+    countRecipients(event, "REMINDER", templates.find((template) => template.type === CommunicationType.REMINDER)),
+    countRecipients(event, "UPDATE", templates.find((template) => template.type === CommunicationType.UPDATE)),
   ]);
   return { closed: event.acceptsCheckIn(new Date()), pending, confirmed, templates };
 }

@@ -66,6 +66,8 @@ export function filterSpaces(spaces: PublicSpaceCard[], filters: SpaceSearchFilt
     if (filters.category && space.category !== filters.category) return false;
     if (filters.guests && space.capacity < filters.guests) return false;
 
+    // Only the date and the price depend on the slots, so a space without them is still listed.
+    if (!filters.date && !range) return true;
     const slots = matchingSlots(space, filters.date);
     if (slots.length === 0) return false;
     // The range applies to the price the client sees: the final one.

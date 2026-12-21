@@ -95,7 +95,7 @@ export async function registerBooking(selection: BookingSelection, payNow: boole
   try {
     await connectToDB();
     const slot = await AvailabilitySlot.findById(validated.data.slotId); // buscarPorId
-    if (!slot) return { success: false, message: SLOT_NOT_AVAILABLE };
+    if (!slot?.isAvailable()) return { success: false, message: SLOT_NOT_AVAILABLE }; // estaDisponible
     const space = await Space.findOne({ _id: slot.space, isActive: true }).select("administration").lean();
     if (!space || !(await Administration.exists({ _id: space.administration, isActive: true }))) {
       return { success: false, message: SLOT_NOT_AVAILABLE };

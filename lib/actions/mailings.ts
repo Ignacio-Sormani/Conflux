@@ -7,11 +7,8 @@ import { requireRole } from "@/lib/auth-guard";
 import { guestListAccess, type GuestListAccess } from "@/lib/data/guests";
 import { connectToDB } from "@/lib/database";
 import { CommunicationType, UserRole } from "@/lib/enums";
-import type { GuestMailing, MailingTemplate } from "@/lib/guest-mailing/guest-mailing";
+import { createMailing } from "@/lib/guest-mailing/create-mailing";
 import { eventPageLink, guestMessage, type GuestMessage } from "@/lib/guest-mailing/guest-message";
-import { InvitationMailing } from "@/lib/guest-mailing/invitation-mailing";
-import { ReminderMailing } from "@/lib/guest-mailing/reminder-mailing";
-import { UpdateMailing } from "@/lib/guest-mailing/update-mailing";
 import { generateCode } from "@/lib/invitation-code";
 import { findCurrentSubscription, planIncludes } from "@/lib/plan-access";
 import {
@@ -23,7 +20,7 @@ import {
   objectIdSchema,
   type MailingKind,
 } from "@/lib/validations";
-import { Communication, Event, MessageTemplate, type EventDocument } from "@/models";
+import { Communication, Event, MessageTemplate } from "@/models";
 
 // EventosController: the guest mailings of an event. It picks the
 // mailing by the group the client chose and calls its template methods.
@@ -52,16 +49,6 @@ const ACCESS: Record<MailingKind, keyof GuestListAccess> = {
   UPDATE: "canSendCommunication",
 };
 
-const MAILINGS: Record<
-  MailingKind,
-  (event: EventDocument, template: MailingTemplate, withCheckInNote: boolean) => GuestMailing
-> = {
-  INVITATION: (event, template, withCheckInNote) => new InvitationMailing(event, template, false, withCheckInNote),
-  RESEND: (event, template, withCheckInNote) => new InvitationMailing(event, template, true, withCheckInNote),
-  REMINDER: (event, template) => new ReminderMailing(event, template),
-  UPDATE: (event, template) => new UpdateMailing(event, template),
-};
-
 function mailingKind(type: GuestMailingType, resend: boolean): MailingKind {
   if (type === CommunicationType.INVITATION) return resend ? "RESEND" : "INVITATION";
   return type === CommunicationType.REMINDER ? "REMINDER" : "UPDATE";
@@ -77,7 +64,7 @@ async function loadMailing(clientId: string, eventId: string, kind: MailingKind,
   const template = await MessageTemplate.findOne({ _id: templateId, type: MAILING_TEMPLATE_TYPE[kind] }).lean();
   if (!template) return null;
   const mailingTemplate = { id: template._id.toString(), name: template.name };
-  return { event, mailing: MAILINGS[kind](event, mailingTemplate, planIncludes(subscription, "checkIn")) };
+  return { event, mailing: createMailing(kind, event, mailingTemplate, planIncludes(subscription, "checkIn")) };
 }
 
 // prepararEnvio(idEvento, tipo, reenvio, idPlantilla, asunto, mensaje): stores nothing.

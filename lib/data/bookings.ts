@@ -1,6 +1,6 @@
 import type { Types } from "mongoose";
 import { requireRole } from "@/lib/auth-guard";
-import { earliestBookableStart, isSlotAvailable } from "@/lib/availability";
+import { earliestBookableStart } from "@/lib/availability";
 import { connectToDB } from "@/lib/database";
 import { BookingStatus, UserRole } from "@/lib/enums";
 import { findCurrentSubscription, planIncludes } from "@/lib/plan-access";
@@ -178,7 +178,7 @@ export async function getBookingForm(slotId: string, spaceId: string): Promise<B
   if (!(await requireRole(UserRole.CLIENT))) return null;
   await connectToDB();
 
-  const slot = await AvailabilitySlot.findOne({ _id: slotId, space: spaceId }).lean<LeanSlot>();
+  const slot = await AvailabilitySlot.findOne({ _id: slotId, space: spaceId });
   if (!slot) return null;
   const space = await Space.findOne({ _id: spaceId, isActive: true }).lean();
   if (!space || !(await Administration.exists({ _id: space.administration, isActive: true }))) return null;
@@ -199,7 +199,7 @@ export async function getBookingForm(slotId: string, spaceId: string): Promise<B
       endsAt: slot.endsAt.toISOString(),
       finalPrice: applyCharge(slot.basePrice),
     },
-    isAvailable: isSlotAvailable(slot),
+    isAvailable: slot.isAvailable(), // estaDisponible
     services: services.map((service) => ({
       id: service._id.toString(),
       name: service.name,

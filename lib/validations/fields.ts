@@ -59,7 +59,8 @@ export const packDiscountSchema = zod.coerce
   .min(0, { error: "El descuento no puede ser negativo" })
   .max(PACK_DISCOUNT_MAX, {
     error: `El descuento no puede superar el ${PACK_DISCOUNT_MAX}%`,
-  });
+  })
+  .refine((value) => Number(value.toFixed(2)) === value, { error: "El descuento admite hasta dos decimales" });
 
 export const DATE_FORMAT = /^\d{4}-\d{2}-\d{2}$/;
 export const TIME_FORMAT = /^([01]\d|2[0-3]):[0-5]\d$/;

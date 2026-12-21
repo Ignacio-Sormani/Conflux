@@ -7,7 +7,7 @@ import { requireRole } from "@/lib/auth-guard";
 import { countConfirmed, guestListAccess } from "@/lib/data/guests";
 import { connectToDB } from "@/lib/database";
 import { sendEmail } from "@/lib/email";
-import { CommunicationType, InvitationStatus, UserRole } from "@/lib/enums";
+import { CommunicationType, GuestResponse, InvitationStatus, UserRole } from "@/lib/enums";
 import { getFormFields } from "@/lib/form-fields";
 import { emailText, fillTemplate, guestMessage } from "@/lib/guest-mailing/guest-message";
 import { checkResponse } from "@/lib/guest-response";
@@ -226,7 +226,8 @@ export async function registerResponse(guestId: string, response: string): Promi
     if (!found?.access.canEdit) return { success: false, message: NOT_ALLOWED };
     const { guest, event } = found;
 
-    const { confirmed } = await checkEventCapacity(event);
+    const { confirmed } =
+      parsedResponse.data === GuestResponse.CONFIRM ? await checkEventCapacity(event) : { confirmed: 0 };
     const check = checkResponse({ event, guest, response: parsedResponse.data, byClient: true, confirmed, now: new Date() });
     if (!check.ok) {
       return {
