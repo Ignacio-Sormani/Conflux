@@ -61,12 +61,6 @@ export const packDiscountSchema = zod.coerce
     error: `El descuento no puede superar el ${PACK_DISCOUNT_MAX}%`,
   });
 
-export const scoreSchema = zod.coerce
-  .number({ error: "Seleccioná un puntaje" })
-  .int({ error: "Seleccioná un puntaje" })
-  .min(1, { error: "El puntaje va de 1 a 5" })
-  .max(5, { error: "El puntaje va de 1 a 5" });
-
 export const DATE_FORMAT = /^\d{4}-\d{2}-\d{2}$/;
 export const TIME_FORMAT = /^([01]\d|2[0-3]):[0-5]\d$/;
 

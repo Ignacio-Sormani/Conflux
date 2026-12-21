@@ -25,5 +25,3 @@ export const ARGENTINE_PROVINCES = [
   "Tierra del Fuego",
   "Tucumán",
 ] as const;
-
-export type ArgentineProvince = (typeof ARGENTINE_PROVINCES)[number];

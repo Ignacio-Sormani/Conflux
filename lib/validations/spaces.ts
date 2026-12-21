@@ -36,8 +36,6 @@ export const spaceSchema = zod.object({
   province: zod.enum(ARGENTINE_PROVINCES, { error: "Seleccioná una provincia" }),
 });
 
-export type SpaceInput = zod.infer<typeof spaceSchema>;
-
 export const slotSchema = zod
   .object({
     startDate: zod.string().regex(DATE_FORMAT, { error: "La fecha de inicio es requerida" }),

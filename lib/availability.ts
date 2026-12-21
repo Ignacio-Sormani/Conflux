@@ -2,8 +2,8 @@ import { DAY_MS } from "@/lib/argentina-time";
 import { SlotStatus } from "@/lib/enums";
 import { AvailabilitySlot, type IAvailabilitySlotSchema } from "@/models";
 
-// Each change only applies if the slot is still in the expected status, so when
-// two clients book the same slot at once only one of them gets it.
+// Each change only applies if the slot is still in the expected status, so two
+// changes at once never overwrite each other.
 
 // A slot is booked more than 24 hours before its start; from then on it expires.
 export function earliestBookableStart() {
@@ -20,15 +20,6 @@ export function currentSlotStatus(slot: Pick<IAvailabilitySlotSchema, "status" |
   return slot.status === SlotStatus.AVAILABLE && slot.startsAt <= earliestBookableStart()
     ? SlotStatus.EXPIRED
     : slot.status;
-}
-
-// Returns null if another client already holds the slot or it starts within 24 hours.
-export function blockSlot(slotId: string) {
-  return AvailabilitySlot.findOneAndUpdate(
-    { _id: slotId, status: SlotStatus.AVAILABLE, startsAt: { $gt: earliestBookableStart() } },
-    { status: SlotStatus.BLOCKED },
-    { returnDocument: "after" }
-  );
 }
 
 export function reserveSlot(slotId: string) {

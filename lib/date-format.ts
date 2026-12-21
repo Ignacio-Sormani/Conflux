@@ -115,13 +115,6 @@ export function todayDayKey(): string {
   return dayKeyFormatter.format(new Date());
 }
 
-const slotDayFormatter = new Intl.DateTimeFormat("es-AR", {
-  weekday: "short",
-  day: "2-digit",
-  month: "2-digit",
-  timeZone: TIME_ZONE,
-});
-
 const weekdayFormatter = new Intl.DateTimeFormat("es-AR", { weekday: "long", timeZone: TIME_ZONE });
 const numericDateFormatter = new Intl.DateTimeFormat("es-AR", {
   day: "2-digit",
@@ -149,9 +142,4 @@ export function formatWeekdayDate(iso: string, withYear = false): string {
 // "sábado 11/07 a las 09:30": the payment deadline of a booking.
 export function formatDeadline(iso: string): string {
   return `${weekdayFormatter.format(new Date(iso))} ${formatDayMonth(iso)} a las ${formatTime(iso)}`;
-}
-
-// "Dom 12/07": the day of a slot in the public detail (P-008).
-export function formatSlotDay(iso: string): string {
-  return capitalize(slotDayFormatter.format(new Date(iso)).replace(",", "").replace(".", ""));
 }

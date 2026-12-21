@@ -143,45 +143,6 @@ const config: Config = {
           foreground: "hsl(0, 0%, 100%)",
         },
 
-        // Status-Specific Colors for Bookings/Events
-        status: {
-          draft: {
-            bg: "hsl(210, 8%, 60%)",      // neutral-400
-            text: "hsl(0, 0%, 100%)",
-            border: "hsl(210, 7%, 46%)",  // neutral-500
-          },
-          pending: {
-            bg: "hsl(38, 92%, 50%)",      // warning-500
-            text: "hsl(0, 0%, 100%)",
-            border: "hsl(38, 88%, 42%)",  // warning-600
-          },
-          approved: {
-            bg: "hsl(142, 71%, 45%)",     // success-500
-            text: "hsl(0, 0%, 100%)",
-            border: "hsl(142, 76%, 36%)", // success-600
-          },
-          rejected: {
-            bg: "hsl(0, 84%, 60%)",       // error-500
-            text: "hsl(0, 0%, 100%)",
-            border: "hsl(0, 72%, 51%)",   // error-600
-          },
-          confirmed: {
-            bg: "hsl(204, 85%, 48%)",     // primary-600
-            text: "hsl(0, 0%, 100%)",
-            border: "hsl(204, 75%, 38%)", // primary-700
-          },
-          completed: {
-            bg: "hsl(142, 76%, 36%)",     // success-600 (darker)
-            text: "hsl(0, 0%, 100%)",
-            border: "hsl(142, 72%, 29%)", // success-700
-          },
-          cancelled: {
-            bg: "hsl(0, 72%, 51%)",       // error-600
-            text: "hsl(0, 0%, 100%)",
-            border: "hsl(0, 74%, 42%)",   // error-700
-          },
-        },
-
         // shadcn/ui compatibility
         background: "hsl(0, 0%, 100%)",
         foreground: "hsl(210, 12%, 18%)",  // neutral-800
@@ -228,74 +189,13 @@ const config: Config = {
         inner: "inset 0 2px 4px 0 rgb(0 0 0 / 0.05)",
       },
 
-      // Grid columns extension
-      gridTemplateColumns: {
-        "13": "repeat(13, minmax(0, 1fr))",
-      },
-
-      // Animation - Smooth and professional
+      // Transitions - Smooth and professional
       transitionDuration: {
         DEFAULT: "200ms",
       },
       transitionTimingFunction: {
         DEFAULT: "cubic-bezier(0.4, 0, 0.2, 1)",
       },
-    keyframes: {
-      shimmer: {
-        "100%": {
-          transform: "translateX(100%)",
-        },
-      },
-      "fade-in": {
-        "0%": {
-          opacity: "0",
-        },
-        "100%": {
-          opacity: "1",
-        },
-      },
-      "fade-out": {
-        "0%": {
-          opacity: "1",
-        },
-        "100%": {
-          opacity: "0",
-        },
-      },
-      "slide-in-from-top": {
-        "0%": {
-          transform: "translateY(-100%)",
-        },
-        "100%": {
-          transform: "translateY(0)",
-        },
-      },
-      "slide-in-from-bottom": {
-        "0%": {
-          transform: "translateY(100%)",
-        },
-        "100%": {
-          transform: "translateY(0)",
-        },
-      },
-      "accordion-down": {
-        from: { height: "0" },
-        to: { height: "var(--radix-accordion-content-height)" },
-      },
-      "accordion-up": {
-        from: { height: "var(--radix-accordion-content-height)" },
-        to: { height: "0" },
-      },
-    },
-    animation: {
-      shimmer: "shimmer 2s infinite",
-      "fade-in": "fade-in 200ms ease-in-out",
-      "fade-out": "fade-out 200ms ease-in-out",
-      "slide-in-from-top": "slide-in-from-top 200ms ease-out",
-      "slide-in-from-bottom": "slide-in-from-bottom 200ms ease-out",
-      "accordion-down": "accordion-down 0.2s ease-out",
-      "accordion-up": "accordion-up 0.2s ease-out",
-    },
     },
   },
   plugins: [forms],
